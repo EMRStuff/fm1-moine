@@ -1,31 +1,15 @@
-/* Moine: el panel y los ajustes. Traduce teclas, botones, ruedas y MIDI en notas y ajustes. */
+/* Moine: el panel y el audio. Esqueleto vacío (paso 2): todavía no hay sonido; solo el volumen MASTER,
+ * los mensajes en pantalla y el modo de depuración. Lo que hará cada tecla, botón y rueda lo decide
+ * docs/DISENO.md y llega en los pasos siguientes. */
 #include "internal.h"
 
-#define SET_MAGIC 0x4D4F4931u                        /* "MOI1": otro número carga los de fábrica */
-
-moine_set_t g_set;
-const char *const KNOB_NAME[MOINE_NKNOBS] = {"BRILLO", "CAIDA", "ATAQUE", "SOLTAR"};
-
-/* los presets: nombre, razón (ALGO) y las cuatro ruedas */
-typedef struct { const char *name; int8_t ratio; uint8_t knob[MOINE_NKNOBS]; } preset_t;
-static const preset_t PRESET[] = {
-    {"CAMPANA", 5, {100, 75, 0, 105}},
-    {"PIANO E", 1, {70, 45, 0, 60}},
-    {"BAJO", 0, {85, 30, 0, 25}},
-    {"PAD", 3, {50, 127, 95, 110}},
-    {"METAL", 7, {110, 60, 10, 80}},
-};
-#define NPRESETS ((int)(sizeof PRESET / sizeof PRESET[0]))
-
-static int dirty;
-static uint32_t keys_held, btn_held;
-static int8_t key_note[MOINE_NKEYS];                 /* la nota que sonó al pulsar cada tecla */
+static uint32_t btn_held;
 static uint32_t now_ms;
+static int redraw;                                   /* hay que volver a dibujar la pantalla */
 
-int g_last_knob = -1;
-uint32_t g_last_knob_ms;
 char g_toast[20];
 uint32_t g_toast_until;
+int g_debug, g_cpu_avg = -1, g_cpu_max = -1;
 
 void moine_toast(const char *text)
 {
@@ -33,213 +17,142 @@ void moine_toast(const char *text)
     for (i = 0; i < (int)sizeof g_toast - 1 && text && text[i]; i++)
         g_toast[i] = text[i];
     g_toast[i] = 0;
-    g_toast_until = now_ms + 1200u;
+    g_toast_until = (now_ms + 1200u) | 1u;           /* (nunca 0: 0 es "no hay mensaje") */
+    redraw = 1;
 }
 
-static void preset_load(int p)
+/* ---- MASTER: el volumen -----------------------------------------------------------------------
+ * El port lo aplica (en el FM-1, fm1-base pasa el volumen a app_render); el motor solo lo enseña en
+ * pantalla al moverse. La rueda tiembla un poco: un cambio de menos de ~1 % no cuenta. */
+#define MASTER_STEP 40u
+static uint32_t master_pos;
+static int master_known, volume;
+
+static void num_cat(char *t, int v)                  /* añade v (0..999) al final de t, sin libc */
 {
-    int k;
-    p = (p % NPRESETS + NPRESETS) % NPRESETS;
-    g_set.preset = (int8_t)p;
-    g_set.ratio = PRESET[p].ratio;
-    for (k = 0; k < MOINE_NKNOBS; k++)
-        g_set.knob[k] = PRESET[p].knob[k];
-    dirty = 1;
+    char r[4];
+    int n = 0, i = 0;
+    while (t[i])
+        i++;
+    do r[n++] = (char)('0' + v % 10); while ((v /= 10) && n < 3);
+    while (n)
+        t[i++] = r[--n];
+    t[i] = 0;
 }
 
-static void defaults(void)
+void moine_master(uint32_t pos)
 {
-    g_set.magic = SET_MAGIC;
-    g_set.octave = 0;
-    g_set.rsv = 0;
-    preset_load(0);
-    dirty = 0;
+    uint32_t d;
+    int v;
+    char t[16] = "VOLUMEN ";
+    if (pos > MOINE_MASTER_MAX)
+        pos = MOINE_MASTER_MAX;
+    d = pos > master_pos ? pos - master_pos : master_pos - pos;
+    if (master_known && d < MASTER_STEP && pos != 0u && pos != MOINE_MASTER_MAX)
+        return;
+    master_pos = pos;
+    v = (int)((pos * 100u + MOINE_MASTER_MAX / 2u) / MOINE_MASTER_MAX);
+    if (!master_known) {                             /* la primera lectura, al encender: sin mensaje */
+        master_known = 1;
+        volume = v;
+        return;
+    }
+    if (v == volume)
+        return;
+    volume = v;
+    num_cat(t, v);
+    moine_toast(t);
 }
 
+uint32_t moine_gain_q12(uint32_t pos)                /* la curva de fm1-base (APP_GAIN): el cuadrado */
+{
+    if (pos > MOINE_MASTER_MAX)
+        pos = MOINE_MASTER_MAX;
+    return pos * pos >> 12;
+}
+
+int moine_volume(void) { return volume; }
+
+/* ---- el panel --------------------------------------------------------------------------------- */
 void moine_init(uint32_t sample_rate)
 {
-    int k;
-    synth_init(sample_rate);
-    defaults();
-    keys_held = btn_held = 0;
-    for (k = 0; k < MOINE_NKEYS; k++)
-        key_note[k] = -1;
+    (void)sample_rate;
+    btn_held = 0;
+    now_ms = 0;
     g_toast[0] = 0;
     g_toast_until = 0;
-    g_last_knob = -1;
+    master_known = 0;
+    volume = 0;
+    redraw = 1;
     ui_init();
 }
 
-/* ---- el panel --------------------------------------------------------------------------------- */
 void moine_key(int key, int down, int velocity)
 {
-    uint32_t bit;
-    if (key < 0 || key >= MOINE_NKEYS)
-        return;
-    bit = 1u << key;
-    if (down && !(keys_held & bit)) {
-        int note = 53 + key + 12 * g_set.octave;     /* tecla 0 = F3 = MIDI 53 */
-        key_note[key] = (int8_t)note;
-        keys_held |= bit;
-        synth_note_on(note, velocity);
-    } else if (!down && (keys_held & bit)) {
-        keys_held &= ~bit;
-        if (key_note[key] >= 0)
-            synth_note_off(key_note[key]);           /* la de cuando se pulsó, aunque cambie la octava */
-        key_note[key] = -1;
-    }
-}
-
-static void octave_step(int d)
-{
-    int o = g_set.octave + d;
-    char t[12] = "OCTAVA +0";
-    if (o < -2 || o > 2)
-        return;
-    g_set.octave = (int8_t)o;
-    dirty = 1;
-    t[7] = o < 0 ? '-' : '+';
-    t[8] = (char)('0' + (o < 0 ? -o : o));
-    moine_toast(t);
+    (void)key; (void)down; (void)velocity;           /* sin sonido todavía */
 }
 
 void moine_button(int btn, int down)
 {
-    uint32_t bit;
     if (btn < 0 || btn >= MOINE_NBTN)
         return;
-    bit = 1u << btn;
-    if (down)
-        btn_held |= bit;
-    else
-        btn_held &= ~bit;
-    if (!down)
+    if (!down) {
+        btn_held &= ~(1u << btn);
         return;
-    if (btn == MOINE_BTN_OCTDN)
-        octave_step(-1);
-    else if (btn == MOINE_BTN_OCTUP)
-        octave_step(1);
-    else if (btn == MOINE_BTN_HOME && (btn_held >> MOINE_BTN_SEL & 1u)) {
+    }
+    btn_held |= 1u << btn;
+    if (btn == MOINE_BTN_HOME && (btn_held >> MOINE_BTN_SEL & 1u)) {
         g_debug = !g_debug;                          /* SEL + HOME: el modo de depuración */
         moine_toast(g_debug ? "DEPURAR SI" : "DEPURAR NO");
-    } else if (btn == MOINE_BTN_HOME)
-        moine_panic();
+    }
 }
 
-int g_debug, g_cpu_avg = -1, g_cpu_max = -1;
+void moine_encoder(int enc, int detents) { (void)enc; (void)detents; }
+
+void moine_midi(uint8_t status, uint8_t d1, uint8_t d2) { (void)status; (void)d1; (void)d2; }
+
+void moine_panic(void) {}
+
 int moine_debug(void) { return g_debug; }
+
 void moine_cpu(int avg_tenths, int max_tenths)
 {
+    if (avg_tenths != g_cpu_avg || max_tenths != g_cpu_max)
+        redraw |= g_debug;
     g_cpu_avg = avg_tenths;
     g_cpu_max = max_tenths;
 }
 
-void moine_encoder(int enc, int d)
+/* ---- el audio ---------------------------------------------------------------------------------
+ * Todavía no hay sonido: silencio, con el volumen ya puesto en su sitio (suavizado, ~5 ms) para cuando lo haya. */
+static float gain_now;
+
+void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 {
-    if (!d)
-        return;
-    if (enc == MOINE_ENC_PRESET) {
-        preset_load(g_set.preset + d);               /* da la vuelta: del último al primero */
-        moine_toast(PRESET[g_set.preset].name);
-    } else if (enc == MOINE_ENC_ALGO) {
-        int r = g_set.ratio + d;
-        char t[20] = "RAZON ";
-        int i = 6;
-        const char *s;
-        r = r < 0 ? 0 : r >= NRATIOS ? NRATIOS - 1 : r;   /* con tope en los extremos */
-        if (r == g_set.ratio)
-            return;
-        g_set.ratio = (int8_t)r;
-        dirty = 1;
-        for (s = RATIO_NAME[r]; *s; s++)
-            t[i++] = *s;
-        t[i] = 0;
-        moine_toast(t);
-    } else if (enc >= MOINE_ENC_K1 && enc <= MOINE_ENC_K4) {
-        int k = enc - MOINE_ENC_K1, x = g_set.knob[k] + 3 * d;
-        g_set.knob[k] = (uint8_t)(x < 0 ? 0 : x > 127 ? 127 : x);
-        g_last_knob = k;
-        g_last_knob_ms = now_ms;
-        dirty = 1;
+    float gain = (float)gain_q12 * (1.0f / 4096.0f), s = 0.0f;
+    uint32_t i;
+    for (i = 0; i < n; i++) {
+        gain_now += (gain - gain_now) * 0.004f;
+        lr[2 * i] = (int32_t)(s * gain_now);
+        lr[2 * i + 1] = (int32_t)(s * gain_now);
     }
 }
 
-void moine_midi(uint8_t st, uint8_t d1, uint8_t d2)
-{
-    uint8_t type = st & 0xF0u;
-    if (type == 0x90u && d2)
-        synth_note_on(d1, d2);
-    else if (type == 0x80u || type == 0x90u)
-        synth_note_off(d1);
-    else if (type == 0xB0u && d1 >= 20 && d1 <= 23) {
-        g_set.knob[d1 - 20] = (uint8_t)(d2 & 127);
-        g_last_knob = d1 - 20;
-        g_last_knob_ms = now_ms;
-        dirty = 1;
-    } else if (type == 0xB0u && d1 == 123)
-        moine_panic();
-}
-
-void moine_panic(void) { synth_all_off(); }
-
-/* ---- el audio y la pantalla ------------------------------------------------------------------- */
-void moine_render(int32_t *lr, uint32_t n) { synth_render(lr, n); }
-
+/* ---- la pantalla: solo se dibuja cuando algo cambió ------------------------------------------- */
 int moine_frame(uint32_t ms)
 {
-    static uint32_t last_draw;
     now_ms = ms;
-    if (g_toast_until && ms >= g_toast_until)
+    if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0) {
         g_toast_until = 0;
-    /* a unos 30 dibujos por segundo: la pantalla del FM-1 tarda 21 ms en recibir una entera */
-    if (ms - last_draw < 33u && last_draw)
+        redraw = 1;
+    }
+    if (!redraw)
         return 0;
-    last_draw = ms ? ms : 1u;
+    redraw = 0;
     ui_draw(ms);
     return 1;
 }
 
-uint32_t moine_key_leds(void) { return keys_held; }
-
-uint32_t moine_button_leds(void)
-{
-    uint32_t b = btn_held;
-    if (g_set.octave < 0) b |= 1u << MOINE_BTN_OCTDN;
-    if (g_set.octave > 0) b |= 1u << MOINE_BTN_OCTUP;
-    if (dirty) b |= 1u << MOINE_BTN_SAVE;            /* SAVE encendido: hay cambios sin guardar */
-    return b;
-}
-
-/* ---- guardar ---------------------------------------------------------------------------------- */
-const void *moine_state(uint32_t *size)
-{
-    *size = (uint32_t)sizeof g_set;
-    return &g_set;
-}
-
-int moine_state_load(const void *blob, uint32_t size)
-{
-    const moine_set_t *s = (const moine_set_t *)blob;
-    int k;
-    if (size != sizeof g_set || s->magic != SET_MAGIC || s->preset < 0 || s->preset >= NPRESETS ||
-        s->ratio < 0 || s->ratio >= NRATIOS || s->octave < -2 || s->octave > 2)
-        return -1;
-    for (k = 0; k < MOINE_NKNOBS; k++)
-        if (s->knob[k] > 127)
-            return -1;
-    g_set = *s;
-    dirty = 0;
-    return 0;
-}
-
-int moine_state_dirty(void) { return dirty; }
-void moine_state_saved(void) { dirty = 0; }
-
-/* ---- para pruebas ----------------------------------------------------------------------------- */
-int moine_preset(void) { return g_set.preset; }
-int moine_ratio(void) { return g_set.ratio; }
-int moine_knob(int k) { return k >= 0 && k < MOINE_NKNOBS ? g_set.knob[k] : -1; }
-int moine_octave(void) { return g_set.octave; }
-int moine_voices_active(void) { return synth_voices_active(); }
-const char *moine_preset_name(int p) { return p >= 0 && p < NPRESETS ? PRESET[p].name : ""; }
+uint32_t moine_key_leds(void) { return 0; }
+uint32_t moine_button_leds(void) { return 0; }
 const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }

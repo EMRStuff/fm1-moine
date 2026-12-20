@@ -1,5 +1,5 @@
 // Prueba de la versión web sin navegador (Node): carga port/web/worklet.js tal cual, con lo mínimo de un
-// AudioWorklet alrededor, le da build/web/moine.wasm, toca una nota y comprueba sonido y pantalla. También
+// AudioWorklet alrededor, le da build/web/moine.wasm y comprueba silencio, pantalla y la rueda MASTER. También
 // comprueba que el JavaScript de la página se puede leer (sin errores de sintaxis).
 //   node tests/web_test.mjs
 import { readFileSync } from "node:fs";
@@ -33,20 +33,18 @@ ok(run(40) < 0.001, "silencio al arrancar");
 const frames = p.port.sent.filter(m => m.t === "fb");
 ok(frames.length > 0 && frames[0].px.length === 240 * 240 * 4, "la pantalla llega a la página (240x240 RGBA)");
 
+// el esqueleto: las teclas aún no suenan; MASTER llega al motor y se ve en pantalla
 p.port.onmessage({ data: { t: "key", k: 7, d: 1, v: 100 } });
-ok(run(100) > 0.1, "una tecla suena");
-const last = p.port.sent.filter(m => m.t === "fb").at(-1);
-ok((last.keys >>> 7 & 1) === 1, "la luz de la tecla se enciende");
+ok(run(100) < 0.001, "una tecla aún no suena (esqueleto)");
 p.port.onmessage({ data: { t: "key", k: 7, d: 0 } });
-run(1200);
-ok(run(40) < 0.001, "al soltarla, silencio");
-
-p.port.onmessage({ data: { t: "btn", b: 13, d: 1 } });
-p.port.onmessage({ data: { t: "btn", b: 13, d: 0 } });
+p.port.onmessage({ data: { t: "master", v: 3277 } });     // la primera lectura, al arrancar: sin mensaje
+const before = p.port.sent.length;
 run(20);
-ok((p.port.sent.at(-1).btns >>> 13 & 1) === 1, "OCT+ queda encendido (octava +1)");
+p.port.onmessage({ data: { t: "master", v: 2048 } });
+run(20);
+ok(p.port.sent.length > before, "mover MASTER redibuja la pantalla (el volumen se ve)");
 p.port.onmessage({ data: { t: "enc", e: 2, d: 1 } });
-ok(run(20) < 0.001, "girar PRESET no hace ruido");
+ok(run(20) < 0.001, "girar una rueda no hace ruido");
 
 // el JavaScript de la página: que se pueda leer
 const page = readFileSync("build/web/index.html", "utf8");

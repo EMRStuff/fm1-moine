@@ -22,6 +22,7 @@ class MoineProcessor extends AudioWorkletProcessor {
     if (m.t === 'key') x.moine_key(m.k, m.d, m.v || 100);
     else if (m.t === 'btn') x.moine_button(m.b, m.d);
     else if (m.t === 'enc') x.moine_encoder(m.e, m.d);
+    else if (m.t === 'master') x.web_master(m.v);
     else if (m.t === 'panic') x.moine_panic();
   }
 

@@ -70,12 +70,12 @@ audio = 52 % de la media de h1.
 
 ## Organización del proyecto (como h1)
 
-- `core/` → **el motor**: sonido (`synth.c`), panel y ajustes (`moine.c`), pantalla (`ui.c`). C99 portable,
+- `core/` → **el motor**: panel, MASTER y audio (`moine.c`), pantalla (`ui.c`). C99 portable,
   solo `float`, sin libc, sin malloc. No sabe nada del hardware. Su cara pública: `core/moine.h`.
 - `app/` → el "pegamento" con el FM-1 sobre fm1-base (`app.c`, `app.h`, `fm1.toml`, `tests/basic.txt`).
 - `port/host/` → el motor en el PC desde un guion (WAV + imágenes): `tests/core.txt`.
 - `port/web/` → simulador en el navegador: `web.c` (puente), `worklet.js` (el motor corre en un AudioWorklet,
-  el audio marca el tiempo), `index.html` (pantalla, 7 ruedas de arrastrar, 14 botones, teclado táctil
+  el audio marca el tiempo), `index.html` (pantalla, MASTER, 7 ruedas de arrastrar, 14 botones, teclado táctil
   multidedo, botón "Arrancar audio"). `tools/build_web.sh` → `build/web/index.html`, una sola página con el
   `.wasm` dentro (Emscripten `-sSTANDALONE_WASM`, sin imports). Prueba sin navegador: `tests/web_test.mjs` (Node).
 - `.github/workflows/pages.yml` → en cada push a `main`: pruebas, web, prueba de la web y publicación en
@@ -120,10 +120,11 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte en sí: esperar a `docs/DISENO.md` (regla 5).** El archivo existe pero está vacío (solo
-  apartados con preguntas de ayuda). El sonido actual
-  (FM de 2 operadores, 8 voces, 5 presets, ruedas BRILLO/CAIDA/ATAQUE/SOLTAR) es solo para poder probar;
-  no ampliarlo por cuenta propia.
+- **El sinte: seguir `docs/DISENO.md` (v1.1, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
+  que diga vale como aprobado. Hecho: paso 2, esqueleto vacío (2026-12-20): sin sonido, "MOINE" en
+  pantalla, MASTER enseña "VOLUMEN nn" al girarla (el volumen lo aplica `moine_render` con la ganancia del
+  port), SEL + HOME = depuración, nada se guarda. El motor FM de prueba y el guardado se quitaron.
+  Pendiente de Alberto: qué botón físico es Modo y Largo (se le pasó la tabla de los 14 botones).
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con

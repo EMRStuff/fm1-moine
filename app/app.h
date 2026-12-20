@@ -8,9 +8,9 @@
 #define APP_SPLASH_RGB RGB(242, 150, 60)
 #define APP_BLOCK 256u                   /* frames por bloque de audio: 5,8 ms a 44,1 kHz */
 
-/* lo que se guarda: los ajustes de Moine y la calibración del panel (de la plataforma), con su sitio en
- * la memoria flash. Los mismos números que la plantilla de fm1-base: no cambiarlos nunca, o un aparato
- * actualizado leería basura (la comprobación de moine_state_load la rechazaría, pero se perdería lo guardado). */
+/* lo que se guarda en la memoria flash, con su sitio: la calibración del panel (de la plataforma). Moine no
+ * guarda nada suyo (docs/DISENO.md: al encender, todo vuelve a lo de partida); OBJ_STATE queda reservado.
+ * Los mismos números que la plantilla de fm1-base: no cambiarlos nunca, o un aparato actualizado leería basura. */
 enum { OBJ_STATE, OBJ_PANEL, OBJ_NOBJ };
 #define APP_STORE_MAP {0xFC000u, 0xDC000u}
 
@@ -22,6 +22,6 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-/* las comprobaciones del simulador de fm1-base (expect preset, octave, voices, ratio, dirty) */
+/* las comprobaciones del simulador de fm1-base (expect debug, volume) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

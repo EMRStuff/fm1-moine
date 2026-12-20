@@ -12,7 +12,7 @@ mkdir -p build/web
 emcc -std=c99 -O2 -fno-fast-math -ffp-contract=off -Wall -Wextra -Wno-unused-parameter \
     core/*.c port/web/web.c \
     --no-entry -sSTANDALONE_WASM -sINITIAL_MEMORY=1MB -sSTACK_SIZE=64KB -sALLOW_MEMORY_GROWTH=0 \
-    -sEXPORTED_FUNCTIONS=_moine_init,_moine_key,_moine_button,_moine_encoder,_moine_panic,_moine_frame,_moine_key_leds,_moine_button_leds,_web_render,_web_rgba \
+    -sEXPORTED_FUNCTIONS=_moine_init,_moine_key,_moine_button,_moine_encoder,_moine_panic,_moine_frame,_moine_key_leds,_moine_button_leds,_web_master,_web_render,_web_rgba \
     -o build/web/moine.wasm
 python3 - <<'EOF'
 import base64

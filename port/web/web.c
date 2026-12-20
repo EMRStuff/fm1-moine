@@ -7,14 +7,21 @@
 static int32_t lr[MAXN * 2];
 static float out[MAXN * 2];                          /* L (n valores) y después R (n valores) */
 static uint8_t rgba[MOINE_W * MOINE_H * 4];
+static uint32_t gain = 2621;                         /* MASTER al 80 % (la página lo manda al arrancar) */
 
 #define EXPORT __attribute__((used, visibility("default")))
+
+EXPORT void web_master(int pos)                      /* la rueda MASTER de la página, 0..4096 */
+{
+    moine_master((uint32_t)pos);
+    gain = moine_gain_q12((uint32_t)pos);
+}
 
 EXPORT float *web_render(int n)                      /* n <= 256 frames; devuelve L y R seguidos */
 {
     int i;
     if (n > MAXN) n = MAXN;
-    moine_render(lr, (uint32_t)n);
+    moine_render(lr, (uint32_t)n, gain);
     for (i = 0; i < n; i++) {
         out[i] = (float)lr[2 * i] * (1.0f / 8388608.0f);
         out[n + i] = (float)lr[2 * i + 1] * (1.0f / 8388608.0f);

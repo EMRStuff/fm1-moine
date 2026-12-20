@@ -1,19 +1,21 @@
 /* Moine - firmware para el M-VAVE FM-1. La cara pública del motor portable.
  *
  * El motor (core/) no sabe nada del hardware. Un "port" le pasa el panel (teclas, botones, giros de
- * las ruedas), le pide audio y le pide dibujar la pantalla. Tres ports lo usan sin cambiarlo:
+ * las ruedas, la rueda MASTER), le pide audio y le pide dibujar la pantalla. Tres ports lo usan sin cambiarlo:
  *   app/        el FM-1, sobre fm1-base
  *   port/host/  pruebas en el ordenador: escribe WAV e imágenes
  *   port/web/   el simulador del navegador (Emscripten)
  *
- * Reglas del motor: C99, float de precisión simple, sin libc, sin malloc. */
+ * Reglas del motor: C99, float de precisión simple, sin libc, sin malloc.
+ * Lo que hace el sinte lo decide docs/DISENO.md; por ahora es el esqueleto vacío (paso 2): pantalla con
+ * "MOINE", el volumen MASTER y el modo de depuración. */
 #pragma once
 #include <stdint.h>
 
 #define MOINE_W 240
 #define MOINE_H 240
 #define MOINE_NKEYS 27                  /* F3 .. G5 */
-#define MOINE_NKNOBS 4
+#define MOINE_MASTER_MAX 4096u          /* la rueda MASTER: 0..4096, como plat_master() de fm1-base */
 
 /* el panel, en el orden de fm1-base (plat.h B_* y EN_*): el port del aparato lo pasa tal cual */
 enum { MOINE_BTN_FX, MOINE_BTN_SEL, MOINE_BTN_ENV, MOINE_BTN_LFO, MOINE_BTN_EDIT, MOINE_BTN_GLO,
@@ -28,12 +30,16 @@ void moine_init(uint32_t sample_rate);
 void moine_key(int key, int down, int velocity);     /* key 0 = F3; velocity 1..127 */
 void moine_button(int btn, int down);
 void moine_encoder(int enc, int detents);            /* + = sentido horario */
-void moine_midi(uint8_t status, uint8_t d1, uint8_t d2);   /* notas, CC 20-23 = K1-K4, CC 123 = silencio */
+void moine_master(uint32_t pos);                     /* la posición de MASTER, 0..MOINE_MASTER_MAX */
+void moine_midi(uint8_t status, uint8_t d1, uint8_t d2);
 void moine_panic(void);                              /* todo en silencio ya */
 void moine_toast(const char *text);                  /* un mensaje corto del port en pantalla (mayúsculas) */
 
-/* lado del audio: n frames estéreo, con signo, 24 bits dentro de int32 (el formato de fm1-base) */
-void moine_render(int32_t *lr, uint32_t n);
+/* lado del audio: n frames estéreo, con signo, 24 bits dentro de int32 (el formato de fm1-base).
+ * gain_q12: el volumen que pone el port, 4096 = 1 (fm1-base lo calcula desde MASTER: APP_GAIN). El motor
+ * lo suaviza para que girar MASTER no haga clic. */
+void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12);
+uint32_t moine_gain_q12(uint32_t pos);               /* MASTER -> volumen, la misma curva que fm1-base */
 
 /* la pantalla: devuelve 1 si el dibujo cambió y hay que enviarlo */
 int moine_frame(uint32_t now_ms);
@@ -44,22 +50,11 @@ const uint16_t *moine_palette(void);                /* 16 colores RGB565 */
 uint32_t moine_key_leds(void);                       /* bit k = tecla k */
 uint32_t moine_button_leds(void);                    /* bit b = MOINE_BTN_b */
 
-/* lo que se guarda: un bloque de bytes */
-const void *moine_state(uint32_t *size);
-int moine_state_load(const void *blob, uint32_t size);   /* 0 = aceptado */
-int moine_state_dirty(void);                         /* cambió desde el último guardado */
-void moine_state_saved(void);
-
 /* modo de depuración: SEL mantenido + HOME lo enciende y lo apaga. Encendido, la pantalla muestra el % de
  * CPU que gasta el audio, que mide el port (el motor no sabe de relojes): avg y max en décimas de %. */
 int moine_debug(void);                               /* 1 = encendido */
 void moine_cpu(int avg_tenths, int max_tenths);
 
 /* para pruebas y simuladores */
-int moine_preset(void);
-int moine_ratio(void);                               /* 0..7: la razón del modulador (ALGO) */
-int moine_knob(int k);                               /* 0..127 */
-int moine_octave(void);                              /* -2..+2 */
-int moine_voices_active(void);
-const char *moine_preset_name(int p);
+int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
 const char *moine_toast_now(void);                   /* "" si no hay */

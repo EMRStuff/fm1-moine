@@ -37,13 +37,13 @@ static void setup(int inst)
     int k;
     (void)inst;
     moine_init(44100);
-    moine_encoder(MOINE_ENC_K1, 100);            /* BRILLO al máximo */
+    moine_master(MOINE_MASTER_MAX);
     for (k = 0; k < 8; k++)
-        moine_key(k * 3, 1, 127);                /* 8 teclas: las 8 voces */
+        moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine */
 }
-static void render(int *lr) { moine_render(lr, BLOCK); }
+static void render(int *lr) { moine_render(lr, BLOCK, 4096u); }
 static const char *name(int inst) { (void)inst; return "moine"; }
-static int voices(void) { return moine_voices_active(); }
+static int voices(void) { return 0; }            /* (el esqueleto aún no tiene voces) */
 #endif
 
 #ifdef BENCH_H1

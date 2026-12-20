@@ -67,7 +67,7 @@ def main():
         print("  flash y RAM: sin datos (compila el firmware con ./build.sh)")
     if bench:
         now["audio_vs_h1_pct"] = round(bench["vs_h1_pct"], 1)
-        print(f"  audio  {bench['moine_us']:.1f} us por bloque en este PC, con 8 voces "
+        print(f"  audio  {bench['moine_us']:.1f} us por bloque en este PC, con 8 teclas pulsadas "
               f"({100 * bench['moine_us'] / BLOCK_US:.2f} % del tiempo del bloque EN EL PC, no en el FM-1)")
         print(f"         = {bench['vs_h1_pct']:.0f} % de lo que gasta h1 de media "
               f"({bench['h1_avg_us']:.1f} us; su instrumento más caro, {bench['h1_heavy']}: {bench['h1_heavy_us']:.1f} us)")

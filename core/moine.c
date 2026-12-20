@@ -10,6 +10,12 @@ volatile uint32_t g_step[SEQ_STEPS];
 volatile int g_len = 16, g_bpm = 100, g_swing = 0, g_playing, g_head = -1;
 volatile uint32_t g_play_seq;
 int g_cursor, g_rec, g_mode, g_octave;
+volatile int g_knob[NKNOBS];
+
+/* las ruedas de sonido (DISENO.md 5 y 5.1): nombre y sonido de partida */
+static const char *const KNOB_NAME[NKNOBS] = {"MATERIA", "GOLPE", "ALIENTO", "INQUIETUD"};
+static const int KNOB_START[NKNOBS] = {30, 45, 40, 20};
+#define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until;
 int g_debug, g_cpu_avg = -1, g_cpu_max = -1;
@@ -23,6 +29,7 @@ static int redraw;                                   /* partes de la pantalla qu
 static int drawn_head = -2;
 static uint32_t held[5];                             /* qué está pulsado: bit k de [0] = tecla k; [1..4] = notas MIDI */
 static int gesture_n, gesture[MAX_GESTURE];
+static uint8_t held_note[160];                       /* la nota que sonó al pulsar cada tecla / nota MIDI */
 
 void moine_toast(const char *text)
 {
@@ -69,16 +76,17 @@ static void knob_toast(const char *name, int v, const char *unit)   /* "al girar
 /* ---- bucle principal -> audio: una cola pequeña de notas en directo ------------------------------
  * Un solo escritor (el bucle) y un solo lector (el audio): cada uno mueve solo su índice. */
 #define QN 32u
-#define Q_SILENCE 255
-static volatile uint8_t queue[QN];
+#define Q_OFF 0x100u                                 /* + nota: soltarla */
+#define Q_SILENCE 0xFFFFu
+static volatile uint16_t queue[QN];
 static volatile uint32_t q_write, q_read;
 
-static void send_live(int note)
+static void send_live(unsigned ev)                   /* una nota (0..127), Q_OFF + nota o Q_SILENCE */
 {
     uint32_t w = q_write;
     if (w - q_read >= QN)
         return;                                      /* llena (no pasa: el audio la vacía cada bloque) */
-    queue[w % QN] = (uint8_t)note;
+    queue[w % QN] = (uint16_t)ev;
     q_write = w + 1u;
 }
 
@@ -131,6 +139,8 @@ void moine_init(uint32_t sample_rate)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
     g_cursor = 0; g_rec = 0; g_mode = MODE_GRID; g_octave = 0;
+    for (i = 0; i < NKNOBS; i++)
+        g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
     q_write = q_read = 0;
     btn_held = 0;
     for (i = 0; i < 5; i++)
@@ -167,6 +177,7 @@ static void note_down(int src, int note)
     if (!held_any())
         gesture_n = 0;                               /* empieza un gesto */
     *hw |= bit;
+    held_note[src] = 0xFFu;                          /* (una cuarta tecla en REC: no suena, no hay que soltarla) */
     if (g_mode == MODE_GRID && g_rec) {
         int i;
         for (i = 0; i < gesture_n; i++)
@@ -178,7 +189,8 @@ static void note_down(int src, int note)
             gesture[gesture_n++] = note;
         }
     }
-    send_live(note);                                 /* lo que tocas suena al pulsarlo */
+    held_note[src] = (uint8_t)note;
+    send_live((unsigned)note);                       /* lo que tocas suena al pulsarlo */
 }
 
 static void note_up(int src)
@@ -187,6 +199,8 @@ static void note_up(int src)
     if (!(*hw & bit))
         return;                                      /* soltar algo que no estaba pulsado: nada */
     *hw &= ~bit;
+    if (held_note[src] != 0xFFu)
+        send_live(Q_OFF + held_note[src]);           /* soltar: en directo, el roce se apaga */
     if (!held_any() && g_mode == MODE_GRID && g_rec && gesture_n > 0) {
         uint32_t w = (uint32_t)gesture_n << 24;      /* al soltar la última: el acorde va al paso */
         int i;
@@ -299,12 +313,21 @@ void moine_encoder(int enc, int detents)
         if (g_mode != MODE_GRID)
             break;                                   /* en Instrumento no hace nada */
         rec_exit();                                  /* mover el cursor saca de grabación */
-        g_cursor = ((g_cursor + detents) % g_len + g_len) % g_len;   /* da la vuelta */
+        {
+            int len = g_len;
+            g_cursor = ((g_cursor + detents) % len + len) % len;   /* da la vuelta */
+        }
         knob_toast("CURSOR", g_cursor + 1, "");
         redraw |= UI_TOP | UI_GRID | UI_BOTTOM;
         break;
+    case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4: {
+        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Aliento, Inquietud */
+        g_knob[k] = clampi(g_knob[k] + KNOB_STEP * detents, 0, 100);
+        knob_toast(KNOB_NAME[k], g_knob[k], "");
+        break;
+    }
     default:
-        break;                                       /* KNOB1-4 (sonido): llegan con DISENO.md 5.1 */
+        break;
     }
 }
 
@@ -361,12 +384,14 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     float gain = (float)gain_q12 * (1.0f / 4096.0f);
     /* lo que llega del bucle: notas en directo y el pánico */
     while (q_read != q_write) {
-        uint8_t note = queue[q_read % QN];
+        unsigned ev = queue[q_read % QN];
         q_read = q_read + 1u;
-        if (note == Q_SILENCE)
+        if (ev == Q_SILENCE)
             voices_silence();
+        else if (ev & Q_OFF)
+            voices_release((int)(ev & 0x7Fu));
         else
-            voices_play(note, 1);
+            voices_play((int)ev, 1);
     }
     /* Play y Stop */
     if (g_play_seq != play_seen) {                   /* Play: desde el paso 1, ya */
@@ -440,11 +465,15 @@ int moine_frame(uint32_t ms)
 void moine_dirty_rows(int *y0, int *y1) { *y0 = dirty_y0; *y1 = dirty_y1; }
 
 uint32_t moine_key_leds(void) { return 0; }
-uint32_t moine_button_leds(void) { return 0; }
+uint32_t moine_button_leds(void)                     /* PLAY mientras suena el patrón; REC mientras grabas */
+{
+    return (g_playing ? 1u << MOINE_BTN_PLAY : 0u) | (g_rec ? 1u << MOINE_BTN_REC : 0u);
+}
 const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
+int moine_knob(int k) { return k >= 0 && k < NKNOBS ? g_knob[k] : -1; }
 int moine_octave(void) { return g_octave; }
 int moine_mode(void) { return g_mode; }
 int moine_rec(void) { return g_rec; }

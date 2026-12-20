@@ -72,9 +72,9 @@ void rings_resonator_update(rings_resonator_t *r)
             num_modes = i + 1;
         g = rings_tan_fast(f);
         res = 1.0f / (1.0f + f * q);
-        r->g[i] = g;
+        r->g2[i] = 2.0f * g;
         r->rg[i] = res + g;
-        r->h[i] = 1.0f / (1.0f + res * g + g * g);
+        r->gh[i] = g / (1.0f + res * g + g * g);
         t = y0; y0 = iir * y0 - y1; y1 = t;
         r->amp[i] = (t + 0.5f) * 0.125f;             /* (Rings: la entrada x 0,125) */
         stretch_factor += stiffness;
@@ -92,26 +92,22 @@ void rings_resonator_update(rings_resonator_t *r)
 }
 
 /* Plaits, ResonatorSvf: cada tanda de 4 modos recorre el bloque entero con su estado en registros */
-void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size)
+void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *out, uint32_t size)
 {
     int32_t b;
-    for (b = 0; b < r->num_modes; b += RINGS_BATCH) {
-        float g0 = r->g[b], g1 = r->g[b + 1], g2 = r->g[b + 2], g3 = r->g[b + 3];
-        float rg0 = r->rg[b], rg1 = r->rg[b + 1], rg2 = r->rg[b + 2], rg3 = r->rg[b + 3];
-        float h0 = r->h[b], h1 = r->h[b + 1], h2 = r->h[b + 2], h3 = r->h[b + 3];
-        float a0 = r->amp[b], a1 = r->amp[b + 1], a2 = r->amp[b + 2], a3 = r->amp[b + 3];
-        float p0 = r->s1[b], p1 = r->s1[b + 1], p2 = r->s1[b + 2], p3 = r->s1[b + 3];
-        float q0 = r->s2[b], q1 = r->s2[b + 1], q2 = r->s2[b + 2], q3 = r->s2[b + 3];
+    for (b = from; b < r->num_modes; b += RINGS_BATCH) {
         uint32_t i;
+        RINGS_BATCH_LOAD(r, b);
         for (i = 0; i < size; i++) {
-            float x = in[i], hp, bp, o = 0.0f;
-            hp = (x - rg0 * p0 - q0) * h0; bp = g0 * hp + p0; p0 = g0 * hp + bp; q0 += 2.0f * g0 * bp; o += a0 * bp;
-            hp = (x - rg1 * p1 - q1) * h1; bp = g1 * hp + p1; p1 = g1 * hp + bp; q1 += 2.0f * g1 * bp; o += a1 * bp;
-            hp = (x - rg2 * p2 - q2) * h2; bp = g2 * hp + p2; p2 = g2 * hp + bp; q2 += 2.0f * g2 * bp; o += a2 * bp;
-            hp = (x - rg3 * p3 - q3) * h3; bp = g3 * hp + p3; p3 = g3 * hp + bp; q3 += 2.0f * g3 * bp; o += a3 * bp;
+            float o = 0.0f;
+            RINGS_BATCH_STEP(in[i], o);
             out[i] += o;
         }
-        r->s1[b] = p0; r->s1[b + 1] = p1; r->s1[b + 2] = p2; r->s1[b + 3] = p3;
-        r->s2[b] = q0; r->s2[b + 1] = q1; r->s2[b + 2] = q2; r->s2[b + 3] = q3;
+        RINGS_BATCH_SAVE(r, b);
     }
+}
+
+void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size)
+{
+    rings_resonator_process_from(r, 0, in, out, size);
 }

@@ -19,10 +19,27 @@ static inline float m_exp2f(float x)                 /* 2^x, error relativo ~1e-
     return r.f * p;
 }
 
+static inline float m_expf(float x) { return m_exp2f(x * 1.4426950f); }
+static inline float m_clampf(float x, float lo, float hi) { return x < lo ? lo : x > hi ? hi : x; }
+static inline float m_sqrtf(float x)                 /* raíz cuadrada sin libc (Newton, 3 vueltas) */
+{
+    union { float f; uint32_t u; } v;
+    float y;
+    if (x <= 0.0f)
+        return 0.0f;
+    v.f = x;
+    v.u = (v.u >> 1) + 0x1FC00000u;
+    y = v.f;
+    y = 0.5f * (y + x / y);
+    y = 0.5f * (y + x / y);
+    return 0.5f * (y + x / y);
+}
+
 /* ---- las voces (voice.c): golpes que hacen sonar el resonador de Rings. Solo desde el audio. ---- */
 #define NVOICES 3                                    /* DISENO.md 2 y 4.7 */
 void voices_init(uint32_t sample_rate);
 void voices_play(int note, int live);                /* golpear una nota (live 1: directo, 0: patrón) */
+void voices_release(int note);                       /* soltar una nota en directo (el roce se apaga) */
 void voices_silence(void);
 int voices_active(void);
 void voices_render(float *out, float *tmp, uint32_t n);   /* SUMA n muestras en out; tmp: 2n de trabajo */
@@ -41,6 +58,10 @@ extern volatile int g_playing;                       /* el bucle: 1 = Play */
 extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
 extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
 extern int g_cursor, g_rec, g_mode, g_octave;        /* el bucle: cursor 0..31, grabando, modo, octava */
+
+/* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
+enum { K_MATERIA, K_GOLPE, K_ALIENTO, K_INQUIETUD, NKNOBS };
+extern volatile int g_knob[NKNOBS];
 enum { MODE_GRID, MODE_INSTRUMENT };
 
 /* ---- la pantalla (ui.c)----------------------------------------------------------------------- */

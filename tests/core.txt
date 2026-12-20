@@ -362,3 +362,150 @@ expect cursor 5
 expect playing 1
 btn 10 1
 btn 10 0
+
+# ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
+# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Aliento, 6 KNOB4 = Inquietud (2 por clic).
+run 3000
+expect knob0 30
+expect knob1 45
+expect knob2 40
+expect knob3 20
+enc 3 1
+expect knob0 32
+expect toast 1
+enc 3 -1
+enc 6 -100
+expect knob3 0
+enc 6 10
+expect knob3 20
+
+# luces: PLAY (botón 10, bit 1024) mientras suena el patrón; REC (botón 11, bit 2048) mientras grabas
+expect leds 0
+btn 10 1
+btn 10 0
+expect leds 1024
+btn 11 1
+btn 11 0
+expect leds 3072
+btn 11 1
+btn 11 0
+btn 10 1
+btn 10 0
+expect leds 0
+
+# Aliento arriba + Golpe a la izquierda = pad: en directo se sostiene con la tecla y se apaga al soltar
+master 4096
+enc 4 -50
+enc 5 50
+expect knob1 0
+expect knob2 100
+key 7 1
+run 2000
+run 100
+loud
+key 7 0
+run 9000
+run 100
+quiet
+run 3000
+expect voices 0
+
+# en el Grid, con Aliento arriba, la nota del patrón crece y se apaga sola
+btn 11 1
+btn 11 0
+key 7 1
+key 7 0
+btn 11 1
+btn 11 0
+enc 0 -60
+expect tempo 40
+btn 10 1
+btn 10 0
+run 300
+loud
+btn 10 1
+btn 10 0
+run 10000
+run 100
+quiet
+enc 0 60
+
+# para escuchar (build/test/*.wav): cada sonido, una frase corta
+enc 4 22
+enc 5 -30
+expect knob1 44
+expect knob2 40
+wav partida
+key 0 1
+run 300
+key 0 0
+key 7 1
+run 300
+key 7 0
+key 12 1
+run 1200
+key 12 0
+run 1500
+wavstop
+enc 4 28
+enc 5 -20
+wav seco
+key 0 1
+run 150
+key 0 0
+key 7 1
+run 150
+key 7 0
+key 12 1
+run 150
+key 12 0
+run 1000
+wavstop
+enc 4 -28
+enc 5 20
+enc 3 10
+wav metal
+key 0 1
+run 400
+key 0 0
+key 7 1
+run 2500
+key 7 0
+run 2000
+wavstop
+enc 3 25
+wav cristal
+key 12 1
+run 400
+key 12 0
+key 19 1
+run 2500
+key 19 0
+run 2000
+wavstop
+enc 3 -50
+enc 4 -23
+enc 5 30
+wav pad
+key 0 1
+key 7 1
+key 12 1
+run 3000
+key 0 0
+key 7 0
+key 12 0
+run 5000
+wavstop
+enc 4 23
+enc 5 -30
+enc 3 15
+enc 6 40
+wav chispas
+key 7 1
+key 11 1
+key 14 1
+key 7 0
+key 11 0
+key 14 0
+run 5000
+wavstop

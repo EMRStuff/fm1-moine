@@ -124,6 +124,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "playing")) *got = moine_playing();
     else if (!strcmp(what, "head")) *got = moine_head();
     else if (!strcmp(what, "voices")) *got = moine_voices_active();
+    else if (!strncmp(what, "knob", 4)) *got = moine_knob(atoi(what + 4));
     else if (!strncmp(what, "notes", 5)) *got = moine_step_notes(atoi(what + 5));
     else return 0;
     return 1;

@@ -84,7 +84,8 @@ typedef struct {
     int32_t resolution;                              /* cuántos modos (múltiplo de 4) */
     /* lo calculado (rings_resonator_update) */
     int32_t num_modes;                               /* los que se calculan: los audibles, redondeado a 4 */
-    float g[RINGS_MAX_MODES], rg[RINGS_MAX_MODES], h[RINGS_MAX_MODES], amp[RINGS_MAX_MODES];
+    /* por modo: g2 = 2g, rg = r + g, gh = g / (1 + rg·g) (el filtro de Plaits con una multiplicación menos) */
+    float g2[RINGS_MAX_MODES], rg[RINGS_MAX_MODES], gh[RINGS_MAX_MODES], amp[RINGS_MAX_MODES];
     float s1[RINGS_MAX_MODES], s2[RINGS_MAX_MODES];  /* el estado de cada filtro */
 } rings_resonator_t;
 
@@ -94,6 +95,22 @@ void rings_resonator_update(rings_resonator_t *r);   /* tras cambiar frequency, 
 void rings_resonator_clear(rings_resonator_t *r);    /* silencio: el estado a cero */
 /* in: la excitación; out: el sonido (se SUMA a lo que haya en out) */
 void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size);
+/* lo mismo desde el modo `from` (múltiplo de 4): quien llama ya calculó los modos de antes */
+void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *out, uint32_t size);
+
+/* una tanda de 4 modos con su estado en variables locales (b: el primer modo de la tanda). Plaits,
+ * ResonatorSvf, con u = g·hp: hp = (x - rg·s1 - s2)·h; bp = g·hp + s1; s1 = g·hp + bp; s2 += 2g·bp */
+#define RINGS_MODE_LOAD(r, b, k) float g2_##k = (r)->g2[(b) + k], rg_##k = (r)->rg[(b) + k], \
+    gh_##k = (r)->gh[(b) + k], a_##k = (r)->amp[(b) + k], p_##k = (r)->s1[(b) + k], q_##k = (r)->s2[(b) + k]
+#define RINGS_MODE_STEP(x, o, k) do { float u_ = gh_##k * ((x) - rg_##k * p_##k - q_##k), bp_ = u_ + p_##k; \
+    p_##k = u_ + bp_; q_##k += g2_##k * bp_; (o) += a_##k * bp_; } while (0)
+#define RINGS_MODE_SAVE(r, b, k) ((r)->s1[(b) + k] = p_##k, (r)->s2[(b) + k] = q_##k)
+#define RINGS_BATCH_LOAD(r, b) RINGS_MODE_LOAD(r, b, 0); RINGS_MODE_LOAD(r, b, 1); RINGS_MODE_LOAD(r, b, 2); \
+    RINGS_MODE_LOAD(r, b, 3)
+#define RINGS_BATCH_STEP(x, o) RINGS_MODE_STEP(x, o, 0); RINGS_MODE_STEP(x, o, 1); RINGS_MODE_STEP(x, o, 2); \
+    RINGS_MODE_STEP(x, o, 3)
+#define RINGS_BATCH_SAVE(r, b) RINGS_MODE_SAVE(r, b, 0); RINGS_MODE_SAVE(r, b, 1); RINGS_MODE_SAVE(r, b, 2); \
+    RINGS_MODE_SAVE(r, b, 3)
 
 /* las tablas de Rings (rings_luts.c) */
 extern const float lut_stiffness[257];

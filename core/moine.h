@@ -69,6 +69,7 @@ int moine_swing(void);                               /* % */
 int moine_playing(void);                             /* 1 = Play */
 int moine_head(void);                                /* el paso que suena, 1..32 (0: parado) */
 int moine_voices_active(void);                       /* voces que suenan, 0..3 */
+int moine_knob(int k);                               /* ruedas de sonido 0..3 (Materia, Golpe, Aliento, Inquietud): 0..100 */
 int moine_step_notes(int step);                      /* cuántas notas tiene el paso (1..32) */
 int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */

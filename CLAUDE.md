@@ -138,6 +138,12 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   pantalla (`core/ui.c`, solo se envían las filas que cambian), 3 voces con el reparto de 4.7
   (`core/voice.c`) y el limitador de Rings sin SoftLimit. Pruebas: las 12 de la sección 13 del documento
   del Grid en `tests/core.txt`, y en `app/tests/basic.txt` con los mandos de verdad.
+  Paso 5 (2026-12-21, DISENO.md sección 5): luces PLAY y REC; KNOB1-4 = Materia, Golpe, Aliento, Inquietud
+  (`core/voice.c` `strike()`): ruido filtrado de Plaits por voz con envolvente (golpe o roce), chasquido de
+  Rings, chispas de Particle noise solo en las colas (`core/plaits.*`). Optimizado (de 84 % a 57 % de h1):
+  el ruido se calcula en el bucle de los 4 primeros modos, filtros con u = g·hp (una multiplicación menos),
+  ruido desde el número al azar con signo, chispas sin filtro mientras callan. Falta el "espacio fijo"
+  (reverb pequeña que sube con Aliento): no hecho, cuesta RAM y CPU, decidir con Alberto.
 - Código de Mutable Instruments en `refs/eurorack` (+ `stmlib`), solo consulta. MIT salvo `plaits/test` y
   `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + archivo de créditos
   en el repositorio y enlazado al repartir el firmware (falta).

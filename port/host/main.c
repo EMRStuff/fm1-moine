@@ -14,7 +14,8 @@
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
  *                     mode (0 Grid, 1 Instrumento), rec, cursor, length, tempo, swing, playing, head (el paso
- *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I)
+ *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
+ *                     knob0..knob3 (Materia, Golpe, Aliento, Inquietud: 0..100), leds (los botones encendidos)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   level NOMBRE      escribir el pico de lo último que sonó, en dB (para medir, no comprueba nada)
@@ -112,6 +113,8 @@ static int value_of(const char *w)
     if (!strcmp(w, "playing")) return moine_playing();
     if (!strcmp(w, "head")) return moine_head();
     if (!strcmp(w, "voices")) return moine_voices_active();
+    if (!strncmp(w, "knob", 4)) return moine_knob(atoi(w + 4));
+    if (!strcmp(w, "leds")) return (int)moine_button_leds();
     if (!strncmp(w, "notes", 5)) return moine_step_notes(atoi(w + 5));
     if (!strncmp(w, "note", 4)) {                    /* noteP.I: la nota I (0..2) del paso P */
         const char *dot = strchr(w, '.');

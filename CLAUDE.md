@@ -22,6 +22,12 @@ Nombre provisional: **Moine** (el usuario puede cambiarlo). Proyecto en esta car
    - No inventar cifras del hardware: las de abajo salen de los scripts de enlazado; si falta una, decirlo.
    - El motor (`core/`) solo usa `float`, nunca `double`: el FM-1 no tiene `double` en hardware y fm1-base
      se niega a enlazar si aparece (`soft-double routines linked`).
+5. **El diseño lo decide el usuario en `docs/DISENO.md`.** Las funciones del sintetizador, su sonido, su
+   interfaz y su aspecto solo se deciden en `docs/DISENO.md`, y ese archivo lo edita el usuario (Claude no
+   lo escribe ni lo cambia). No añadir ni cambiar nada de eso por cuenta propia. Si para avanzar hace falta
+   una decisión de diseño que no está en `DISENO.md`, parar y preguntar al usuario con opciones sencillas.
+   En lo técnico (estructura, compilación, empaquetado, optimización) decide Claude, sin pedir justificación
+   al usuario.
 
 ## El aparato
 
@@ -114,10 +120,13 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte en sí: esperar las indicaciones del usuario.** El sonido actual (FM de 2 operadores, 8 voces,
-  5 presets, ruedas BRILLO/CAIDA/ATAQUE/SOLTAR) es solo para poder probar; no ampliarlo por cuenta propia.
-- Subir el proyecto a GitHub (falta la cuenta/repositorio del usuario y su nombre/email para git) para
-  que funcione GitHub Pages. Mientras tanto hay una vista previa privada en Claude:
+- **El sinte en sí: esperar a `docs/DISENO.md` (regla 5).** Ese archivo aún no existe. El sonido actual
+  (FM de 2 operadores, 8 voces, 5 presets, ruedas BRILLO/CAIDA/ATAQUE/SOLTAR) es solo para poder probar;
+  no ampliarlo por cuenta propia.
+- GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
+  noreply de GitHub; `gh` en Windows hace de credencial). Pages ya activado (Source: GitHub Actions):
+  https://emrstuff.github.io/fm1-moine/. Falta el primer push: `gh` necesita el permiso `workflow`
+  (`gh auth refresh -h github.com -s workflow`, lo hace el usuario). Vista previa privada en Claude:
   https://claude.ai/artifact/BxDpn9BykhFEvZgfm3M7WP (slug `58b13266-67b5-4868-a4f5-90f081a85f40`).
 - La web no se ha probado aún en un navegador real (solo en Node).
 - `app/fm1.toml`: `id_prefix = "FM-1_73"` es provisional; faltan licencia, autor, descripción, etc.

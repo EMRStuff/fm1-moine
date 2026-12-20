@@ -120,7 +120,8 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte en sí: esperar a `docs/DISENO.md` (regla 5).** Ese archivo aún no existe. El sonido actual
+- **El sinte en sí: esperar a `docs/DISENO.md` (regla 5).** El archivo existe pero está vacío (solo
+  apartados con preguntas de ayuda). El sonido actual
   (FM de 2 operadores, 8 voces, 5 presets, ruedas BRILLO/CAIDA/ATAQUE/SOLTAR) es solo para poder probar;
   no ampliarlo por cuenta propia.
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email

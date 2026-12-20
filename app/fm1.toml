@@ -1,0 +1,14 @@
+# Ajustes de compilación de Moine para tools/build.py de fm1-base (../build.sh lo ejecuta;
+# todas las claves están explicadas al principio de base/tools/build.py)
+name = "moine"                 # nombre de los archivos: app/build/moine.fwsc
+id_prefix = "FM-1_73"          # PROVISIONAL: identidad del paquete (cada firmware la suya); comprobar que nadie la usa
+usb_manufacturer = "Moine"
+usb_product = "Moine FM-1"
+# el motor (sonido y dibujo) son unidades aparte a -O2
+o2 = ["../core/*.c"]
+words = "words.tsv"
+# el pool guarda la franja de la pantalla; el framebuffer del motor (57,6 KB) va en .bss
+ram_layout = "packed"
+ble = false
+# PENDIENTES antes de una versión pública: licence, author, description, tags, install, site, screenshot
+tagline = "un sinte FM para el FM-1"

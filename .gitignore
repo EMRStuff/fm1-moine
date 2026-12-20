@@ -1,0 +1,6 @@
+# lo que se genera al compilar y probar
+build/
+app/build/
+app/web/
+# copias de consulta de otros proyectos (no son nuestras)
+refs/

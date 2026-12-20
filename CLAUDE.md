@@ -1,0 +1,124 @@
+# Moine: firmware propio para el M-VAVE FM-1
+
+Nombre provisional: **Moine** (el usuario puede cambiarlo). Proyecto en esta carpeta (repositorio git, rama `main`).
+
+## Reglas (obligatorias)
+
+1. **Nunca flashear el FM-1 sin preguntar antes.** "Flashear" = escribir firmware en el aparato
+   (`fm1_install.py`, instalador web, botón "开始更新"/start update del workbench, "强制烧录"/forced flash,
+   modo de actualización con REC). Antes de hacerlo: explicar qué se va a escribir y el riesgo, y esperar
+   un "sí" explícito. Cada flasheo necesita su propio permiso. Compilar, simular y probar en el ordenador
+   no necesita permiso.
+2. **Explicar sin jerga y en pasos pequeños**, en español. Si hace falta un término técnico, explicarlo
+   la primera vez. Un paso cada vez, diciendo para qué sirve.
+3. Antes de cualquier flasheo: recordar hacer copia de seguridad de voces (.syx), proyectos y samples,
+   y no desconectar el USB ni la corriente mientras se escribe.
+4. **Presupuesto de rendimiento** (ver la sección "Presupuesto" abajo):
+   - Después de cada compilación del firmware (`./build.sh`), mostrar al usuario cuánta RAM y cuánto
+     flash usa, y el tiempo de audio comparado con h1 (lo imprime `tools/budget.py`).
+   - Si un cambio empeora **flash, RAM o tiempo de audio más de un 10 %** respecto a lo aceptado
+     (`perf/budget.json`; `tools/budget.py` sale con código 3 y escribe "AVISO"), **parar y avisar al
+     usuario antes de seguir**. No ejecutar `tools/budget.py --accept` sin su visto bueno.
+   - No inventar cifras del hardware: las de abajo salen de los scripts de enlazado; si falta una, decirlo.
+   - El motor (`core/`) solo usa `float`, nunca `double`: el FM-1 no tiene `double` en hardware y fm1-base
+     se niega a enlazar si aparece (`soft-double routines linked`).
+
+## El aparato
+
+- M-VAVE FM-1: sintetizador FM pequeño. Chip JieLi AC7911B (familia AC791N), dos núcleos pi32v2.
+- Memoria flash: dos modelos según la unidad: Puya P25Q80 (JEDEC `0x856014`) o UC25HQ80 (`0xB36014`).
+  El firmware tiene que reconocer los dos (felucca-bsp ya lo hace).
+- El cargador de arranque (bootloader) está en la ROM del chip: no se puede borrar. Eso hace que casi
+  siempre se pueda recuperar el aparato.
+- Firmware oficial de fábrica: V15 (también existe V16). Imagen de recuperación: `FM-1_015.fwsc`
+  (en `sdk/firmware/` de fm1_open) y en https://www.m-vave.com/download.
+- Formato de paquete de firmware: `.fwsc`.
+
+## Presupuesto (cifras reales, con su fuente)
+
+| Recurso | Total | Fuente |
+|---|---|---|
+| Flash del chip | 1 MiB | `base/bsp/docs/FLASH.md` (`FM1_FLASH_SIZE`); h1 `docs/RESEARCH.md` |
+| Hueco para la app (flash) | 581 564 B (0x8DFBC, ~568 KB) | `base/device/app_packed.ld` (`_app_xip_end`), `app_slot` de build.py |
+| RAM para la app (`ram_layout = "packed"`) | 475 136 B (0x74000, 464 KB): código en RAM + .data/.bss + pool, un solo presupuesto; build.py exige dejar 8 KB libres | `base/device/app_packed.ld` (región `SRAM`) |
+| Además: NOINIT / caché como RAM | 0x3D50 B / 0x7000 B (opcional) | mismo archivo |
+| CPU | pi32v2 a 360 MHz (el del cargador de arranque); el SDK llega a 320 MHz | `base/bsp/docs/CPU.md`, `EXPERIMENTAL.md` |
+| Bloque de audio | 256 frames a 44,1 kHz = 5,8 ms | `app/app.h` `APP_BLOCK` |
+| Pantalla | 240x240; una pantalla entera tarda ~21 ms en enviarse | h1 `docs/RESEARCH.md` |
+
+No hay cifra del tiempo de CPU del FM-1 medido en el PC: el PC es mucho más rápido. Por eso el tiempo de
+audio se mide **contra h1** (que funciona en el aparato con 8 voces) en la misma máquina, y la cifra real
+del FM-1 se ve en el **modo de depuración** del aparato.
+
+Herramientas:
+- `./build.sh` → compila el firmware, mide la velocidad (`tools/bench.sh`) y muestra el presupuesto (`tools/budget.py`).
+- `tools/bench.sh` → Moine contra los 16 instrumentos de h1, 8 voces, bloques de 256 (h1 fijado en el commit
+  `144e131c`). Escribe `build/bench.txt`.
+- `perf/budget.json` → las últimas cifras aceptadas por el usuario.
+- **Modo de depuración en el aparato:** mantener **SEL** + pulsar **HOME**. Arriba se ve `CPU` (media) y `MAX`
+  (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
+  naranja a partir del 70 %.
+
+Cifras aceptadas (2026-12-20, primera versión): flash 78 332 B (13,5 %), RAM 175 348 B (37,6 %),
+audio = 52 % de la media de h1.
+
+## Organización del proyecto (como h1)
+
+- `core/` → **el motor**: sonido (`synth.c`), panel y ajustes (`moine.c`), pantalla (`ui.c`). C99 portable,
+  solo `float`, sin libc, sin malloc. No sabe nada del hardware. Su cara pública: `core/moine.h`.
+- `app/` → el "pegamento" con el FM-1 sobre fm1-base (`app.c`, `app.h`, `fm1.toml`, `tests/basic.txt`).
+- `port/host/` → el motor en el PC desde un guion (WAV + imágenes): `tests/core.txt`.
+- `port/web/` → simulador en el navegador: `web.c` (puente), `worklet.js` (el motor corre en un AudioWorklet,
+  el audio marca el tiempo), `index.html` (pantalla, 7 ruedas de arrastrar, 14 botones, teclado táctil
+  multidedo, botón "Arrancar audio"). `tools/build_web.sh` → `build/web/index.html`, una sola página con el
+  `.wasm` dentro (Emscripten `-sSTANDALONE_WASM`, sin imports). Prueba sin navegador: `tests/web_test.mjs` (Node).
+- `.github/workflows/pages.yml` → en cada push a `main`: pruebas, web, prueba de la web y publicación en
+  GitHub Pages. En GitHub hay que activar una vez Settings > Pages > Source: "GitHub Actions".
+- `base/` → submódulo git de fm1-base (no se toca). `refs/` → copias de consulta (fuera de git).
+- `tests/run_tests.sh` → todas las pruebas sin aparato (motor + `app/` en el simulador de fm1-base).
+
+## Recuperación (si algo sale mal)
+
+- h1 indica: mantener **REC** pulsado al encender = modo de actualización del chip. Tras dos arranques
+  fallidos el aparato entra en **SAFE MODE**.
+- fm1-base: el "modo MIDI" de m-bootloader (menú de recuperación, o solo si el firmware no arranca)
+  instala un paquete sin usar el cargador del paquete.
+- Volver a V15/V16: workbench oficial ("刷回原厂 V15") o el instalador web de Felucca.
+  Ojo: volver a V15 sobrescribe los 4 bancos de voces y puede borrar datos guardados.
+- Aviso oficial: el flasheo forzado puede borrar datos, dejar el aparato sin arrancar y necesitar una
+  herramienta especial para recuperarlo.
+
+## Fuentes de referencia
+
+| Repo | Qué es | Licencia |
+|---|---|---|
+| [m-vave/fm1_open](https://github.com/m-vave/fm1_open) | Kit oficial "FM1 Open V14": app en C + SDK binario (`sdk/lib/libfm1_engine.a`). Solo Windows. | GPLv3 + excepción de enlace del SDK |
+| [charlesvestal/fm1-base](https://github.com/charlesvestal/fm1-base) | Base y plantilla para firmwares propios: pantalla, teclas, LEDs, audio, MIDI, guardado, simulador en PC y emulador web. Usa felucca-bsp por debajo. En beta. | MPL-2.0 |
+| [hugelton/felucca-bsp](https://github.com/hugelton/felucca-bsp) | Capa de bajo nivel del hardware (submódulo de fm1-base). | MPL-2.0 |
+| [hugelton/Felucca](https://github.com/hugelton/Felucca) | Firmware sinte multimotor completo (ahora "legacy", sucesor: Fune). | GPL-3.0-only |
+| [jakehandy/h1](https://github.com/jakehandy/h1) | Firmware "handy-1" sobre fm1-base. **Modelo de estructura** y referencia de rendimiento. | MIT |
+
+fm1-base en breve: `tools/build.py APP` → `.fwsc`; `--host` simulador en PC; `--web` emulador; `fm1.toml`
+configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.py` y `tools/fm1_remote.py`
+**tocan el aparato: preguntar siempre antes.**
+
+## Entorno
+
+- Windows 10 Pro con WSL 2 → Ubuntu 24.04. Todo se compila **dentro de Ubuntu**
+  (`wsl.exe -d Ubuntu -- bash -c '...'`). Desde PowerShell las comillas se lían: usar la herramienta Bash.
+- En Ubuntu: `build-essential` (gcc 13.3), `python3-pil` (Pillow 10.2), Emscripten 7.0.5 en `~/emsdk`
+  (`. ~/emsdk/emsdk_env.sh`).
+- Toolchain de JieLi y 3 archivos del SDK AC79 en `base/.toolchain/` (de `base/tools/setup_toolchain.sh`,
+  verificados por SHA-256; el paso de Python falló por falta de `uv`, que no hace falta).
+- git en Ubuntu sin nombre ni email configurados todavía: preguntar al usuario antes del primer commit.
+
+## Pendiente
+
+- **El sinte en sí: esperar las indicaciones del usuario.** El sonido actual (FM de 2 operadores, 8 voces,
+  5 presets, ruedas BRILLO/CAIDA/ATAQUE/SOLTAR) es solo para poder probar; no ampliarlo por cuenta propia.
+- Subir el proyecto a GitHub (falta la cuenta/repositorio del usuario y su nombre/email para git) para
+  que funcione GitHub Pages. Mientras tanto hay una vista previa privada en Claude:
+  https://claude.ai/artifact/BxDpn9BykhFEvZgfm3M7WP (slug `58b13266-67b5-4868-a4f5-90f081a85f40`).
+- La web no se ha probado aún en un navegador real (solo en Node).
+- `app/fm1.toml`: `id_prefix = "FM-1_73"` es provisional; faltan licencia, autor, descripción, etc.
+- `app/words.tsv`: la dirección `# url:` es provisional.

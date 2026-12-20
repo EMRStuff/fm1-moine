@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "moine",
+  "name": "Moine",
+  "tagline": "un sinte FM para el FM-1",
+  "hardware": {
+    "models": ["FM-1"],
+    "flash": ["856014", "B36014"],
+    "features": ["usb-audio-in", "usb-audio-out", "screen-reader"]
+  }
+}

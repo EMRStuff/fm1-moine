@@ -1,0 +1,48 @@
+# app/ en el simulador de fm1-base: el panel del FM-1 llega al motor y el motor a la pantalla.
+#   python3 base/tools/build.py app --host
+#   app/build/host/moine_host app/tests/basic.txt app/build/host
+wait 600
+shot boot.png
+expect preset 0
+key 7 down
+wait 100
+expect voices 1
+shot key.png
+key 7 up
+wait 3000
+expect voices 0
+tap OCT+
+wait 30
+expect octave 1
+expect dirty 1
+turn PRESET 1
+wait 30
+expect preset 1
+turn ALGO 2
+wait 30
+expect ratio 3
+shot preset.png
+tap SAVE
+wait 30
+expect dirty 0
+reboot
+wait 600
+expect preset 1
+expect ratio 3
+expect octave 1
+midi 90 3C 64
+wait 100
+expect voices 1
+midi 80 3C 00
+wait 3000
+expect voices 0
+# SEL + HOME: el modo de depuración, con la CPU del audio medida por app.c
+press SEL
+tap HOME
+release SEL
+expect debug 1
+key 7 down
+wait 1200
+shot debug.png
+key 7 up
+wait 100

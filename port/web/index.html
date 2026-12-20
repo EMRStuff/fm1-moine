@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Moine simulador</title>
+<meta name="claude:search" content="Simulador web de Moine, un firmware de sintetizador FM para el M-VAVE FM-1. Se toca en el navegador o en el móvil con un teclado táctil de 27 teclas, siete ruedas y catorce botones, y una pantalla de 240 por 240 píxeles que muestra la onda del sonido. Es un sinte virtual en una carcasa gris clara con luces naranjas.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ecebe7,#141414);--ink:light-dark(#1b1b1b,#ecebe7);--case:#d6d3cc;--case-edge:#bdb9b0;--panel:#c9c5bd;--knob:#2a2a2c;--btn:#ebe9e4;--btn-ink:#2a2a2a;--led:#ff5a1f;--white:#faf9f6;--black:#1d1d1f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Space Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+main{max-width:560px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:700}
+header p{margin:0;font-size:14px;opacity:.7;flex:1}
+label.vol{display:flex;align-items:center;gap:8px;font-size:14px}
+input[type=range]{width:110px;accent-color:var(--led);height:44px}
+.case{background:linear-gradient(180deg,var(--case),var(--case-edge));border-radius:22px;padding:14px;color:var(--btn-ink);
+  box-shadow:0 1px 0 #fff8 inset,0 -2px 0 #0002 inset,0 10px 24px #0003;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.screen{display:block;width:min(100%,330px);aspect-ratio:1;margin:0 auto 14px;border-radius:10px;border:8px solid #111;background:#0a0a0e;image-rendering:pixelated;box-shadow:0 0 0 2px var(--case-edge)}
+.knobs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:12px}
+.knob{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;letter-spacing:-.02em}
+.knob i{display:block;width:min(46px,100%);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#4a4a4e,var(--knob) 60%);
+  box-shadow:0 3px 5px #0005,0 0 0 3px var(--panel);position:relative;cursor:ns-resize;touch-action:none}
+.knob i::after{content:"";position:absolute;left:50%;top:8%;width:3px;height:32%;margin-left:-1.5px;border-radius:2px;background:#eee}
+.knob span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}
+.btns{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px}
+.btns button{height:44px;border:0;border-radius:8px;background:var(--btn);color:var(--btn-ink);font:600 13px/1 inherit;letter-spacing:-.02em;
+  box-shadow:0 2px 0 var(--case-edge),0 3px 4px #0003;padding:0;position:relative;cursor:pointer;touch-action:none}
+.btns button::before{content:"";position:absolute;top:5px;left:50%;width:14px;height:3px;margin-left:-7px;border-radius:2px;background:#0002}
+.btns button.on::before{background:var(--led);box-shadow:0 0 6px var(--led)}
+.btns button.down{transform:translateY(2px);box-shadow:0 0 0 var(--case-edge),0 1px 2px #0003}
+.btns button:focus-visible,.knob i:focus-visible,#start:focus-visible{outline:3px solid var(--led);outline-offset:2px}
+.keys{position:relative;height:clamp(110px,28vw,150px);touch-action:none;border-radius:6px;overflow:hidden;background:#111}
+.keys div{position:absolute;top:0}
+.keys .w{height:100%;background:var(--white);border:1px solid #999;border-top:0;border-radius:0 0 5px 5px}
+.keys .b{height:60%;background:var(--black);border-radius:0 0 4px 4px;z-index:1;box-shadow:0 2px 3px #0006}
+.keys .w.on{background:#ffd9c7}.keys .b.on{background:#a8381a}
+.keys .w.on,.keys .b.on{box-shadow:inset 0 -6px 0 var(--led)}
+.hint{font-size:13px;opacity:.7;margin:10px 2px 0}
+#cover{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;z-index:5;padding:24px}
+#cover div{background:var(--bg);color:var(--ink);border-radius:18px;padding:24px;max-width:360px;text-align:center}
+#cover h2{margin:0 0 8px;font-size:24px}
+#cover p{margin:0 0 16px;font-size:15px}
+#start{min-height:56px;width:100%;border:0;border-radius:14px;background:var(--led);color:#fff;font:700 18px/1 inherit;cursor:pointer}
+#msg{margin-top:12px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.btns button.down{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Moine</h1>
+    <p>simulador web del firmware para el FM-1</p>
+    <label class="vol">Vol <input id="vol" type="range" min="0" max="100" value="80"></label>
+  </header>
+  <section class="case">
+    <canvas class="screen" id="screen" width="240" height="240" aria-label="Pantalla del sinte"></canvas>
+    <div class="knobs" id="knobs"></div>
+    <div class="btns" id="btns"></div>
+    <div class="keys" id="keys" aria-label="Teclado"></div>
+  </section>
+  <p class="hint">Ruedas: arrastra arriba o abajo (o la rueda del ratón). Con teclado de ordenador: A W S E D F T G Y H U J K tocan notas.
+    SEL + HOME enciende el modo de depuración.</p>
+</main>
+<div id="cover">
+  <div>
+    <h2>Moine</h2>
+    <p>Los navegadores no dejan sonar nada hasta que tocas la pantalla.</p>
+    <button id="start">Arrancar audio</button>
+    <p id="msg">En iPhone, quita el modo silencio si no suena.</p>
+  </div>
+</div>
+<script id="worklet-src" type="text/plain">/*__WORKLET__*/</script>
+<script>
+{
+const WASM_B64 = "__WASM_B64__";
+const BTN = ["FX","SEL","ENV","LFO","EDIT","GLO","HOME","SAVE","ARP","SEQ","PLAY","REC","OCT-","OCT+"];
+const ENC = ["SELECT","ALGO","PRESET","K1","K2","K3","K4"];
+const WHITE = [0,2,4,6,7,9,11,12,14,16,18,19,21,23,24,26];
+const BLACK = [1,3,5,8,10,13,15,17,20,22,25];
+const PC_KEYS = "awsedftgyhujkolp";          // teclas del ordenador: notas desde F3, por semitonos
+const $ = (id) => document.getElementById(id);
+let node = null, ctx = null, gain = null;
+const send = (m) => { if (node) node.port.postMessage(m); };
+
+// ---- la pantalla
+const scr = $("screen").getContext("2d");
+scr.fillStyle = "#0a0a0e"; scr.fillRect(0, 0, 240, 240);
+
+// ---- las ruedas: arrastrar 12 px = un paso (arriba = horario)
+$("knobs").innerHTML = ENC.map((n, i) => `<div class="knob"><i data-e="${i}" tabindex="0" role="slider" aria-label="${n}"></i><span>${n}</span></div>`).join("");
+const angle = ENC.map(() => 0);
+for (const el of document.querySelectorAll(".knob i")) {
+  const e = +el.dataset.e;
+  let y0 = null, acc = 0;
+  const turn = (d) => { if (!d) return; send({ t: "enc", e, d }); angle[e] += d * 15; el.style.transform = `rotate(${angle[e]}deg)`; };
+  el.addEventListener("pointerdown", (ev) => { el.setPointerCapture(ev.pointerId); y0 = ev.clientY; acc = 0; ev.preventDefault(); });
+  el.addEventListener("pointermove", (ev) => {
+    if (y0 === null) return;
+    acc += y0 - ev.clientY; y0 = ev.clientY;
+    const d = Math.trunc(acc / 12); acc -= d * 12; turn(d);
+  });
+  const end = () => { y0 = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("wheel", (ev) => { ev.preventDefault(); turn(ev.deltaY < 0 ? 1 : -1); }, { passive: false });
+  el.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowUp" || ev.key === "ArrowRight") { turn(1); ev.preventDefault(); }
+    if (ev.key === "ArrowDown" || ev.key === "ArrowLeft") { turn(-1); ev.preventDefault(); }
+  });
+}
+
+// ---- los botones: pulsar y soltar, con su luz
+$("btns").innerHTML = BTN.map((n, i) => `<button data-b="${i}">${n}</button>`).join("");
+const btnEls = [...document.querySelectorAll(".btns button")];
+for (const el of btnEls) {
+  const b = +el.dataset.b;
+  const down = (ev) => { ev.preventDefault(); el.setPointerCapture?.(ev.pointerId); el.classList.add("down"); send({ t: "btn", b, d: 1 }); };
+  const up = () => { if (!el.classList.contains("down")) return; el.classList.remove("down"); send({ t: "btn", b, d: 0 }); };
+  el.addEventListener("pointerdown", down);
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.addEventListener("keydown", (ev) => { if ((ev.key === " " || ev.key === "Enter") && !ev.repeat) { ev.preventDefault(); el.classList.add("down"); send({ t: "btn", b, d: 1 }); } });
+  el.addEventListener("keyup", (ev) => { if (ev.key === " " || ev.key === "Enter") up(); });
+}
+
+// ---- el teclado: 16 blancas y 11 negras; varios dedos y deslizar
+const ww = 100 / WHITE.length;
+$("keys").innerHTML =
+  WHITE.map((k, i) => `<div class="w" data-k="${k}" style="left:${i * ww}%;width:${ww}%"></div>`).join("") +
+  BLACK.map((k) => `<div class="b" data-k="${k}" style="left:${(WHITE.indexOf(k - 1) + 1) * ww - ww * 0.32}%;width:${ww * 0.64}%"></div>`).join("");
+const keyEls = {};
+for (const el of document.querySelectorAll(".keys div")) keyEls[el.dataset.k] = el;
+const held = new Map();                       // dedo -> tecla
+const count = new Array(27).fill(0);          // cuántos dedos (o teclas del PC) tienen cada tecla
+const press = (k) => { if (count[k]++ === 0) send({ t: "key", k, d: 1, v: 100 }); };
+const release = (k) => { if (count[k] > 0 && --count[k] === 0) send({ t: "key", k, d: 0 }); };
+const keyAt = (x, y) => { const el = document.elementFromPoint(x, y); return el && el.dataset && el.dataset.k !== undefined && el.parentNode === $("keys") ? +el.dataset.k : -1; };
+const kb = $("keys");
+kb.addEventListener("pointerdown", (ev) => {
+  ev.preventDefault(); kb.setPointerCapture(ev.pointerId);
+  const k = keyAt(ev.clientX, ev.clientY); held.set(ev.pointerId, k); if (k >= 0) press(k);
+});
+kb.addEventListener("pointermove", (ev) => {
+  if (!held.has(ev.pointerId)) return;
+  const k = keyAt(ev.clientX, ev.clientY), was = held.get(ev.pointerId);
+  if (k === was) return;
+  if (was >= 0) release(was);
+  if (k >= 0) press(k);
+  held.set(ev.pointerId, k);
+});
+const lift = (ev) => { const k = held.get(ev.pointerId); if (k >= 0) release(k); held.delete(ev.pointerId); };
+kb.addEventListener("pointerup", lift); kb.addEventListener("pointercancel", lift);
+addEventListener("keydown", (ev) => { const k = PC_KEYS.indexOf(ev.key.toLowerCase()); if (k >= 0 && !ev.repeat && !ev.target.closest("input")) press(k); });
+addEventListener("keyup", (ev) => { const k = PC_KEYS.indexOf(ev.key.toLowerCase()); if (k >= 0) release(k); });
+addEventListener("blur", () => send({ t: "panic" }));
+
+// ---- lo que llega del motor: la pantalla y las luces
+function onMotor(m) {
+  if (m.t !== "fb") return;
+  scr.putImageData(new ImageData(m.px, 240, 240), 0, 0);
+  btnEls.forEach((el, i) => el.classList.toggle("on", (m.btns >>> i & 1) === 1));
+  for (let k = 0; k < 27; k++) keyEls[k].classList.toggle("on", (m.keys >>> k & 1) === 1);
+}
+
+// ---- el volumen (es del navegador, como la rueda MASTER del aparato)
+const setVol = () => { if (gain) { const v = $("vol").value / 100; gain.gain.value = v * v; } };
+$("vol").addEventListener("input", setVol);
+
+// ---- arrancar: el AudioWorklet con el motor dentro
+async function start() {
+  $("start").disabled = true; $("msg").textContent = "Arrancando…";
+  try {
+    if (!window.AudioContext || !window.AudioWorkletNode) throw new Error("este navegador no tiene AudioWorklet");
+    ctx = new AudioContext({ latencyHint: "interactive" });
+    const src = $("worklet-src").textContent;
+    const url = URL.createObjectURL(new Blob([src], { type: "application/javascript" }));
+    await ctx.audioWorklet.addModule(url);
+    const bin = atob(WASM_B64), wasm = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) wasm[i] = bin.charCodeAt(i);
+    node = new AudioWorkletNode(ctx, "moine", { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm: wasm.buffer } });
+    node.port.onmessage = (e) => onMotor(e.data);
+    node.onprocessorerror = () => { $("msg").textContent = "El motor se paró por un error."; $("cover").style.display = "flex"; };
+    gain = ctx.createGain(); setVol();
+    node.connect(gain).connect(ctx.destination);
+    await ctx.resume();
+    $("cover").style.display = "none";
+  } catch (err) {
+    $("msg").textContent = "No pude arrancar el audio: " + (err && err.message ? err.message : err);
+    $("start").disabled = false;
+  }
+}
+$("start").addEventListener("click", start);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx && ctx.state !== "running") ctx.resume(); });
+document.addEventListener("pointerdown", () => { if (ctx && ctx.state !== "running") ctx.resume(); });
+}
+</script>
+</body>
+</html>

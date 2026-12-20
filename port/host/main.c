@@ -1,0 +1,163 @@
+/* Moine, port de escritorio: ejecuta el motor desde un guion y escribe lo que hizo (imágenes PPM y
+ * sonido WAV). Sin hardware ni navegador: aquí se prueban el sonido y la pantalla.
+ *
+ *   moine_host CARPETA_SALIDA GUION.txt
+ *
+ * Palabras del guion (una orden por línea; # comenta):
+ *   key K 1|0 [VEL]   pulsar / soltar la tecla K (0 = F3)
+ *   btn B 1|0         pulsar / soltar el botón B (MOINE_BTN_*)
+ *   enc E D           girar la rueda E (MOINE_ENC_*) D pasos
+ *   midi S D1 D2      un mensaje MIDI (números en hexadecimal)
+ *   run MS            avanzar MS milisegundos
+ *   shot NOMBRE       guardar la pantalla en CARPETA/NOMBRE.ppm
+ *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
+ *   save / reload     guardar el estado / reiniciar el motor y cargarlo
+ *   expect QUE N      comprobar: preset, ratio, octave, voices, knob0..knob3, dirty, debug
+ *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
+ *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
+ * Sale con 1 si alguna comprobación falla. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../../core/moine.h"
+
+#define SR 44100u
+static uint32_t now_ms;
+static FILE *wav;
+static uint32_t wav_frames;
+static const char *outdir = ".";
+static int32_t peak;
+static int fails, checks;
+static unsigned char saved[256];
+static uint32_t saved_n;
+
+static void wav_header(FILE *f, uint32_t frames)
+{
+    uint32_t sr = SR, data = frames * 4u, riff = 36u + data, br = SR * 4u, fmtlen = 16;
+    uint16_t pcm = 1, ch = 2, ba = 4, bits = 16;
+    fseek(f, 0, SEEK_SET);
+    fwrite("RIFF", 1, 4, f); fwrite(&riff, 4, 1, f); fwrite("WAVEfmt ", 1, 8, f);
+    fwrite(&fmtlen, 4, 1, f); fwrite(&pcm, 2, 1, f); fwrite(&ch, 2, 1, f); fwrite(&sr, 4, 1, f);
+    fwrite(&br, 4, 1, f); fwrite(&ba, 2, 1, f); fwrite(&bits, 2, 1, f);
+    fwrite("data", 1, 4, f); fwrite(&data, 4, 1, f);
+    fseek(f, 0, SEEK_END);
+}
+
+static void wav_close(void)
+{
+    if (!wav) return;
+    wav_header(wav, wav_frames);
+    fclose(wav);
+    wav = NULL;
+}
+
+static void run(uint32_t ms)
+{
+    static int32_t buf[256 * 2];
+    uint32_t target = now_ms + ms, made = 0, i;
+    peak = 0;
+    while (now_ms < target) {
+        moine_render(buf, 256);                       /* 256 frames: el bloque del FM-1 (5,8 ms) */
+        made += 256;
+        for (i = 0; i < 512; i++) {
+            int32_t a = buf[i] < 0 ? -buf[i] : buf[i];
+            if (a > peak) peak = a;
+            if (wav) { int16_t s = (int16_t)(buf[i] >> 8); fwrite(&s, 2, 1, wav); }
+        }
+        if (wav) wav_frames += 256;
+        now_ms = (uint32_t)((uint64_t)made * 1000u / SR) + (target - ms);
+        moine_frame(now_ms);
+    }
+}
+
+static void shot(const char *name)
+{
+    char path[512];
+    const uint8_t *fb = moine_framebuffer();
+    const uint16_t *pal = moine_palette();
+    FILE *f;
+    int i;
+    snprintf(path, sizeof path, "%s/%s.ppm", outdir, name);
+    if (!(f = fopen(path, "wb"))) { perror(path); exit(2); }
+    fprintf(f, "P6\n%d %d\n255\n", MOINE_W, MOINE_H);
+    for (i = 0; i < MOINE_W * MOINE_H; i++) {
+        uint16_t c = pal[fb[i]];
+        unsigned char rgb[3] = {(unsigned char)(((c >> 11) & 31) * 255 / 31),
+                                (unsigned char)(((c >> 5) & 63) * 255 / 63), (unsigned char)((c & 31) * 255 / 31)};
+        fwrite(rgb, 1, 3, f);
+    }
+    fclose(f);
+}
+
+static void check(int line, const char *what, int got, int want)
+{
+    checks++;
+    if (got == want) { printf("  ok %s == %d\n", what, want); return; }
+    printf("  FALLO (línea %d) %s: esperaba %d, salió %d\n", line, what, want, got);
+    fails++;
+}
+
+static int value_of(const char *w)
+{
+    if (!strcmp(w, "preset")) return moine_preset();
+    if (!strcmp(w, "ratio")) return moine_ratio();
+    if (!strcmp(w, "octave")) return moine_octave();
+    if (!strcmp(w, "voices")) return moine_voices_active();
+    if (!strcmp(w, "dirty")) return moine_state_dirty();
+    if (!strcmp(w, "debug")) return moine_debug();
+    if (!strncmp(w, "knob", 4)) return moine_knob(atoi(w + 4));
+    fprintf(stderr, "expect: no conozco '%s'\n", w);
+    exit(2);
+}
+
+int main(int argc, char **argv)
+{
+    char line[256], w[32], a[64];
+    int b, c, n = 0;
+    FILE *in;
+    if (argc < 3) { fprintf(stderr, "uso: moine_host CARPETA GUION.txt\n"); return 2; }
+    outdir = argv[1];
+    if (!(in = fopen(argv[2], "r"))) { perror(argv[2]); return 2; }
+    moine_init(SR);
+    while (fgets(line, sizeof line, in)) {
+        int k;
+        n++;
+        a[0] = 0; b = c = 0;
+        k = sscanf(line, "%31s %63s %d %d", w, a, &b, &c);
+        if (k < 1 || w[0] == '#') continue;
+        if (!strcmp(w, "key")) moine_key(atoi(a), b, k >= 4 ? c : 100);
+        else if (!strcmp(w, "btn")) moine_button(atoi(a), b);
+        else if (!strcmp(w, "enc")) moine_encoder(atoi(a), b);
+        else if (!strcmp(w, "midi")) {
+            unsigned s, d1, d2;
+            if (sscanf(line, "%*s %x %x %x", &s, &d1, &d2) == 3) moine_midi((uint8_t)s, (uint8_t)d1, (uint8_t)d2);
+        } else if (!strcmp(w, "cpu")) moine_cpu(atoi(a), b);
+        else if (!strcmp(w, "run")) run((uint32_t)atoi(a));
+        else if (!strcmp(w, "shot")) shot(a);
+        else if (!strcmp(w, "wav")) {
+            char path[512];
+            wav_close();
+            snprintf(path, sizeof path, "%s/%s.wav", outdir, a);
+            if ((wav = fopen(path, "wb"))) wav_header(wav, 0);
+            wav_frames = 0;
+        } else if (!strcmp(w, "wavstop")) wav_close();
+        else if (!strcmp(w, "save")) {
+            uint32_t size;
+            const void *p = moine_state(&size);
+            if (size > sizeof saved) { fprintf(stderr, "estado demasiado grande\n"); return 2; }
+            memcpy(saved, p, size);
+            saved_n = size;
+            moine_state_saved();
+        } else if (!strcmp(w, "reload")) {
+            moine_init(SR);
+            check(n, "carga del estado", moine_state_load(saved, saved_n), 0);
+        } else if (!strcmp(w, "expect")) check(n, a, value_of(a), b);
+        else if (!strcmp(w, "loud")) check(n, "suena", peak > 800000, 1);       /* > -20 dB */
+        else if (!strcmp(w, "quiet")) check(n, "silencio", peak < 2000, 1);
+        else { fprintf(stderr, "línea %d: no conozco '%s'\n", n, w); return 2; }
+    }
+    fclose(in);
+    wav_close();
+    printf("%d comprobaciones, %d fallos\n", checks, fails);
+    return fails ? 1 : 0;
+}

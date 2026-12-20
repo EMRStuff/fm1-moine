@@ -1,0 +1,122 @@
+# Pruebas del motor en el ordenador (port/host). tests/run_tests.sh lo ejecuta.
+# Botones: 6 HOME, 12 OCT-, 13 OCT+. Ruedas: 1 ALGO, 2 PRESET, 3..6 K1..K4.
+
+# al arrancar: el primer preset, silencio
+run 100
+expect preset 0
+expect voices 0
+quiet
+shot inicio
+
+# una tecla suena, y al soltarla se apaga
+wav nota
+key 7 1 100
+run 300
+expect voices 1
+loud
+shot nota
+key 7 0
+run 3000
+expect voices 0
+run 100
+quiet
+wavstop
+
+# un acorde: tres voces
+key 0 1
+key 4 1
+key 7 1
+run 200
+expect voices 3
+loud
+key 0 0
+key 4 0
+key 7 0
+run 3000
+
+# las octavas tienen tope en +2
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+expect octave 2
+btn 12 1
+btn 12 0
+expect octave 1
+
+# una tecla pulsada antes de cambiar de octava se apaga igual al soltarla
+key 3 1
+run 100
+btn 12 1
+btn 12 0
+key 3 0
+run 4000
+expect voices 0
+
+# las ruedas: K1 sube y tiene tope; PRESET cambia todo; ALGO la razón
+enc 3 100
+expect knob0 127
+enc 2 1
+expect preset 1
+expect ratio 1
+enc 1 2
+expect ratio 3
+run 100
+shot preset
+
+# MIDI: nota, rueda por CC 21, y silencio con CC 123
+midi 90 3C 64
+run 200
+expect voices 1
+midi B0 15 00
+expect knob1 0
+midi B0 7B 00
+run 4000
+expect voices 0
+
+# HOME lo silencia todo
+key 10 1
+key 12 1
+run 100
+btn 6 1
+btn 6 0
+run 4000
+expect voices 0
+
+# SEL + HOME: el modo de depuración (y HOME así no silencia)
+btn 1 1
+btn 6 1
+btn 6 0
+btn 1 0
+expect debug 1
+cpu 32 47
+key 5 1
+run 300
+shot depurar
+key 5 0
+btn 1 1
+btn 6 1
+btn 6 0
+btn 1 0
+expect debug 0
+run 4000
+
+# guardar y volver a cargar
+expect dirty 1
+save
+expect dirty 0
+reload
+expect preset 1
+expect ratio 3
+expect knob0 70
+expect knob1 0
+expect octave 0
+
+# el último preset y vuelta al primero
+enc 2 1
+enc 2 1
+enc 2 1
+enc 2 1
+expect preset 0

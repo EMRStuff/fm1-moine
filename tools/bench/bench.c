@@ -39,7 +39,7 @@ static void setup(int inst)
     moine_init(44100);
     moine_master(MOINE_MASTER_MAX);
     for (k = 0; k < 8; k++)
-        moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine (hoy, una) */
+        moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine (3) */
 }
 static void render(int *lr)                      /* el peor caso: las voces siempre sonando (descansan en */
 {                                                /* silencio, así que se vuelven a golpear cada 16 bloques) */
@@ -54,7 +54,7 @@ static void render(int *lr)                      /* el peor caso: las voces siem
     moine_render(lr, BLOCK, 4096u);
 }
 static const char *name(int inst) { (void)inst; return "moine"; }
-static int voices(void) { return 1; }            /* una voz: el resonador calcula todos sus modos siempre */
+static int voices(void) { return moine_voices_active(); }   /* las 3: el resonador calcula sus modos siempre */
 #endif
 
 #ifdef BENCH_H1

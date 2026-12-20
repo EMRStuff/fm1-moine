@@ -16,8 +16,6 @@ run 100
 loud
 level golpe
 key 7 0
-run 300
-loud
 run 4000
 run 100
 quiet
@@ -86,6 +84,7 @@ quiet
 midi 93 3C 64
 run 100
 loud
+midi 83 3C 00
 run 4000
 run 100
 quiet
@@ -128,3 +127,238 @@ btn 6 0
 btn 1 0
 expect debug 0
 quiet
+
+# ==== el Grid (DISENO.md 4) =========================================================================
+# Botones: 4 EDIT = Largo, 9 SEQ = Modo, 10 PLAY, 11 REC. Ruedas: 0 SELECT = Tempo, 1 ALGORITHM = Swing,
+# 2 PRESETS = Cursor. Teclas: 7 = Do4 (60), 11 = Mi4 (64), 14 = Sol4 (67), 16 = La4 (69), 19 = Do5 (72).
+# A 100 BPM un paso (semicorchea) dura 150 ms.
+run 2000
+expect mode 0
+expect length 16
+expect tempo 100
+expect swing 0
+expect cursor 1
+expect playing 0
+expect head 0
+run 30
+shot grid_vacio
+
+# 1. patrón vacío + Play: no suena nada y el cabezal avanza (pasos en 0, 150 y 300 ms)
+btn 10 1
+btn 10 0
+run 400
+expect playing 1
+expect head 3
+quiet
+btn 10 1
+btn 10 0
+run 50
+expect playing 0
+expect head 0
+
+# 2. cursor en el paso 1, REC, Do: al soltar se escribe; con Play suena en el paso 1 cada vuelta
+btn 11 1
+btn 11 0
+expect rec 1
+key 7 1
+expect notes1 0
+key 7 0
+expect notes1 1
+expect note1.0 60
+run 30
+shot grid_rec
+run 3000
+btn 10 1
+btn 10 0
+run 100
+loud
+run 2300
+run 100
+loud
+expect head 1
+btn 10 1
+btn 10 0
+
+# 3. en REC, Do, luego Mi y Sol uno a uno sin soltar Do, soltar todo: un acorde de 3. Mientras queda
+#    alguna tecla pulsada, el paso sigue con el intento anterior (el Do)
+key 7 1
+key 11 1
+key 11 0
+key 14 1
+run 20
+expect voices 3
+key 7 0
+expect notes1 1
+key 14 0
+expect notes1 3
+expect note1.0 60
+expect note1.1 64
+expect note1.2 67
+
+# 4. en el mismo REC, La: sustituye el acorde
+key 16 1
+key 16 0
+expect notes1 1
+expect note1.0 69
+
+# 5. REC en un paso con notas y mover el cursor sin tocar nada: queda en silencio
+btn 11 1
+btn 11 0
+expect rec 0
+expect notes1 1
+btn 11 1
+btn 11 0
+expect rec 1
+expect notes1 0
+enc 2 1
+expect rec 0
+expect cursor 2
+expect notes1 0
+
+# 6. 4 teclas en un gesto: solo se graban las 3 primeras
+btn 11 1
+btn 11 0
+key 7 1
+key 11 1
+key 14 1
+key 19 1
+key 19 0
+key 14 0
+key 11 0
+key 7 0
+expect notes2 3
+expect note2.0 60
+expect note2.2 67
+btn 11 1
+btn 11 0
+expect rec 0
+run 30
+shot grid_acorde
+
+# 7. con el patrón sonando: mover el cursor no cambia el cabezal, y escribir no lo para
+btn 10 1
+btn 10 0
+run 400
+expect head 3
+enc 2 5
+expect cursor 7
+expect head 3
+btn 11 1
+btn 11 0
+key 19 1
+key 19 0
+expect notes7 1
+expect playing 1
+run 150
+expect head 4
+btn 11 1
+btn 11 0
+btn 10 1
+btn 10 0
+
+# 8. Largo 16 -> 32 -> 8 -> 16 -> 32: lo de fuera no se borra; el cursor fuera va al último paso válido
+btn 4 1
+btn 4 0
+expect length 32
+enc 2 13
+expect cursor 20
+btn 11 1
+btn 11 0
+key 7 1
+key 7 0
+btn 11 1
+btn 11 0
+run 30
+shot grid_32
+btn 4 1
+btn 4 0
+expect length 8
+expect cursor 8
+run 30
+shot grid_8
+btn 4 1
+btn 4 0
+expect length 16
+btn 4 1
+btn 4 0
+expect length 32
+expect notes20 1
+expect notes7 1
+btn 4 1
+btn 4 0
+btn 4 1
+btn 4 0
+expect length 16
+
+# 9. tempo 40 y 200, swing 0 y 75; con swing el paso 2 llega tarde y el 3 a su hora
+enc 0 -200
+expect tempo 40
+enc 0 300
+expect tempo 200
+enc 1 100
+expect swing 75
+btn 10 1
+btn 10 0
+run 100
+expect head 1
+run 20
+expect head 2
+run 45
+expect head 3
+btn 10 1
+btn 10 0
+enc 1 -100
+expect swing 0
+enc 0 -100
+expect tempo 100
+
+# 10. un patrón de 3 notas por paso + tocar en directo: lo directo nunca se corta
+enc 2 -7
+expect cursor 1
+btn 11 1
+btn 11 0
+key 7 1
+key 11 1
+key 14 1
+key 7 0
+key 11 0
+key 14 0
+btn 11 1
+btn 11 0
+btn 10 1
+btn 10 0
+run 50
+expect voices 3
+key 26 1
+run 100
+loud
+expect voices 3
+key 26 0
+
+# 11. Stop y Play: empieza desde el paso 1
+run 300
+btn 10 1
+btn 10 0
+btn 10 1
+btn 10 0
+run 50
+expect head 1
+
+# 12. cambiar a Instrumento y volver: el patrón sigue y el cursor está igual
+enc 2 4
+expect cursor 5
+btn 9 1
+btn 9 0
+expect mode 1
+expect playing 1
+enc 2 3
+expect cursor 5
+run 30
+shot instrumento
+btn 9 1
+btn 9 0
+expect mode 0
+expect cursor 5
+expect playing 1
+btn 10 1
+btn 10 0

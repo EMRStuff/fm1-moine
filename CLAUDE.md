@@ -65,8 +65,8 @@ Herramientas:
   (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
   naranja a partir del 70 %.
 
-Cifras aceptadas (2026-12-20, primera versión): flash 78 332 B (13,5 %), RAM 175 348 B (37,6 %),
-audio = 52 % de la media de h1.
+Cifras aceptadas (2026-12-20, Grid con 3 voces): flash 82 984 B (14,3 %), RAM 170 652 B (36,5 %),
+audio = 58 % de la media de h1 (la fuente es `perf/budget.json`).
 
 ## Organización del proyecto (como h1)
 
@@ -132,6 +132,12 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   modos inaudibles sin calcular, la voz descansa en silencio. OCT-/OCT+ (-2..+2), notas MIDI. Una voz =
   20 % de la media de h1 en el PC (con 60 modos al estilo Rings era 135 %: Alberto pidió no pasarse así).
   El bench vuelve a golpear cada 16 bloques para medir siempre la voz sonando.
+  Paso 4 (2026-12-20, DISENO.md v1.3 sección 4; 3 voces = 58 % de h1, aceptado por Alberto: flash
+  82 984 B, RAM 170 652 B): el Grid entero (`core/moine.c`: patrón de 32
+  pasos en palabras de 32 bits, reloj del patrón en el audio, REC por gestos, swing, Largo, Modo) y su
+  pantalla (`core/ui.c`, solo se envían las filas que cambian), 3 voces con el reparto de 4.7
+  (`core/voice.c`) y el limitador de Rings sin SoftLimit. Pruebas: las 12 de la sección 13 del documento
+  del Grid en `tests/core.txt`, y en `app/tests/basic.txt` con los mandos de verdad.
 - Código de Mutable Instruments en `refs/eurorack` (+ `stmlib`), solo consulta. MIT salvo `plaits/test` y
   `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + archivo de créditos
   en el repositorio y enlazado al repartir el firmware (falta).

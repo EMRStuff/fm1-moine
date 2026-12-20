@@ -19,15 +19,34 @@ static inline float m_exp2f(float x)                 /* 2^x, error relativo ~1e-
     return r.f * p;
 }
 
-/* ---- la voz (voice.c): un golpe que hace sonar el resonador de Rings -------------------------- */
-void voice_init(uint32_t sample_rate);
-void voice_strike(int note);                         /* bucle principal: golpear con esta nota MIDI */
-void voice_silence(void);                            /* bucle principal: callar ya */
-void voice_render(float *out, float *tmp, uint32_t n);   /* audio: n muestras mono en out (tmp: trabajo) */
+/* ---- las voces (voice.c): golpes que hacen sonar el resonador de Rings. Solo desde el audio. ---- */
+#define NVOICES 3                                    /* DISENO.md 2 y 4.7 */
+void voices_init(uint32_t sample_rate);
+void voices_play(int note, int live);                /* golpear una nota (live 1: directo, 0: patrón) */
+void voices_silence(void);
+int voices_active(void);
+void voices_render(float *out, float *tmp, uint32_t n);   /* SUMA n muestras en out; tmp: 2n de trabajo */
+
+/* ---- el Grid (DISENO.md 4) --------------------------------------------------------------------
+ * El bucle principal escribe el patrón y los mandos; el audio lleva el reloj y lee el patrón. Cada paso es
+ * una palabra de 32 bits (se escribe y se lee de una vez, sin roturas): hasta 3 notas de 7 bits y cuántas. */
+#define SEQ_STEPS 32
+#define STEP_COUNT(w) ((int)((w) >> 24 & 3u))
+#define STEP_NOTE(w, i) ((int)((w) >> (8 * (i)) & 0x7Fu))
+extern volatile uint32_t g_step[SEQ_STEPS];
+extern volatile int g_len;                           /* 8, 16 o 32 */
+extern volatile int g_bpm;                           /* 40..200 */
+extern volatile int g_swing;                         /* 0..75 (%) */
+extern volatile int g_playing;                       /* el bucle: 1 = Play */
+extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
+extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
+extern int g_cursor, g_rec, g_mode, g_octave;        /* el bucle: cursor 0..31, grabando, modo, octava */
+enum { MODE_GRID, MODE_INSTRUMENT };
 
 /* ---- la pantalla (ui.c)----------------------------------------------------------------------- */
 void ui_init(void);
-void ui_draw(uint32_t now_ms);
+void ui_draw(uint32_t now_ms, int parts, int *y0, int *y1);   /* dibuja las partes que cambiaron */
+enum { UI_TOP = 1, UI_GRID = 2, UI_BOTTOM = 4, UI_ALL = 7 };
 extern char g_toast[20];
 extern uint32_t g_toast_until;
 extern int g_debug, g_cpu_avg, g_cpu_max;            /* modo de depuración; CPU del audio en décimas de % */

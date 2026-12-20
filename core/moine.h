@@ -7,8 +7,8 @@
  *   port/web/   el simulador del navegador (Emscripten)
  *
  * Reglas del motor: C99, float de precisión simple, sin libc, sin malloc.
- * Lo que hace el sinte lo decide docs/DISENO.md. Paso 3: una voz de madera (un golpe y el resonador de
- * Rings) en el teclado y por MIDI, Octava - y +, el volumen MASTER y el modo de depuración. */
+ * Lo que hace el sinte lo decide docs/DISENO.md. Hecho: 3 voces de madera (un golpe y el resonador de
+ * Rings) en el teclado y por MIDI, el Grid (DISENO.md 4), Octava - y +, MASTER y el modo de depuración. */
 #pragma once
 #include <stdint.h>
 
@@ -41,8 +41,10 @@ void moine_toast(const char *text);                  /* un mensaje corto del por
 void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12);
 uint32_t moine_gain_q12(uint32_t pos);               /* MASTER -> volumen, la misma curva que fm1-base */
 
-/* la pantalla: devuelve 1 si el dibujo cambió y hay que enviarlo */
+/* la pantalla: devuelve 1 si el dibujo cambió y hay que enviarlo; moine_dirty_rows dice qué filas
+ * (y0..y1, incluidas) cambiaron: basta con enviar esas */
 int moine_frame(uint32_t now_ms);
+void moine_dirty_rows(int *y0, int *y1);
 const uint8_t *moine_framebuffer(void);             /* 240 x 240 índices de color */
 const uint16_t *moine_palette(void);                /* 16 colores RGB565 */
 
@@ -58,4 +60,15 @@ void moine_cpu(int avg_tenths, int max_tenths);
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
 int moine_octave(void);                              /* -2..+2 */
+int moine_mode(void);                                /* 0 Grid, 1 Instrumento */
+int moine_rec(void);                                 /* 1 = grabando */
+int moine_cursor(void);                              /* el paso del cursor, 1..32 */
+int moine_length(void);                              /* 8, 16 o 32 */
+int moine_tempo(void);                               /* BPM */
+int moine_swing(void);                               /* % */
+int moine_playing(void);                             /* 1 = Play */
+int moine_head(void);                                /* el paso que suena, 1..32 (0: parado) */
+int moine_voices_active(void);                       /* voces que suenan, 0..3 */
+int moine_step_notes(int step);                      /* cuántas notas tiene el paso (1..32) */
+int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */

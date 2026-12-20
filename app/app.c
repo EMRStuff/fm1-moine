@@ -8,17 +8,21 @@
 static uint16_t band[240 * BAND_ROWS] PLAT_POOL;
 static uint16_t pal_be[16];                          /* la paleta como la quiere la pantalla: bytes al revés */
 
-static void screen_send(void)
+static void screen_send(void)                        /* solo las franjas que tocan las filas que cambiaron */
 {
-    const uint8_t *src = moine_framebuffer();
+    const uint8_t *fb = moine_framebuffer();
     const uint16_t *pal = moine_palette();
     uint32_t i, y;
+    int y0, y1;
+    moine_dirty_rows(&y0, &y1);
+    if (y1 < y0)
+        return;
     for (i = 0; i < 16u; i++)
         pal_be[i] = (uint16_t)((pal[i] >> 8) | (pal[i] << 8));
-    for (y = 0; y < 240u; y += BAND_ROWS) {
+    for (y = (uint32_t)y0 / BAND_ROWS * BAND_ROWS; y <= (uint32_t)y1 && y < 240u; y += BAND_ROWS) {
+        const uint8_t *src = fb + y * 240u;
         for (i = 0; i < 240u * BAND_ROWS; i++)
             band[i] = pal_be[src[i] & 15u];
-        src += 240u * BAND_ROWS;
         lcd_blit(0, y, 240, BAND_ROWS, band);       /* (espera a que la franja anterior haya salido) */
     }
 }
@@ -104,11 +108,23 @@ void app_say(const char *a, const char *b)
 }
 
 #ifdef PLAT_HOST
+#include <stdlib.h>
+#include <string.h>
 int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "debug")) *got = moine_debug();
     else if (!strcmp(what, "volume")) *got = moine_volume();
     else if (!strcmp(what, "octave")) *got = moine_octave();
+    else if (!strcmp(what, "mode")) *got = moine_mode();
+    else if (!strcmp(what, "rec")) *got = moine_rec();
+    else if (!strcmp(what, "cursor")) *got = moine_cursor();
+    else if (!strcmp(what, "length")) *got = moine_length();
+    else if (!strcmp(what, "tempo")) *got = moine_tempo();
+    else if (!strcmp(what, "swing")) *got = moine_swing();
+    else if (!strcmp(what, "playing")) *got = moine_playing();
+    else if (!strcmp(what, "head")) *got = moine_head();
+    else if (!strcmp(what, "voices")) *got = moine_voices_active();
+    else if (!strncmp(what, "notes", 5)) *got = moine_step_notes(atoi(what + 5));
     else return 0;
     return 1;
 }

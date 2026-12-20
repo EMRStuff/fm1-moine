@@ -40,3 +40,36 @@ expect debug 1
 key 7 down
 wait 1200
 shot debug.png
+key 7 up
+wait 30
+# el Grid con los mandos de verdad: REC graba en el paso 1, PLAY lo toca, SEQ = Modo, EDIT = Largo
+tap REC
+key 7 down
+wait 30
+key 7 up
+wait 30
+expect notes1 1
+expect rec 1
+turn PRESET 1
+wait 30
+expect rec 0
+expect cursor 2
+tap PLAY
+wait 340
+expect playing 1
+expect head 3
+shot grid.png
+tap EDIT
+wait 30
+expect length 32
+tap SEQ
+wait 30
+expect mode 1
+turn SELECT 10
+turn ALGO 20
+wait 30
+expect tempo 110
+expect swing 20
+tap PLAY
+wait 30
+expect playing 0

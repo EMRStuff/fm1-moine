@@ -4,17 +4,18 @@
 static uint8_t fb[MOINE_W * MOINE_H];
 
 #define RGB565(r, g, b) (uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3))
-enum { C_BLACK, C_LINE, C_DIM, C_GRAY, C_WHITE, C_ACCENT, C_ACCENT_DIM, C_TEAL, C_NCOL };   /* (no todos se usan aún) */
+enum { C_BLACK, C_LINE, C_DIM, C_GRAY, C_WHITE, C_ACCENT, C_ACCENT_DIM, C_TEAL, C_RED, C_CELL, C_HEAD, C_NCOL };
 static const uint16_t PAL[16] = {
     RGB565(10, 10, 14), RGB565(42, 42, 50), RGB565(90, 90, 102), RGB565(165, 165, 175),
     RGB565(240, 238, 232), RGB565(242, 150, 60), RGB565(110, 66, 28), RGB565(80, 200, 190),
+    RGB565(235, 60, 50), RGB565(30, 30, 38), RGB565(120, 74, 34),
 };
 
 const uint8_t *moine_framebuffer(void) { return fb; }
 const uint16_t *moine_palette(void) { return PAL; }
 
 /* ---- la letra: 7 filas de 5 bits por carácter ------------------------------------------------- */
-static const char FONT_CHARS[] = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-+%:/#";
+static const char FONT_CHARS[] = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-+%:/#aeilo";
 static const uint8_t FONT[][7] = {
     {0, 0, 0, 0, 0, 0, 0},
     {0x0E, 0x11, 0x13, 0x15, 0x19, 0x11, 0x0E}, {0x04, 0x0C, 0x04, 0x04, 0x04, 0x04, 0x0E},
@@ -38,6 +39,9 @@ static const uint8_t FONT[][7] = {
     {0, 0, 0, 0, 0, 0x0C, 0x0C}, {0, 0, 0, 0x1F, 0, 0, 0}, {0, 0x04, 0x04, 0x1F, 0x04, 0x04, 0},   /* . - + */
     {0x18, 0x19, 0x02, 0x04, 0x08, 0x13, 0x03}, {0, 0x0C, 0x0C, 0, 0x0C, 0x0C, 0},                 /* % : */
     {0, 0x01, 0x02, 0x04, 0x08, 0x10, 0}, {0x0A, 0x0A, 0x1F, 0x0A, 0x1F, 0x0A, 0x0A},               /* / # */
+    {0, 0, 0x0E, 0x01, 0x0F, 0x11, 0x0F}, {0, 0, 0x0E, 0x11, 0x1F, 0x10, 0x0E},                     /* a e */
+    {0x04, 0, 0x0C, 0x04, 0x04, 0x04, 0x0E}, {0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},             /* i l */
+    {0, 0, 0x0E, 0x11, 0x11, 0x11, 0x0E},                                                            /* o */
 };
 
 static void rect(int x, int y, int w, int h, uint8_t c)
@@ -52,14 +56,14 @@ static void rect(int x, int y, int w, int h, uint8_t c)
             fb[(y + j) * MOINE_W + x + i] = c;
 }
 
-static int glyph_index(char ch)
+static int glyph_index(char ch)                      /* las minúsculas que no hay: en mayúscula */
 {
     int i;
-    if (ch >= 'a' && ch <= 'z')
-        ch = (char)(ch - 'a' + 'A');
     for (i = 0; FONT_CHARS[i]; i++)
         if (FONT_CHARS[i] == ch)
             return i;
+    if (ch >= 'a' && ch <= 'z')
+        return glyph_index((char)(ch - 'a' + 'A'));
     return 0;
 }
 
@@ -112,22 +116,123 @@ static int tenths(int x, int y, int v, uint8_t c)    /* 32 -> "3.2%"; -1 -> "--"
 
 void ui_init(void) { rect(0, 0, MOINE_W, MOINE_H, C_BLACK); }
 
-/* el esqueleto: el nombre en el centro, los mensajes debajo y, en modo depuración, la CPU arriba.
- * El aspecto de verdad lo decide docs/DISENO.md (sección Pantalla). */
-void ui_draw(uint32_t now_ms)
+/* ---- las tres partes de la pantalla: arriba, la rejilla y abajo (filas) ------------------------- */
+#define TOP_Y0 0
+#define TOP_Y1 49
+#define GRID_Y0 50
+#define GRID_Y1 165
+#define BOT_Y0 166
+#define BOT_Y1 239
+
+static void str_cpy(char *t, const char *s) { while ((*t++ = *s++) != 0) ; }
+static void str_add(char *t, const char *s) { while (*t) t++; str_cpy(t, s); }
+static void num_add(char *t, int v) { while (*t) t++; num_text(v, t); }
+
+/* arriba (DISENO.md 4.8): "PASO x/y" y "REC" en rojo; debajo, tempo, swing y octava.
+ * En modo depuración, la primera línea es la CPU del audio. */
+static void draw_top(void)
 {
+    char t[32];
     int x;
-    (void)now_ms;
-    rect(0, 0, MOINE_W, MOINE_H, C_BLACK);
+    rect(0, TOP_Y0, MOINE_W, TOP_Y1 - TOP_Y0 + 1, C_BLACK);
     if (g_debug) {
-        x = text(12, 16, 2, "CPU ", C_DIM);
-        x = tenths(x, 16, g_cpu_avg, C_WHITE);
-        x = text(x + 12, 16, 2, "MAX ", C_DIM);
-        tenths(x, 16, g_cpu_max, g_cpu_max >= 700 ? C_ACCENT : C_WHITE);   /* 70 %: en naranja */
+        x = text(8, 6, 2, "CPU ", C_DIM);
+        x = tenths(x, 6, g_cpu_avg, C_WHITE);
+        x = text(x + 10, 6, 2, "MAX ", C_DIM);
+        tenths(x, 6, g_cpu_max, g_cpu_max >= 700 ? C_ACCENT : C_WHITE);   /* 70 %: en naranja */
+    } else if (g_mode == MODE_GRID) {
+        str_cpy(t, "PASO ");
+        num_add(t, g_cursor + 1);
+        str_add(t, "/");
+        num_add(t, g_len);
+        text(8, 6, 2, t, C_WHITE);
+        if (g_rec)
+            text(MOINE_W - 8 - text_w("REC", 2), 6, 2, "REC", C_RED);
     }
-    text((MOINE_W - text_w("MOINE", 5)) / 2, 92, 5, "MOINE", C_ACCENT);
+    t[0] = 0;
+    num_add(t, g_bpm);
+    str_add(t, "BPM SW");
+    num_add(t, g_swing);
+    str_add(t, "% OCT");
+    str_add(t, g_octave > 0 ? "+" : "");
+    num_add(t, g_octave);
+    text(8, 28, 2, t, C_GRAY);
+    rect(0, TOP_Y1, MOINE_W, 1, C_LINE);
+}
+
+/* la rejilla: 16 casillas por fila; con 8 pasos, una fila de 8 más grandes; con 32, dos filas de 16.
+ * Cada casilla, de 1 a 3 puntos según sus notas. Cursor = marco (rojo al grabar); cabezal = iluminada. */
+static void draw_grid(void)
+{
+    int len = g_len, per_row = len == 8 ? 8 : 16, rows = len == 32 ? 2 : 1;
+    int pitch = MOINE_W / per_row, cw = pitch - 2, ch = rows == 2 ? 44 : len == 8 ? 60 : 50;
+    int y_first = rows == 2 ? GRID_Y0 + 10 : GRID_Y0 + (GRID_Y1 - GRID_Y0 + 1 - ch) / 2;
+    int head = g_head, i;
+    rect(0, GRID_Y0, MOINE_W, GRID_Y1 - GRID_Y0 + 1, C_BLACK);
+    if (g_mode != MODE_GRID) {                       /* Instrumento: el nombre (el objeto llegará con DISENO.md 7) */
+        text((MOINE_W - text_w("MOINE", 5)) / 2, 90, 5, "MOINE", C_ACCENT);
+        return;
+    }
+    for (i = 0; i < len; i++) {
+        uint32_t w = g_step[i];
+        int n = STEP_COUNT(w), k;
+        int x = (i % per_row) * pitch + 1, y = y_first + (i / per_row) * (ch + 12);
+        int dot = len == 8 ? 8 : 5, gap = (ch - 3 * dot) / 4;
+        rect(x, y, cw, ch, i == head ? C_HEAD : C_CELL);
+        for (k = 0; k < n; k++)                      /* los puntos, de abajo arriba */
+            rect(x + (cw - dot) / 2, y + ch - (k + 1) * (dot + gap), dot, dot, C_WHITE);
+        if (i == g_cursor) {
+            uint8_t c = g_rec ? C_RED : C_WHITE;
+            rect(x, y, cw, 2, c);
+            rect(x, y + ch - 2, cw, 2, c);
+            rect(x, y, 2, ch, c);
+            rect(x + cw - 2, y, 2, ch, c);
+        }
+    }
+}
+
+/* abajo: un mensaje de las ruedas, si lo hay, y los nombres de las notas del paso del cursor */
+static const char *const NOTE_NAME[12] = {"Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"};
+
+static void draw_bottom(void)
+{
+    char t[40];
+    rect(0, BOT_Y0, MOINE_W, BOT_Y1 - BOT_Y0 + 1, C_BLACK);
     if (g_toast_until && g_toast[0]) {
         int s = text_w(g_toast, 3) > MOINE_W - 16 ? 2 : 3;
-        text((MOINE_W - text_w(g_toast, s)) / 2, 170, s, g_toast, C_WHITE);
+        text((MOINE_W - text_w(g_toast, s)) / 2, BOT_Y0 + 6, s, g_toast, C_WHITE);
+    }
+    if (g_mode == MODE_GRID) {
+        uint32_t w = g_step[g_cursor];
+        int n = STEP_COUNT(w), k;
+        t[0] = 0;
+        for (k = 0; k < n; k++) {                    /* MIDI 60 = Do4 */
+            int note = STEP_NOTE(w, k);
+            if (k)
+                str_add(t, " ");
+            str_add(t, NOTE_NAME[note % 12]);
+            num_add(t, note / 12 - 1);
+        }
+        if (!n)
+            str_cpy(t, "-");
+        text((MOINE_W - text_w(t, 2)) / 2, BOT_Y0 + 44, 2, t, C_GRAY);
+    }
+}
+
+void ui_draw(uint32_t now_ms, int parts, int *y0, int *y1)
+{
+    (void)now_ms;
+    *y0 = MOINE_H;
+    *y1 = -1;
+    if (parts & UI_TOP) { draw_top(); *y0 = TOP_Y0; *y1 = TOP_Y1; }
+    if (parts & UI_GRID) {
+        draw_grid();
+        if (*y0 > GRID_Y0) *y0 = GRID_Y0;
+        *y1 = GRID_Y1;
+    }
+    if (parts & UI_BOTTOM) {
+        draw_bottom();
+        if (*y0 > BOT_Y0) *y0 = BOT_Y0;
+        *y1 = BOT_Y1;
     }
 }

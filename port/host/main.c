@@ -12,7 +12,9 @@
  *   shot NOMBRE       guardar la pantalla en CARPETA/NOMBRE.ppm
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
- *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla)
+ *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
+ *                     mode (0 Grid, 1 Instrumento), rec, cursor, length, tempo, swing, playing, head (el paso
+ *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   level NOMBRE      escribir el pico de lo último que sonó, en dB (para medir, no comprueba nada)
@@ -101,6 +103,20 @@ static int value_of(const char *w)
 {
     if (!strcmp(w, "volume")) return moine_volume();
     if (!strcmp(w, "octave")) return moine_octave();
+    if (!strcmp(w, "mode")) return moine_mode();
+    if (!strcmp(w, "rec")) return moine_rec();
+    if (!strcmp(w, "cursor")) return moine_cursor();
+    if (!strcmp(w, "length")) return moine_length();
+    if (!strcmp(w, "tempo")) return moine_tempo();
+    if (!strcmp(w, "swing")) return moine_swing();
+    if (!strcmp(w, "playing")) return moine_playing();
+    if (!strcmp(w, "head")) return moine_head();
+    if (!strcmp(w, "voices")) return moine_voices_active();
+    if (!strncmp(w, "notes", 5)) return moine_step_notes(atoi(w + 5));
+    if (!strncmp(w, "note", 4)) {                    /* noteP.I: la nota I (0..2) del paso P */
+        const char *dot = strchr(w, '.');
+        return dot ? moine_step_note(atoi(w + 4), atoi(dot + 1)) : -1;
+    }
     if (!strcmp(w, "debug")) return moine_debug();
     if (!strcmp(w, "toast")) return moine_toast_now()[0] != 0;
     fprintf(stderr, "expect: no conozco '%s'\n", w);

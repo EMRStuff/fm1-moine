@@ -1,0 +1,100 @@
+/* Moine: el resonador modal de Rings (Mutable Instruments), pasado de C++ a C99 para el motor de Moine,
+ * con la forma de calcular del resonador de Plaits, que gasta menos.
+ *
+ * Origen: https://github.com/pichenettes/eurorack:
+ *   - rings/dsp/resonator.{h,cc}: cómo se afinan los modos y cuánto dura cada uno (ComputeFilters);
+ *   - plaits/dsp/physical_modelling/resonator.{h,cc}: los modos en tandas de 4 (ResonatorSvf) y la amplitud
+ *     de cada modo calculada una vez, no a cada muestra;
+ *   - stmlib (filter.h: Svf y la aproximación de la tangente; cosine_oscillator.h; dsp.h: Interpolate).
+ * Cambios: C99 en vez de C++, sin double (constantes de pi ya en float), una sola salida (mono), los filtros
+ * se recalculan solo cuando cambia la nota o el sonido, y los modos por encima de lo audible no se calculan.
+ *
+ * Copyright 2015 Emilie Gillet (Rings); Copyright 2016 Emilie Gillet (Plaits);
+ * Copyright 2012-2014 Emilie Gillet (stmlib). Adaptación a C: Copyright 2026 los autores de Moine.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ * THE SOFTWARE. */
+#pragma once
+#include <stdint.h>
+
+#define RINGS_MAX_MODES 32                           /* Rings llega a 64; Moine usa menos */
+
+/* ---- stmlib: el filtro de estado variable (Svf) ------------------------------------------------ */
+typedef struct { float g, r, h, s1, s2; } rings_svf_t;
+
+static inline float rings_tan_fast(float f)          /* FREQUENCY_FAST: bien de 16 Hz a 16 kHz */
+{
+    const float a = 10.10804620f, b = 55.78738854f;  /* 3.260e-1 * pi^3, 1.823e-1 * pi^5 */
+    float f2 = f * f;
+    return f * (3.14159265f + f2 * (a + b * f2));
+}
+static inline float rings_tan_dirty(float f)         /* FREQUENCY_DIRTY: por debajo de ~8 kHz */
+{
+    return f * (3.14159265f + 11.58394497f * f * f); /* 3.736e-1 * pi^3 */
+}
+static inline void rings_svf_init(rings_svf_t *s) { s->g = rings_tan_dirty(0.01f); s->r = 0.01f; s->h = 1.0f / (1.0f + s->r * s->g + s->g * s->g); s->s1 = s->s2 = 0.0f; }
+static inline void rings_svf_set(rings_svf_t *s, float g, float resonance)
+{
+    s->g = g;
+    s->r = 1.0f / resonance;
+    s->h = 1.0f / (1.0f + s->r * s->g + s->g * s->g);
+}
+static inline float rings_svf_bp(rings_svf_t *s, float in)   /* paso banda */
+{
+    float hp = (in - s->r * s->s1 - s->g * s->s1 - s->s2) * s->h;
+    float bp = s->g * hp + s->s1, lp;
+    s->s1 = s->g * hp + bp;
+    lp = s->g * bp + s->s2;
+    s->s2 = s->g * bp + lp;
+    return bp;
+}
+static inline float rings_svf_lp(rings_svf_t *s, float in)   /* paso bajo */
+{
+    float hp = (in - s->r * s->s1 - s->g * s->s1 - s->s2) * s->h;
+    float bp = s->g * hp + s->s1, lp;
+    s->s1 = s->g * hp + bp;
+    lp = s->g * bp + s->s2;
+    s->s2 = s->g * bp + lp;
+    return lp;
+}
+
+/* ---- el resonador modal: hasta RINGS_MAX_MODES modos (filtros paso banda afinados como un objeto) ---- */
+#define RINGS_BATCH 4                                /* los modos van de 4 en 4 (Plaits) */
+typedef struct {
+    float frequency;                                 /* la fundamental, en ciclos por muestra */
+    float structure;                                 /* 0..1: modos apretados (<0,25), armónicos, estirados */
+    float brightness;                                /* 0..1: cuánto suenan los modos altos */
+    float damping;                                   /* 0..1: cuánto dura (más = más largo) */
+    float position;                                  /* 0..1: dónde se golpea (qué modos se excitan) */
+    int32_t resolution;                              /* cuántos modos (múltiplo de 4) */
+    /* lo calculado (rings_resonator_update) */
+    int32_t num_modes;                               /* los que se calculan: los audibles, redondeado a 4 */
+    float g[RINGS_MAX_MODES], rg[RINGS_MAX_MODES], h[RINGS_MAX_MODES], amp[RINGS_MAX_MODES];
+    float s1[RINGS_MAX_MODES], s2[RINGS_MAX_MODES];  /* el estado de cada filtro */
+} rings_resonator_t;
+
+void rings_resonator_init(rings_resonator_t *r);
+void rings_resonator_set_resolution(rings_resonator_t *r, int32_t resolution);
+void rings_resonator_update(rings_resonator_t *r);   /* tras cambiar frequency, structure, brightness... */
+void rings_resonator_clear(rings_resonator_t *r);    /* silencio: el estado a cero */
+/* in: la excitación; out: el sonido (se SUMA a lo que haya en out) */
+void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size);
+
+/* las tablas de Rings (rings_luts.c) */
+extern const float lut_stiffness[257];
+extern const float lut_4_decades[257];

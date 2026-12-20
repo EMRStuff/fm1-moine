@@ -124,7 +124,19 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   que diga vale como aprobado. Hecho: paso 2, esqueleto vacío (2026-12-20): sin sonido, "MOINE" en
   pantalla, MASTER enseña "VOLUMEN nn" al girarla (el volumen lo aplica `moine_render` con la ganancia del
   port), SEL + HOME = depuración, nada se guarda. El motor FM de prueba y el guardado se quitaron.
-  Pendiente de Alberto: qué botón físico es Modo y Largo (se le pasó la tabla de los 14 botones).
+  Alberto confirmó la tabla de los 14 botones (nombres y sitio, de `base/web/fm1panel.js`) y eligió las
+  ruedas (2026-12-20): SELECT = Tempo, ALGORITHM = Swing, PRESETS = Cursor (MASTER = volumen). Pendiente de
+  Alberto: qué botón físico es Modo y Largo, y apuntar todo esto en `DISENO.md`.
+  Paso 3 (2026-12-20): una voz de madera = golpe de Rings + resonador modal de Rings calculado como el de
+  Plaits (`core/rings.*`, `core/voice.c`): 16 modos en tandas de 4, filtros recalculados solo al golpear,
+  modos inaudibles sin calcular, la voz descansa en silencio. OCT-/OCT+ (-2..+2), notas MIDI. Una voz =
+  20 % de la media de h1 en el PC (con 60 modos al estilo Rings era 135 %: Alberto pidió no pasarse así).
+  El bench vuelve a golpear cada 16 bloques para medir siempre la voz sonando.
+- Código de Mutable Instruments en `refs/eurorack` (+ `stmlib`), solo consulta. MIT salvo `plaits/test` y
+  `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + archivo de créditos
+  en el repositorio y enlazado al repartir el firmware (falta).
+- Alberto (2026-12-20): de Plaits solo dos modos, **ruido filtrado** (`engine/noise_engine`) y **partículas**
+  (`engine/particle_engine`); el resto de Plaits no. Pendiente que lo apunte en `DISENO.md`.
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con

@@ -1,6 +1,6 @@
 # Pruebas del motor en el ordenador (port/host). tests/run_tests.sh lo ejecuta.
-# Esqueleto vacío (paso 2): "MOINE" en pantalla, el volumen MASTER y el modo de depuración.
-# Botones: 1 SEL, 6 HOME. MASTER: 0..4096 (al empezar, 3277 = 80 %).
+# Paso 3: una voz de madera en el teclado, Octava - y +, el volumen MASTER y el modo de depuración.
+# Botones: 1 SEL, 6 HOME, 12 OCT-, 13 OCT+. MASTER: 0..4096 (al empezar, 3277 = 80 %).
 
 # al arrancar: silencio, sin mensajes, el volumen leído sin enseñarlo
 run 100
@@ -10,11 +10,85 @@ expect toast 0
 expect debug 0
 shot inicio
 
-# las teclas aún no suenan
+# una tecla golpea la voz de madera: suena fuerte, sin pasarse, y se apaga sola (soltar no la corta)
 key 7 1 100
-run 200
-quiet
+run 100
+loud
+level golpe
 key 7 0
+run 300
+loud
+run 4000
+run 100
+quiet
+
+# una melodía para escuchar: build/test/madera.wav
+master 4096
+wav madera
+key 0 1
+run 250
+key 0 0
+key 4 1
+run 250
+key 4 0
+key 7 1
+run 250
+key 7 0
+key 12 1
+run 600
+key 12 0
+key 7 1
+key 11 1
+run 1500
+key 7 0
+key 11 0
+wavstop
+master 3277
+run 3000
+
+# Octava - y +: de -2 a +2, y de ahí no pasa
+btn 12 1
+btn 12 0
+btn 12 1
+btn 12 0
+btn 12 1
+btn 12 0
+expect octave -2
+key 0 1
+run 100
+loud
+key 0 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+expect octave 2
+key 26 1
+run 100
+loud
+key 26 0
+btn 12 1
+btn 12 0
+btn 12 1
+btn 12 0
+expect octave 0
+run 4000
+run 100
+quiet
+
+# MIDI: una nota de cualquier canal suena
+midi 93 3C 64
+run 100
+loud
+run 4000
+run 100
+quiet
 
 # MASTER: girarla enseña el volumen un momento
 master 2048

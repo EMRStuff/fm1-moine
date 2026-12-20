@@ -7,8 +7,8 @@
  *   port/web/   el simulador del navegador (Emscripten)
  *
  * Reglas del motor: C99, float de precisión simple, sin libc, sin malloc.
- * Lo que hace el sinte lo decide docs/DISENO.md; por ahora es el esqueleto vacío (paso 2): pantalla con
- * "MOINE", el volumen MASTER y el modo de depuración. */
+ * Lo que hace el sinte lo decide docs/DISENO.md. Paso 3: una voz de madera (un golpe y el resonador de
+ * Rings) en el teclado y por MIDI, Octava - y +, el volumen MASTER y el modo de depuración. */
 #pragma once
 #include <stdint.h>
 
@@ -57,4 +57,5 @@ void moine_cpu(int avg_tenths, int max_tenths);
 
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
+int moine_octave(void);                              /* -2..+2 */
 const char *moine_toast_now(void);                   /* "" si no hay */

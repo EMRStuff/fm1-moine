@@ -108,6 +108,7 @@ int app_expect(const char *what, int *got)
 {
     if (!strcmp(what, "debug")) *got = moine_debug();
     else if (!strcmp(what, "volume")) *got = moine_volume();
+    else if (!strcmp(what, "octave")) *got = moine_octave();
     else return 0;
     return 1;
 }

@@ -1,9 +1,11 @@
-/* Moine: el panel y el audio. Esqueleto vacío (paso 2): todavía no hay sonido; solo el volumen MASTER,
- * los mensajes en pantalla y el modo de depuración. Lo que hará cada tecla, botón y rueda lo decide
- * docs/DISENO.md y llega en los pasos siguientes. */
+/* Moine: el panel y el audio. Paso 3: las teclas golpean una voz de madera (voice.c, el resonador de
+ * Rings); Octava - y + mueven el teclado; MASTER es el volumen; SEL + HOME, el modo de depuración.
+ * Lo que hará cada tecla, botón y rueda lo decide docs/DISENO.md. */
 #include "internal.h"
 
 static uint32_t btn_held;
+static int octave;                                   /* -2..+2 (DISENO.md: 2 octavas abajo y 2 arriba) */
+#define NOTE_F3 53                                   /* la primera tecla del FM-1 */
 static uint32_t now_ms;
 static int redraw;                                   /* hay que volver a dibujar la pantalla */
 
@@ -76,8 +78,9 @@ int moine_volume(void) { return volume; }
 /* ---- el panel --------------------------------------------------------------------------------- */
 void moine_init(uint32_t sample_rate)
 {
-    (void)sample_rate;
+    voice_init(sample_rate);
     btn_held = 0;
+    octave = 0;
     now_ms = 0;
     g_toast[0] = 0;
     g_toast_until = 0;
@@ -89,7 +92,10 @@ void moine_init(uint32_t sample_rate)
 
 void moine_key(int key, int down, int velocity)
 {
-    (void)key; (void)down; (void)velocity;           /* sin sonido todavía */
+    (void)velocity;                                  /* las teclas del FM-1 no tienen fuerza (DISENO.md) */
+    if (key < 0 || key >= MOINE_NKEYS || !down)
+        return;                                      /* soltar no hace nada: el golpe suena hasta apagarse */
+    voice_strike(NOTE_F3 + key + 12 * octave);
 }
 
 void moine_button(int btn, int down)
@@ -104,14 +110,23 @@ void moine_button(int btn, int down)
     if (btn == MOINE_BTN_HOME && (btn_held >> MOINE_BTN_SEL & 1u)) {
         g_debug = !g_debug;                          /* SEL + HOME: el modo de depuración */
         moine_toast(g_debug ? "DEPURAR SI" : "DEPURAR NO");
-    }
+    } else if (btn == MOINE_BTN_OCTDN && octave > -2)
+        octave--;
+    else if (btn == MOINE_BTN_OCTUP && octave < 2)
+        octave++;
 }
 
 void moine_encoder(int enc, int detents) { (void)enc; (void)detents; }
 
-void moine_midi(uint8_t status, uint8_t d1, uint8_t d2) { (void)status; (void)d1; (void)d2; }
+void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
+{
+    if ((status & 0xF0u) == 0x90u && d2 > 0u)        /* nota de cualquier canal (la fuerza, más adelante) */
+        voice_strike(d1 & 0x7F);
+}
 
-void moine_panic(void) {}
+void moine_panic(void) { voice_silence(); }
+
+int moine_octave(void) { return octave; }
 
 int moine_debug(void) { return g_debug; }
 
@@ -123,18 +138,26 @@ void moine_cpu(int avg_tenths, int max_tenths)
     g_cpu_max = max_tenths;
 }
 
-/* ---- el audio ---------------------------------------------------------------------------------
- * Todavía no hay sonido: silencio, con el volumen ya puesto en su sitio (suavizado, ~5 ms) para cuando lo haya. */
-static float gain_now;
+/* ---- el audio: la voz, con el volumen (suavizado, ~5 ms), a 24 bits ---------------------------- */
+#define CHUNK 256u
+static float gain_now, mono[CHUNK], work[CHUNK];
 
 void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 {
-    float gain = (float)gain_q12 * (1.0f / 4096.0f), s = 0.0f;
-    uint32_t i;
-    for (i = 0; i < n; i++) {
-        gain_now += (gain - gain_now) * 0.004f;
-        lr[2 * i] = (int32_t)(s * gain_now);
-        lr[2 * i + 1] = (int32_t)(s * gain_now);
+    float gain = (float)gain_q12 * (1.0f / 4096.0f);
+    while (n) {
+        uint32_t m = n < CHUNK ? n : CHUNK, i;
+        voice_render(mono, work, m);
+        for (i = 0; i < m; i++) {
+            float s;
+            gain_now += (gain - gain_now) * 0.004f;
+            s = mono[i] * gain_now;
+            if (s > 1.0f) s = 1.0f;                  /* (por si acaso: nunca más de 0 dB) */
+            if (s < -1.0f) s = -1.0f;
+            lr[2 * i] = lr[2 * i + 1] = (int32_t)(s * 8388607.0f);
+        }
+        lr += 2u * m;
+        n -= m;
     }
 }
 

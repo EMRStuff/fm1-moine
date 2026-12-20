@@ -33,10 +33,12 @@ ok(run(40) < 0.001, "silencio al arrancar");
 const frames = p.port.sent.filter(m => m.t === "fb");
 ok(frames.length > 0 && frames[0].px.length === 240 * 240 * 4, "la pantalla llega a la página (240x240 RGBA)");
 
-// el esqueleto: las teclas aún no suenan; MASTER llega al motor y se ve en pantalla
+// una tecla golpea la voz de madera, que se apaga sola; MASTER llega al motor y se ve en pantalla
 p.port.onmessage({ data: { t: "key", k: 7, d: 1, v: 100 } });
-ok(run(100) < 0.001, "una tecla aún no suena (esqueleto)");
+ok(run(40) > 0.1, "una tecla suena (madera)");
 p.port.onmessage({ data: { t: "key", k: 7, d: 0 } });
+run(2000);
+ok(run(40) < 0.001, "y se apaga sola");
 p.port.onmessage({ data: { t: "master", v: 3277 } });     // la primera lectura, al arrancar: sin mensaje
 const before = p.port.sent.length;
 run(20);

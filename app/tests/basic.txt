@@ -1,7 +1,7 @@
 # app/ en el simulador de fm1-base: el panel del FM-1 llega al motor y el motor a la pantalla.
 #   python3 base/tools/build.py app --host
 #   app/build/host/moine_host app/tests/basic.txt app/build/host
-# Esqueleto vacío (paso 2): "MOINE" en pantalla, el volumen MASTER y el modo de depuración.
+# Paso 3: la voz de madera, Octava - y +, el volumen MASTER y el modo de depuración.
 wait 600
 shot boot.png
 expect volume 50
@@ -16,14 +16,27 @@ expect volume 0
 master 4096
 wait 1500
 expect volume 100
+# Octava - y +
+tap OCT+
+wait 30
+expect octave 1
+tap OCT-
+tap OCT-
+wait 30
+expect octave -1
+key 7 down
+wait 300
+key 7 up
 # nada guardado: al volver a encender, todo como al principio
 reboot
 wait 600
 expect debug 0
+expect octave 0
 # SEL + HOME: el modo de depuración, con la CPU del audio medida por app.c
 press SEL
 tap HOME
 release SEL
 expect debug 1
+key 7 down
 wait 1200
 shot debug.png

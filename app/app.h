@@ -22,6 +22,6 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-/* las comprobaciones del simulador de fm1-base (expect debug, volume) */
+/* las comprobaciones del simulador de fm1-base (expect debug, volume, octave) */
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);

@@ -39,11 +39,22 @@ static void setup(int inst)
     moine_init(44100);
     moine_master(MOINE_MASTER_MAX);
     for (k = 0; k < 8; k++)
-        moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine */
+        moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine (hoy, una) */
 }
-static void render(int *lr) { moine_render(lr, BLOCK, 4096u); }
+static void render(int *lr)                      /* el peor caso: las voces siempre sonando (descansan en */
+{                                                /* silencio, así que se vuelven a golpear cada 16 bloques) */
+    static int n;
+    if (++n % 16 == 0) {
+        int k;
+        for (k = 0; k < 8; k++) {
+            moine_key(k * 3, 0, 0);
+            moine_key(k * 3, 1, 127);
+        }
+    }
+    moine_render(lr, BLOCK, 4096u);
+}
 static const char *name(int inst) { (void)inst; return "moine"; }
-static int voices(void) { return 0; }            /* (el esqueleto aún no tiene voces) */
+static int voices(void) { return 1; }            /* una voz: el resonador calcula todos sus modos siempre */
 #endif
 
 #ifdef BENCH_H1

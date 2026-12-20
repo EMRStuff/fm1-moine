@@ -126,8 +126,8 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   no ampliarlo por cuenta propia.
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial). Pages ya activado (Source: GitHub Actions):
-  https://emrstuff.github.io/fm1-moine/. Falta el primer push: `gh` necesita el permiso `workflow`
-  (`gh auth refresh -h github.com -s workflow`, lo hace el usuario). Vista previa privada en Claude:
+  https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con
+  `git push`, `gh` tiene el permiso `workflow`). Vista previa privada antigua en Claude:
   https://claude.ai/artifact/BxDpn9BykhFEvZgfm3M7WP (slug `58b13266-67b5-4868-a4f5-90f081a85f40`).
 - La web no se ha probado aún en un navegador real (solo en Node).
 - `app/fm1.toml`: `id_prefix = "FM-1_73"` es provisional; faltan licencia, autor, descripción, etc.

@@ -29,6 +29,9 @@ Nombre provisional: **Moine** (el usuario puede cambiarlo). Proyecto en esta car
    En lo técnico (estructura, compilación, empaquetado, optimización) decide Claude, sin pedir justificación
    al usuario.
 
+6. **Al final de cada sesión de trabajo**, actualizar `docs/ESTADO.md` (fecha arriba; hecho, a medias,
+   dudas de diseño, siguiente paso; español sencillo, menos de una página) y hacer commit y push.
+
 ## El aparato
 
 - M-VAVE FM-1: sintetizador FM pequeño. Chip JieLi AC7911B (familia AC791N), dos núcleos pi32v2.

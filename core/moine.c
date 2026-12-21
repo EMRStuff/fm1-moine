@@ -364,7 +364,7 @@ void moine_cpu(int avg_tenths, int max_tenths)
 
 /* ---- el audio: el reloj del patrón y las voces -------------------------------------------------- */
 #define CHUNK 256u
-static float gain_now, lim_peak, mono[CHUNK], work[2 * CHUNK];
+static float gain_now, lim_peak, left[CHUNK], right[CHUNK], work[3 * CHUNK];
 static uint32_t play_seen;                           /* el último g_play_seq visto */
 static int running;
 static float step_left;                              /* muestras hasta el siguiente paso */
@@ -438,25 +438,34 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             step_left -= (float)m;
         }
         for (i = 0; i < m; i++)
-            mono[i] = 0.0f;
-        voices_render(mono, work, m);
+            left[i] = right[i] = 0.0f;
+        voices_render(left, right, work, m);
         for (i = 0; i < m; i++) {
-            float s, a;
+            float sl, sr, a, b;
             gain_now += (gain - gain_now) * 0.004f;  /* el volumen, suavizado (~5 ms) */
-            s = mono[i] * gain_now;
-            /* el limitador de Rings (rings/dsp/limiter.h, MIT, Emilie Gillet): sigue el pico (sube al momento,
-             * baja despacio) y baja el volumen un momento si pasa de -1 dB, en vez de distorsionar.
-             * Sin su SoftLimit: el sonido limpio (DISENO.md 2). */
-            a = (s < 0.0f ? -s : s) * (1.0f / 0.89f);
+            sl = left[i] * gain_now;
+            sr = right[i] * gain_now;
+            /* el limitador de Rings (rings/dsp/limiter.h, MIT, Emilie Gillet): sigue el pico de los dos lados
+             * (sube al momento, baja despacio) y baja el volumen un momento si pasa de -1 dB, en vez de
+             * distorsionar. El mismo para los dos lados: la imagen no se mueve. Sin su SoftLimit: el sonido
+             * limpio (DISENO.md 2). */
+            a = sl < 0.0f ? -sl : sl;
+            b = sr < 0.0f ? -sr : sr;
+            a = (a > b ? a : b) * (1.0f / 0.89f);
             if (a > lim_peak)
                 lim_peak = a;                        /* (Rings sube en ~20 muestras; aquí, al instante: sin pasarse) */
             else
                 lim_peak += 0.00002f * (a - lim_peak);
-            if (lim_peak > 1.0f)
-                s /= lim_peak;
-            if (s > 1.0f) s = 1.0f;                  /* (por si acaso: nunca más de 0 dB) */
-            if (s < -1.0f) s = -1.0f;
-            lr[2 * i] = lr[2 * i + 1] = (int32_t)(s * 8388607.0f);
+            if (lim_peak > 1.0f) {
+                sl /= lim_peak;
+                sr /= lim_peak;
+            }
+            if (sl > 1.0f) sl = 1.0f;                /* (por si acaso: nunca más de 0 dB) */
+            if (sl < -1.0f) sl = -1.0f;
+            if (sr > 1.0f) sr = 1.0f;
+            if (sr < -1.0f) sr = -1.0f;
+            lr[2 * i] = (int32_t)(sl * 8388607.0f);
+            lr[2 * i + 1] = (int32_t)(sr * 8388607.0f);
         }
         lr += 2u * m;
         n -= m;

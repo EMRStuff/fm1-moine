@@ -6,7 +6,8 @@
  *   - plaits/dsp/physical_modelling/resonator.{h,cc}: los modos en tandas de 4 (ResonatorSvf) y la amplitud
  *     de cada modo calculada una vez, no a cada muestra;
  *   - stmlib (filter.h: Svf y la aproximación de la tangente; cosine_oscillator.h; dsp.h: Interpolate).
- * Cambios: C99 en vez de C++, sin double (constantes de pi ya en float), una sola salida (mono), los filtros
+ * Cambios: C99 en vez de C++, sin double (constantes de pi ya en float), las dos salidas de Rings (los parciales
+ * impares en una y los pares en la otra: su estéreo, como OUT y AUX), los filtros
  * se recalculan solo cuando cambia la nota o el sonido, y los modos por encima de lo audible no se calculan.
  *
  * Copyright 2015 Emilie Gillet (Rings); Copyright 2016 Emilie Gillet (Plaits);
@@ -93,10 +94,14 @@ void rings_resonator_init(rings_resonator_t *r);
 void rings_resonator_set_resolution(rings_resonator_t *r, int32_t resolution);
 void rings_resonator_update(rings_resonator_t *r);   /* tras cambiar frequency, structure, brightness... */
 void rings_resonator_clear(rings_resonator_t *r);    /* silencio: el estado a cero */
-/* in: la excitación; out: el sonido (se SUMA a lo que haya en out) */
-void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size);
+/* in: la excitación; odd y even: el sonido (se SUMA a lo que haya). Como Rings: los modos 1.º, 3.º, 5.º... (el
+ * fundamental incluido) van a odd, y 2.º, 4.º... a even; su truco de estéreo es mandar cada uno a un lado */
+void rings_resonator_process(rings_resonator_t *r, const float *in, float *odd, float *even, uint32_t size);
 /* lo mismo desde el modo `from` (múltiplo de 4): quien llama ya calculó los modos de antes */
-void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *out, uint32_t size);
+void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *odd, float *even,
+                                  uint32_t size);
+/* una copia del resonador que suena (sus filtros y su estado, solo los modos que se calculan): la voz fantasma */
+void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src);
 
 /* una tanda de 4 modos con su estado en variables locales (b: el primer modo de la tanda). Plaits,
  * ResonatorSvf, con u = g·hp: hp = (x - rg·s1 - s2)·h; bp = g·hp + s1; s1 = g·hp + bp; s2 += 2g·bp */
@@ -107,8 +112,8 @@ void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const floa
 #define RINGS_MODE_SAVE(r, b, k) ((r)->s1[(b) + k] = p_##k, (r)->s2[(b) + k] = q_##k)
 #define RINGS_BATCH_LOAD(r, b) RINGS_MODE_LOAD(r, b, 0); RINGS_MODE_LOAD(r, b, 1); RINGS_MODE_LOAD(r, b, 2); \
     RINGS_MODE_LOAD(r, b, 3)
-#define RINGS_BATCH_STEP(x, o) RINGS_MODE_STEP(x, o, 0); RINGS_MODE_STEP(x, o, 1); RINGS_MODE_STEP(x, o, 2); \
-    RINGS_MODE_STEP(x, o, 3)
+#define RINGS_BATCH_STEP(x, o, e) RINGS_MODE_STEP(x, o, 0); RINGS_MODE_STEP(x, e, 1); RINGS_MODE_STEP(x, o, 2); \
+    RINGS_MODE_STEP(x, e, 3)                         /* o: modos impares (1.º y 3.º de la tanda); e: pares */
 #define RINGS_BATCH_SAVE(r, b) RINGS_MODE_SAVE(r, b, 0); RINGS_MODE_SAVE(r, b, 1); RINGS_MODE_SAVE(r, b, 2); \
     RINGS_MODE_SAVE(r, b, 3)
 

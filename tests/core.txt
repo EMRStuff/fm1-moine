@@ -509,3 +509,65 @@ key 11 0
 key 14 0
 run 5000
 wavstop
+
+# ==== ORDEN S1: estéreo, cortes sin clic y misma nota (DISENO.md 2 y 4.7) ===========================
+run 8000
+expect voices 0
+# estéreo: los parciales impares a la izquierda y los pares a la derecha, así que los lados suenan distinto
+key 7 1
+run 300
+loud
+stereo
+key 7 0
+run 8000
+expect voices 0
+# la misma nota otra vez (en directo) vuelve a golpear su voz: sigue habiendo una sola
+key 7 1
+key 7 0
+run 150
+key 7 1
+run 50
+expect voices 1
+key 7 0
+run 8000
+expect voices 0
+# la misma nota en el patrón y en directo: una sola voz. Paso 1 = Do4 y, mientras suena, Do4 en directo
+reset
+master 4096
+btn 11 1
+btn 11 0
+key 7 1
+key 7 0
+btn 11 1
+btn 11 0
+btn 10 1
+btn 10 0
+run 60
+key 7 1
+run 40
+expect voices 1
+key 7 0
+btn 10 1
+btn 10 0
+run 8000
+expect voices 0
+# una cuarta nota corta la más antigua: siguen siendo 3 voces, y la cortada se apaga sin clic.
+# Para que un clic no se esconda: las notas viejas suenan fuerte y sostenidas (Aliento arriba) y la nueva
+# entra despacio y sin agudos (Golpe abajo). build/test/corte.wav: la cuarta nota a los 1,5 s
+# (tools/clicks.py build/test/corte.wav 1.5 lo mide)
+knob 1 0
+knob 2 100
+wav corte
+key 0 1
+key 4 1
+key 7 1
+run 1500
+key 12 1
+run 400
+expect voices 3
+key 0 0
+key 4 0
+key 7 0
+key 12 0
+run 3000
+wavstop

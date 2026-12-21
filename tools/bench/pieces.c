@@ -95,7 +95,7 @@ static void objects_mono(void)
     excite();
     clear_out();
     for (v = 0; v < NVOICES; v++)
-        rings_resonator_process(&res[v], in_buf, out_l, BLOCK);
+        rings_resonator_process(&res[v], in_buf, out_l, out_l, BLOCK);   /* (impares y pares juntos: mono) */
     drain();
 }
 

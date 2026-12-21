@@ -13,6 +13,7 @@
  *   shot888 NOMBRE    lo mismo en 24 bits (para compararla con la referencia)
  *   frames N          N fotogramas de pantalla de 40 ms, sin sonido
  *   knob K PCT        la rueda de sonido K (0..3) a PCT %, con decimales
+ *   reset             el motor como recién encendido: patrón vacío, ruedas de partida
  *   scenereset        la pantalla de Instrumento como recién encendida (con las ruedas de ahora)
  *   scenenote N V     la nota N con velocidad V, solo para la pantalla (play() de la referencia), ya
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
@@ -23,6 +24,7 @@
  *                     knob0..knob3 (Materia, Golpe, Aliento, Inquietud: 0..100), leds (los botones encendidos)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
+ *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas
  *   level NOMBRE      escribir el pico de lo último que sonó, en dB (para medir, no comprueba nada)
  * Sale con 1 si alguna comprobación falla. */
 #include <stdio.h>
@@ -35,7 +37,7 @@ static uint32_t now_ms;
 static FILE *wav;
 static uint32_t wav_frames;
 static const char *outdir = ".";
-static int32_t peak;
+static int32_t peak, side;                           /* el pico, y el de la diferencia izquierda - derecha */
 static int fails, checks;
 static uint32_t master = 3277;
 
@@ -63,13 +65,18 @@ static void run(uint32_t ms)
 {
     static int32_t buf[256 * 2];
     uint32_t target = now_ms + ms, made = 0, i;
-    peak = 0;
+    peak = side = 0;
     while (now_ms < target) {
         moine_render(buf, 256, moine_gain_q12(master));   /* 256 frames: el bloque del FM-1 (5,8 ms) */
         made += 256;
         for (i = 0; i < 512; i++) {
             int32_t a = buf[i] < 0 ? -buf[i] : buf[i];
             if (a > peak) peak = a;
+            if (i & 1u) {
+                int32_t d = buf[i] - buf[i - 1];
+                if (d < 0) d = -d;
+                if (d > side) side = d;
+            }
             if (wav) { int16_t s = (int16_t)(buf[i] >> 8); fwrite(&s, 2, 1, wav); }
         }
         if (wav) wav_frames += 256;
@@ -173,6 +180,7 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "shot888")) shot(a, 1);
         else if (!strcmp(w, "frames")) frames(atoi(a));
         else if (!strcmp(w, "scenereset")) moine_scene_reset();
+        else if (!strcmp(w, "reset")) moine_init(SR);    /* como recién encendido (el reloj sigue) */
         else if (!strcmp(w, "scenenote")) moine_scene_note(atoi(a), b);
         else if (!strcmp(w, "knob")) {
             float pct = 0.0f;
@@ -189,6 +197,7 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "expect")) check(n, a, value_of(a), b);
         else if (!strcmp(w, "loud")) check(n, "suena", peak > 800000, 1);       /* > -20 dB */
         else if (!strcmp(w, "quiet")) check(n, "silencio", peak < 2000, 1);
+        else if (!strcmp(w, "stereo")) check(n, "estéreo", side > peak / 10, 1);   /* los lados, distintos */
         else if (!strcmp(w, "level")) {                  /* el pico desde el último run, en dB (0 dB = el máximo) */
             int db = 0;
             float p = (float)peak / 8388607.0f;

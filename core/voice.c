@@ -5,6 +5,9 @@
  * Particle noise de Plaits suelta chispas en las colas, que pasan por los mismos resonadores (afinadas).
  * Las cuatro ruedas de sonido se leen al golpear cada nota: el patrón guarda notas, no el sonido.
  * 3 voces para el patrón y el directo juntos (4.7). Una voz gasta solo mientras suena.
+ * Estéreo (2): como Rings, los parciales impares (con el fundamental) a un lado y los pares al otro.
+ * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
+ * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
  * Las partes de Rings y Plaits: Copyright 2015-2016 Emilie Gillet, licencia MIT (rings.h, plaits.h). */
 #include "internal.h"
@@ -15,6 +18,11 @@
 #define OUT_GAIN 1.6f                                /* el nivel de una voz; los acordes, al limitador */
 #define NOISE_GAIN 0.6f                              /* el ruido de Plaits frente al pulso de Rings */
 #define SPARK_GAIN 0.35f                             /* las chispas, frente al nivel de la cola */
+#define STEREO_WIDTH 0.5f                            /* 0: mono; 1: impares solo a la izquierda, pares solo a la
+                                                      * derecha (el fundamental, solo por un lado) */
+#ifndef FADE_MS
+#define FADE_MS 4.0f                                 /* lo que tarda en callarse una voz cortada (sin clic) */
+#endif
 
 enum { ENV_OFF, ENV_ATTACK, ENV_DECAY, ENV_RELEASE };
 
@@ -38,6 +46,12 @@ typedef struct {
 } voice_t;
 
 static voice_t voice[NVOICES];
+typedef struct {                                     /* lo que sonaba en una voz cortada, mientras se apaga */
+    rings_resonator_t res;
+    float gain;                                      /* el volumen de la voz */
+    int32_t left, total;                             /* muestras que le quedan (0: libre), de cuántas */
+} ghost_t;
+static ghost_t ghost[NVOICES];
 static plaits_particle_t sparks;
 static float sample_rate = 44100.0f;
 static uint32_t clock_age;
@@ -78,8 +92,31 @@ void voices_init(uint32_t sr)
         p->note = -1;
         p->live = p->awake = p->strike = p->click_on = 0;
         p->age = 0;
+        ghost[v].left = 0;
     }
 }
+
+/* una voz que suena se corta para otra nota: lo que suena pasa a una voz fantasma que se apaga en FADE_MS, y la
+ * voz empieza la nota nueva desde el silencio. Si todas las fantasmas están ocupadas, la que menos le queda. */
+static void cut(voice_t *p)
+{
+    ghost_t *g = &ghost[0];
+    int k;
+    if (!p->awake)
+        return;
+    for (k = 1; k < NVOICES; k++)
+        if (ghost[k].left < g->left)
+            g = &ghost[k];
+    rings_resonator_copy(&g->res, &p->res);
+    g->gain = p->gain;
+    g->total = g->left = (int32_t)(FADE_MS * 0.001f * sample_rate);
+    rings_resonator_clear(&p->res);
+    p->click.s1 = p->click.s2 = 0.0f;
+    p->env = 0.0f;
+}
+
+/* ¿la tecla de esta voz sigue pulsada? (en directo, antes de soltarla) */
+static int held(const voice_t *p) { return p->live && (p->stage == ENV_ATTACK || p->stage == ENV_DECAY); }
 
 /* golpear la voz con una nota: las cuatro ruedas (DISENO.md 5.1) se convierten aquí en el sonido de la nota */
 static void strike(voice_t *p, int note, int live)
@@ -149,10 +186,11 @@ static void strike(voice_t *p, int note, int live)
     p->age = ++clock_age;
 }
 
-/* qué voz usa una nota nueva (DISENO.md 4.7):
- *   - del patrón: si esa nota aún suena, se vuelve a golpear esa voz;
+/* qué voz usa una nota nueva (DISENO.md 2 y 4.7):
+ *   - si esa nota aún suena (patrón o directo), se vuelve a golpear esa voz: el golpe se suma a lo que suena.
+ *     Si la tecla de esa voz sigue pulsada, sigue siendo del directo (al soltarla se apaga);
  *   - una voz libre (en silencio), si la hay;
- *   - si no, se corta la nota más antigua del patrón;
+ *   - si no, se corta la nota más antigua del patrón (se apaga en FADE_MS, sin clic);
  *   - si las 3 son del directo: el directo corta su nota más antigua; el patrón no corta el directo. */
 void voices_play(int note, int live)
 {
@@ -160,12 +198,11 @@ void voices_play(int note, int live)
     int v;
     if (note < 0 || note > 127)
         return;
-    if (!live)
-        for (v = 0; v < NVOICES; v++)
-            if (voice[v].awake && voice[v].note == note && !voice[v].live) {
-                strike(&voice[v], note, 0);
-                return;
-            }
+    for (v = 0; v < NVOICES; v++)
+        if (voice[v].awake && voice[v].note == note) {
+            strike(&voice[v], note, live || held(&voice[v]));
+            return;
+        }
     for (v = 0; v < NVOICES; v++)
         if (!voice[v].awake) {
             strike(&voice[v], note, live);
@@ -178,8 +215,10 @@ void voices_play(int note, int live)
         for (v = 0; v < NVOICES; v++)                /* todas en directo: la más antigua */
             if (!best || voice[v].age < best->age)
                 best = &voice[v];
-    if (best)
+    if (best) {
+        cut(best);
         strike(best, note, live);
+    }
 }
 
 void voices_release(int note)                        /* soltar la tecla: el roce se apaga con su cola */
@@ -197,6 +236,7 @@ void voices_silence(void)
         voice_t *p = &voice[v];
         rings_resonator_clear(&p->res);
         p->noise.bp.s1 = p->noise.bp.s2 = p->click.s1 = p->click.s2 = 0.0f;
+        ghost[v].left = 0;
         p->stage = ENV_OFF;
         p->env = p->level = 0.0f;
         p->awake = p->strike = p->click_on = 0;
@@ -228,10 +268,10 @@ static void click(voice_t *p, float *x, uint32_t n)
 }
 
 /* una voz durante n muestras. x: lo que se suma al ruido (chasquido, chispas) y, a la salida, la
- * excitación entera; res: lo que suena (se escribe, no se suma).
+ * excitación entera; ro y re: lo que suena, parciales impares y pares (se escribe, no se suma).
  * El ruido de Plaits se calcula en el mismo bucle que los 4 primeros modos: cada muestra del ruido
  * espera a la anterior, y así el procesador hace los modos mientras tanto (el resultado es el mismo). */
-static void voice_process(voice_t *p, float *x, float *res, uint32_t n)
+static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n)
 {
     rings_resonator_t *r = &p->res;
     uint32_t i;
@@ -248,7 +288,7 @@ static void voice_process(voice_t *p, float *x, float *res, uint32_t n)
         int32_t hold = p->hold;
         int st = p->stage;
         for (i = 0; i < n; i++) {
-            float w, u, bp, o = 0.0f;
+            float w, u, bp, o = 0.0f, e = 0.0f;
             if (st == ENV_DECAY) {
                 env += (sus - env) * dec_c;
                 if (hold > 0 && --hold == 0)
@@ -271,8 +311,9 @@ static void voice_process(voice_t *p, float *x, float *res, uint32_t n)
             s2 += g2 * bp;
             w = bp * env + x[i];
             x[i] = w;
-            RINGS_BATCH_STEP(w, o);
-            res[i] = o;
+            RINGS_BATCH_STEP(w, o, e);
+            ro[i] = o;
+            re[i] = e;
         }
         plaits_rng = rng;
         p->noise.bp.s1 = s1;
@@ -282,20 +323,27 @@ static void voice_process(voice_t *p, float *x, float *res, uint32_t n)
         p->env = st == ENV_OFF ? 0.0f : env;
     } else
         for (i = 0; i < n; i++) {                    /* sin ruido: solo la cola (y chasquido o chispas) */
-            float o = 0.0f;
-            RINGS_BATCH_STEP(x[i], o);
-            res[i] = o;
+            float o = 0.0f, e = 0.0f;
+            RINGS_BATCH_STEP(x[i], o, e);
+            ro[i] = o;
+            re[i] = e;
         }
     RINGS_BATCH_SAVE(r, 0);
-    rings_resonator_process_from(r, RINGS_BATCH, x, res, n);
+    rings_resonator_process_from(r, RINGS_BATCH, x, ro, re, n);
 }
 
-/* n muestras (n <= 256): SUMA las voces en out (tmp: 2n de trabajo) */
-void voices_render(float *out, float *tmp, uint32_t n)
+/* n muestras (n <= 256): SUMA las voces en l y r (tmp: 3n de trabajo). Primero se juntan los parciales
+ * impares y los pares de todas las voces; al final, el estéreo de Rings: los impares a la izquierda y los pares
+ * a la derecha, con STEREO_WIDTH (cada lado lleva también un poco del otro: con 0,5, la mitad) */
+void voices_render(float *l, float *r, float *tmp, uint32_t n)
 {
     float q = (float)g_knob[K_INQUIETUD] * 0.01f;
+    float *x = tmp, *ro = tmp + n, *re = tmp + 2 * n;
+    static float odd[256], even[256];
     int v, tails = 0;
     uint32_t i;
+    for (i = 0; i < n; i++)
+        odd[i] = even[i] = 0.0f;
     /* Inquietud: un único Particle noise; más chispas cuantas más notas suenan, y solo en las colas */
     for (v = 0; v < NVOICES; v++)
         tails += voice[v].awake && voice[v].stage != ENV_ATTACK && voice[v].tail > 0.05f;
@@ -304,6 +352,24 @@ void voices_render(float *out, float *tmp, uint32_t n)
             spark_buf[i] = 0.0f;
         plaits_particle_render(&sparks, q * q * 0.0015f * (float)tails, 1.0f, 3000.0f / sample_rate, 24.0f, 2.0f,
                                spark_buf, n);
+    }
+    for (v = 0; v < NVOICES; v++) {                  /* las voces fantasma: se apagan en línea recta, sin golpe */
+        ghost_t *g = &ghost[v];
+        uint32_t m = g->left < (int32_t)n ? (uint32_t)g->left : n;
+        float k, dk;
+        if (!m)
+            continue;
+        for (i = 0; i < m; i++)
+            x[i] = ro[i] = re[i] = 0.0f;
+        rings_resonator_process(&g->res, x, ro, re, m);
+        dk = g->gain / (float)g->total;
+        k = (float)g->left * dk;
+        for (i = 0; i < m; i++) {
+            k -= dk;
+            odd[i] += ro[i] * k;
+            even[i] += re[i] * k;
+        }
+        g->left -= (int32_t)m;
     }
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
@@ -314,17 +380,19 @@ void voices_render(float *out, float *tmp, uint32_t n)
         if (q > 0.0f && tails && p->stage != ENV_ATTACK && p->tail > 0.05f) {
             float k = SPARK_GAIN * q * p->tail;      /* las chispas, con la cola: si no suena, no hay */
             for (i = 0; i < n; i++)
-                tmp[i] = spark_buf[i] * k;
+                x[i] = spark_buf[i] * k;
         } else
             for (i = 0; i < n; i++)
-                tmp[i] = 0.0f;
+                x[i] = 0.0f;
         if (p->click_on)
-            click(p, tmp, n);
+            click(p, x, n);
         p->strike = 0;
-        voice_process(p, tmp, tmp + n, n);
+        voice_process(p, x, ro, re, n);
         for (i = 0; i < n; i++) {
-            float s = tmp[i + n] * p->gain, a = s < 0.0f ? -s : s;
-            out[i] += s;
+            float so = ro[i] * p->gain, se = re[i] * p->gain, a = so + se;
+            odd[i] += so;
+            even[i] += se;
+            if (a < 0.0f) a = -a;
             if (a > peak)
                 peak = a;
         }
@@ -338,5 +406,9 @@ void voices_render(float *out, float *tmp, uint32_t n)
             p->note = -1;
             p->level = 0.0f;
         }
+    }
+    for (i = 0; i < n; i++) {
+        l[i] += odd[i] + (1.0f - STEREO_WIDTH) * even[i];
+        r[i] += even[i] + (1.0f - STEREO_WIDTH) * odd[i];
     }
 }

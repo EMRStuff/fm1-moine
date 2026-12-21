@@ -92,22 +92,39 @@ void rings_resonator_update(rings_resonator_t *r)
 }
 
 /* Plaits, ResonatorSvf: cada tanda de 4 modos recorre el bloque entero con su estado en registros */
-void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *out, uint32_t size)
+void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *odd, float *even,
+                                  uint32_t size)
 {
     int32_t b;
     for (b = from; b < r->num_modes; b += RINGS_BATCH) {
         uint32_t i;
         RINGS_BATCH_LOAD(r, b);
         for (i = 0; i < size; i++) {
-            float o = 0.0f;
-            RINGS_BATCH_STEP(in[i], o);
-            out[i] += o;
+            float o = 0.0f, e = 0.0f;
+            RINGS_BATCH_STEP(in[i], o, e);
+            odd[i] += o;
+            even[i] += e;
         }
         RINGS_BATCH_SAVE(r, b);
     }
 }
 
-void rings_resonator_process(rings_resonator_t *r, const float *in, float *out, uint32_t size)
+void rings_resonator_process(rings_resonator_t *r, const float *in, float *odd, float *even, uint32_t size)
 {
-    rings_resonator_process_from(r, 0, in, out, size);
+    rings_resonator_process_from(r, 0, in, odd, even, size);
+}
+
+void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src)
+{
+    int32_t i;                                       /* (a mano: sin memcpy de la libc) */
+    dst->num_modes = src->num_modes;
+    dst->resolution = src->resolution;
+    for (i = 0; i < src->num_modes; i++) {
+        dst->g2[i] = src->g2[i];
+        dst->rg[i] = src->rg[i];
+        dst->gh[i] = src->gh[i];
+        dst->amp[i] = src->amp[i];
+        dst->s1[i] = src->s1[i];
+        dst->s2[i] = src->s2[i];
+    }
 }

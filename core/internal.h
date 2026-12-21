@@ -106,7 +106,7 @@ void voices_play(int note, int live);                /* golpear una nota (live 1
 void voices_release(int note);                       /* soltar una nota en directo (el roce se apaga) */
 void voices_silence(void);
 int voices_active(void);
-void voices_render(float *out, float *tmp, uint32_t n);   /* SUMA n muestras en out; tmp: 2n de trabajo */
+void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n muestras en l y r; tmp: 3n */
 
 /* ---- el Grid (DISENO.md 4) --------------------------------------------------------------------
  * El bucle principal escribe el patrón y los mandos; el audio lleva el reloj y lee el patrón. Cada paso es

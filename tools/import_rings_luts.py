@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Copia de Rings (Mutable Instruments, licencia MIT) las dos tablas que usa su resonador y las escribe en
+"""Copia de Rings (Mutable Instruments, licencia MIT) las tablas que usan su resonador y su cuerda y las escribe en
 core/rings_luts.c, con la nota de copyright y la licencia de Rings delante.
 
     python3 tools/import_rings_luts.py      (necesita refs/eurorack: git clone https://github.com/pichenettes/eurorack)
@@ -11,7 +11,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 SRC = ROOT / "refs/eurorack/rings/resources.cc"
 OUT = ROOT / "core/rings_luts.c"
-TABLES = ["lut_stiffness", "lut_4_decades"]
+TABLES = ["lut_stiffness", "lut_4_decades", "lut_svf_shift"]
 
 def lit(v):                                   # un número de C en float: "1.5e-02" -> "1.5e-02f"
     v = v.rstrip("fF")

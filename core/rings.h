@@ -115,3 +115,4 @@ void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const floa
 /* las tablas de Rings (rings_luts.c) */
 extern const float lut_stiffness[257];
 extern const float lut_4_decades[257];
+extern const float lut_svf_shift[257];          /* (la cuerda: rings_string.c) */

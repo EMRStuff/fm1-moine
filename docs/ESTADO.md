@@ -16,7 +16,11 @@
   - Comparada con la referencia (`compare`, `notes`, `hud`): coinciden ~98,6-99,7 % de los píxeles. Las aristas salen ~2 % más apagadas: la referencia pinta dos veces el borde de cada unión entre trozos y Moine una (por la optimización).
 - **Grid:** como antes. Patrón de 8, 16 o 32 pasos, REC, PLAY, tempo, swing, cursor y largo.
 - **Sonido:** 3 voces de "objeto golpeado" (madera, metal, cristal), con las ruedas Materia, Golpe, Aliento e Inquietud.
-  - Aún sin los cambios de DISENO.md v1.4 (cuerda, Mano, Brasa, estéreo).
+  - **ORDEN S1 (22/12/2026), por escuchar en la web:**
+    - **Estéreo:** el truco de Rings, con los parciales impares (y el fundamental) a la izquierda y los pares a la derecha. La apertura es del 50 % (`STEREO_WIDTH` en `core/voice.c`). Brasa la moverá en una orden posterior.
+    - **Corte sin clic:** una voz cortada para otra nota se apaga en 4 ms (`FADE_MS`). Medido con `tools/clicks.py`: antes el corte daba un golpe de agudos 5 veces más fuerte; ahora nada (0,9).
+    - **Misma nota:** en el patrón o en directo, vuelve a golpear su voz sin cortar la resonancia.
+  - Falta de DISENO.md v1.4: la cuerda, Mano, Brasa (chispas y cuerdas simpáticas) y las notas vivas.
 - **Medidas del sonido v1.4** (`tools/bench_pieces.sh`): todo junto, en el peor caso, ~79 % de lo que gasta h1 y 46 % de RAM. La reverb se quitó.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ con cada push.
 
@@ -30,8 +34,8 @@
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
   - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
   - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
-  - Flash 114,7 KB (20 %), RAM 182,5 KB (40 %), audio 52 % de h1.
-  - **Flash +41,5 % sobre lo aceptado:** es la pantalla de Instrumento. Falta el visto bueno de Alberto para aceptarlo.
+  - Con la ORDEN S1: flash 115,5 KB (20 %), RAM 188,9 KB (41 %), audio ~49-57 % de h1 (el PC mide con mucho ruido).
+  - **Sobre lo aceptado: flash +42,5 % (la pantalla de Instrumento) y RAM +13,3 % (la pantalla y, 6,4 KB, el estéreo con sus voces fantasma).** Falta el visto bueno de Alberto.
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

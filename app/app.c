@@ -3,26 +3,29 @@
 #include "app.h"
 #include "../core/moine.h"
 
-/* ---- la pantalla: índices de color -> RGB565 por franjas ---------------------------------------- */
+/* ---- la pantalla: el motor la dibuja por franjas en RGB565 --------------------------------------- */
 #define BAND_ROWS 20
+#define NBANDS (240 / BAND_ROWS)
 static uint16_t band[240 * BAND_ROWS] PLAT_POOL;
-static uint16_t pal_be[16];                          /* la paleta como la quiere la pantalla: bytes al revés */
+static uint32_t band_sum[NBANDS];                    /* lo que se envió en cada franja (para no repetirla) */
 
-static void screen_send(void)                        /* solo las franjas que tocan las filas que cambiaron */
+static void screen_send(void)                        /* solo las franjas que cambiaron de verdad */
 {
-    const uint8_t *fb = moine_framebuffer();
-    const uint16_t *pal = moine_palette();
     uint32_t i, y;
     int y0, y1;
     moine_dirty_rows(&y0, &y1);
     if (y1 < y0)
         return;
-    for (i = 0; i < 16u; i++)
-        pal_be[i] = (uint16_t)((pal[i] >> 8) | (pal[i] << 8));
     for (y = (uint32_t)y0 / BAND_ROWS * BAND_ROWS; y <= (uint32_t)y1 && y < 240u; y += BAND_ROWS) {
-        const uint8_t *src = fb + y * 240u;
-        for (i = 0; i < 240u * BAND_ROWS; i++)
-            band[i] = pal_be[src[i] & 15u];
+        uint32_t h = 2166136261u;                    /* FNV-1a de la franja */
+        moine_band((int)y, BAND_ROWS, band);
+        for (i = 0; i < 240u * BAND_ROWS; i++) {
+            band[i] = (uint16_t)((band[i] >> 8) | (band[i] << 8));   /* la pantalla los quiere al revés */
+            h = (h ^ band[i]) * 16777619u;
+        }
+        if (h == band_sum[y / BAND_ROWS])
+            continue;                                /* igual que la que ya está en pantalla */
+        band_sum[y / BAND_ROWS] = h;
         lcd_blit(0, y, 240, BAND_ROWS, band);       /* (espera a que la franja anterior haya salido) */
     }
 }

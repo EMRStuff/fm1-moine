@@ -27,6 +27,7 @@ static uint32_t btn_held;
 static uint32_t now_ms;
 static int redraw;                                   /* partes de la pantalla que hay que volver a dibujar */
 static int drawn_head = -2;
+static int drawn_mode = -1;                          /* la pantalla que hay dibujada: Grid o Instrumento */
 static uint32_t held[5];                             /* qué está pulsado: bit k de [0] = tecla k; [1..4] = notas MIDI */
 static int gesture_n, gesture[MAX_GESTURE];
 static uint8_t held_note[160];                       /* la nota que sonó al pulsar cada tecla / nota MIDI */
@@ -155,6 +156,8 @@ void moine_init(uint32_t sample_rate)
     drawn_head = -2;
     seq_audio_reset();
     ui_init();
+    scene_init(0);
+    drawn_mode = -1;
 }
 
 /* ---- grabar (DISENO.md 4.5): un gesto = de la primera tecla pulsada hasta soltarlas todas ------- */
@@ -446,10 +449,26 @@ static int dirty_y0, dirty_y1;
 int moine_frame(uint32_t ms)
 {
     int head = g_head;
+    int scene = scene_draw(ms, g_mode == MODE_INSTRUMENT);   /* su reloj sigue también en el Grid */
     now_ms = ms;
     if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0) {
         g_toast_until = 0;
         redraw |= UI_BOTTOM;
+    }
+    if (g_mode == MODE_INSTRUMENT) {                 /* la pantalla de la referencia, entera (DISENO.md 7) */
+        redraw = 0;
+        if (drawn_mode != MODE_INSTRUMENT) {
+            drawn_mode = MODE_INSTRUMENT;
+            scene_render_now(ms);
+            dirty_y0 = 0;
+            dirty_y1 = MOINE_H - 1;
+            return 1;
+        }
+        return scene && scene_rows(&dirty_y0, &dirty_y1);
+    }
+    if (drawn_mode != MODE_GRID) {
+        drawn_mode = MODE_GRID;
+        redraw = UI_ALL;
     }
     if (head != drawn_head) {                        /* el cabezal avanzó */
         drawn_head = head;
@@ -474,6 +493,8 @@ const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
 int moine_knob(int k) { return k >= 0 && k < NKNOBS ? g_knob[k] : -1; }
+void moine_knob_exact(int k, float pct) { scene_knob_exact(k, pct); }
+void moine_scene_reset(void) { scene_init(now_ms); drawn_mode = -1; }
 int moine_octave(void) { return g_octave; }
 int moine_mode(void) { return g_mode; }
 int moine_rec(void) { return g_rec; }

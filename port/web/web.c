@@ -29,16 +29,16 @@ EXPORT float *web_render(int n)                      /* n <= 256 frames; devuelv
     return out;
 }
 
-EXPORT uint8_t *web_rgba(void)                       /* la pantalla, 240 x 240 RGBA para un canvas */
-{
-    const uint8_t *fb = moine_framebuffer();
-    const uint16_t *pal = moine_palette();
+EXPORT uint8_t *web_rgba(void)                       /* la pantalla, 240 x 240 RGBA para un canvas: los */
+{                                                    /* colores que verá el FM-1 (RGB565), como en el aparato */
+    static uint16_t px[MOINE_W * MOINE_H];
     int i;
+    moine_band(0, MOINE_H, px);
     for (i = 0; i < MOINE_W * MOINE_H; i++) {
-        uint16_t c = pal[fb[i] & 15u];
-        rgba[4 * i] = (uint8_t)(((c >> 11) & 31u) * 255u / 31u);
-        rgba[4 * i + 1] = (uint8_t)(((c >> 5) & 63u) * 255u / 63u);
-        rgba[4 * i + 2] = (uint8_t)((c & 31u) * 255u / 31u);
+        uint32_t c = px[i];
+        rgba[4 * i] = (uint8_t)((((c >> 11) & 31u) * 255u + 15u) / 31u);
+        rgba[4 * i + 1] = (uint8_t)((((c >> 5) & 63u) * 255u + 31u) / 63u);
+        rgba[4 * i + 2] = (uint8_t)(((c & 31u) * 255u + 15u) / 31u);
         rgba[4 * i + 3] = 255;
     }
     return rgba;

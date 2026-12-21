@@ -1,7 +1,8 @@
 /* Moine: la pantalla. 240 x 240 índices a una paleta de 16 colores; letra propia de 5 x 7 píxeles. */
 #include "internal.h"
 
-static uint8_t fb[MOINE_W * MOINE_H];
+screen_mem_t g_screen;                               /* (internal.h: compartida con raster.c) */
+#define fb (g_screen.fb)
 
 #define RGB565(r, g, b) (uint16_t)((((r) >> 3) << 11) | (((g) >> 2) << 5) | ((b) >> 3))
 enum { C_BLACK, C_LINE, C_DIM, C_GRAY, C_WHITE, C_ACCENT, C_ACCENT_DIM, C_TEAL, C_RED, C_CELL, C_HEAD, C_NCOL };
@@ -11,8 +12,65 @@ static const uint16_t PAL[16] = {
     RGB565(235, 60, 50), RGB565(30, 30, 38), RGB565(120, 74, 34),
 };
 
-const uint8_t *moine_framebuffer(void) { return fb; }
-const uint16_t *moine_palette(void) { return PAL; }
+/* ---- lo que el port envía a la pantalla, por franjas --------------------------------------------- *
+ * Grid: la imagen de 16 colores de este archivo. Instrumento: el dibujo de scene.c (raster.c, 24 bits). */
+/* 8 bits -> RGB565 redondeando (no se pierde luz): tablas en vez de 3 divisiones por píxel */
+static uint16_t lut_r[256], lut_g[256], lut_b[256];
+static void lut_init(void)
+{
+    uint32_t i;
+    for (i = 0; i < 256u; i++) {
+        lut_r[i] = (uint16_t)(((i * 31u + 127u) / 255u) << 11);
+        lut_g[i] = (uint16_t)(((i * 63u + 127u) / 255u) << 5);
+        lut_b[i] = (uint16_t)((i * 31u + 127u) / 255u);
+    }
+}
+#define TO565(r, g, b) (uint16_t)(lut_r[r] | lut_g[g] | lut_b[b])
+
+void moine_band_rgb(int y0, int rows, uint8_t *rgb)
+{
+    while (rows > 0) {
+        int n = rows > RASTER_ROWS ? RASTER_ROWS : rows, i;
+        if (y0 + n > MOINE_H)
+            n = MOINE_H - y0;
+        if (n <= 0)
+            return;
+        if (g_mode == MODE_INSTRUMENT)
+            raster_band(y0, n, rgb);
+        else
+            for (i = 0; i < MOINE_W * n; i++) {
+                uint32_t c = PAL[fb[y0 * MOINE_W + i] & 15u];
+                rgb[3 * i] = (uint8_t)((((c >> 11) & 31u) * 255u + 15u) / 31u);
+                rgb[3 * i + 1] = (uint8_t)((((c >> 5) & 63u) * 255u + 31u) / 63u);
+                rgb[3 * i + 2] = (uint8_t)(((c & 31u) * 255u + 15u) / 31u);
+            }
+        y0 += n;
+        rows -= n;
+        rgb += MOINE_W * n * 3;
+    }
+}
+
+void moine_band(int y0, int rows, uint16_t *out)
+{
+    uint8_t *tmp = raster_tmp();
+    while (rows > 0) {
+        int n = rows > RASTER_ROWS ? RASTER_ROWS : rows, i;
+        if (y0 + n > MOINE_H)
+            n = MOINE_H - y0;
+        if (n <= 0)
+            return;
+        if (g_mode == MODE_INSTRUMENT) {
+            raster_band(y0, n, tmp);
+            for (i = 0; i < MOINE_W * n; i++)
+                out[i] = TO565(tmp[3 * i], tmp[3 * i + 1], tmp[3 * i + 2]);
+        } else
+            for (i = 0; i < MOINE_W * n; i++)
+                out[i] = PAL[fb[y0 * MOINE_W + i] & 15u];
+        y0 += n;
+        rows -= n;
+        out += MOINE_W * n;
+    }
+}
 
 /* ---- la letra: 7 filas de 5 bits por carácter ------------------------------------------------- */
 static const char FONT_CHARS[] = " 0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ.-+%:/#aeilo";
@@ -43,6 +101,10 @@ static const uint8_t FONT[][7] = {
     {0x04, 0, 0x0C, 0x04, 0x04, 0x04, 0x0E}, {0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E},             /* i l */
     {0, 0, 0x0E, 0x11, 0x11, 0x11, 0x0E},                                                            /* o */
 };
+
+const uint8_t *ui_font57(char ch);
+static int glyph_index(char ch);
+const uint8_t *ui_font57(char ch) { return FONT[glyph_index(ch)]; }
 
 static void rect(int x, int y, int w, int h, uint8_t c)
 {
@@ -114,7 +176,11 @@ static int tenths(int x, int y, int v, uint8_t c)    /* 32 -> "3.2%"; -1 -> "--"
     return text(x, y, 2, t, c);
 }
 
-void ui_init(void) { rect(0, 0, MOINE_W, MOINE_H, C_BLACK); }
+void ui_init(void)
+{
+    lut_init();
+    rect(0, 0, MOINE_W, MOINE_H, C_BLACK);
+}
 
 /* ---- las tres partes de la pantalla: arriba, la rejilla y abajo (filas) ------------------------- */
 #define TOP_Y0 0

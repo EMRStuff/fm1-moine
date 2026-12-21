@@ -41,12 +41,13 @@ void moine_toast(const char *text);                  /* un mensaje corto del por
 void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12);
 uint32_t moine_gain_q12(uint32_t pos);               /* MASTER -> volumen, la misma curva que fm1-base */
 
-/* la pantalla: devuelve 1 si el dibujo cambió y hay que enviarlo; moine_dirty_rows dice qué filas
- * (y0..y1, incluidas) cambiaron: basta con enviar esas */
+/* la pantalla: moine_frame devuelve 1 si el dibujo cambió y hay que enviarlo; moine_dirty_rows dice qué filas
+ * (y0..y1, incluidas) pueden haber cambiado: basta con enviar esas. El port las pide por franjas: el motor no
+ * guarda la pantalla de Instrumento entera, la dibuja franja a franja cuando se le pide. */
 int moine_frame(uint32_t now_ms);
 void moine_dirty_rows(int *y0, int *y1);
-const uint8_t *moine_framebuffer(void);             /* 240 x 240 índices de color */
-const uint16_t *moine_palette(void);                /* 16 colores RGB565 */
+void moine_band(int y0, int rows, uint16_t *rgb565);     /* filas y0..y0+rows-1 en RGB565 (redondeado) */
+void moine_band_rgb(int y0, int rows, uint8_t *rgb);     /* lo mismo en RGB de 8 bits (pruebas) */
 
 /* luces */
 uint32_t moine_key_leds(void);                       /* bit k = tecla k */
@@ -73,3 +74,5 @@ int moine_knob(int k);                               /* ruedas de sonido 0..3 (M
 int moine_step_notes(int step);                      /* cuántas notas tiene el paso (1..32) */
 int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */
+void moine_knob_exact(int k, float pct);             /* una rueda de sonido a un valor con decimales (capturas) */
+void moine_scene_reset(void);                        /* la pantalla de Instrumento como recién encendida (capturas) */

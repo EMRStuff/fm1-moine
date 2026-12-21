@@ -9,7 +9,11 @@
  *   enc E D           girar la rueda E (MOINE_ENC_*) D pasos
  *   midi S D1 D2      un mensaje MIDI (números en hexadecimal)
  *   run MS            avanzar MS milisegundos
- *   shot NOMBRE       guardar la pantalla en CARPETA/NOMBRE.ppm
+ *   shot NOMBRE       guardar la pantalla en CARPETA/NOMBRE.ppm (los colores del FM-1, RGB565)
+ *   shot888 NOMBRE    lo mismo en 24 bits (para compararla con la referencia)
+ *   frames N          N fotogramas de pantalla de 40 ms, sin sonido
+ *   knob K PCT        la rueda de sonido K (0..3) a PCT %, con decimales
+ *   scenereset        la pantalla de Instrumento como recién encendida (con las ruedas de ahora)
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
@@ -73,23 +77,37 @@ static void run(uint32_t ms)
     }
 }
 
-static void shot(const char *name)
+static void shot(const char *name, int full)        /* full: 24 bits; si no, lo que verá el FM-1 (RGB565) */
 {
     char path[512];
-    const uint8_t *fb = moine_framebuffer();
-    const uint16_t *pal = moine_palette();
+    static uint16_t px[MOINE_W * MOINE_H];
+    static unsigned char rgb[MOINE_W * MOINE_H * 3];
     FILE *f;
     int i;
     snprintf(path, sizeof path, "%s/%s.ppm", outdir, name);
     if (!(f = fopen(path, "wb"))) { perror(path); exit(2); }
     fprintf(f, "P6\n%d %d\n255\n", MOINE_W, MOINE_H);
-    for (i = 0; i < MOINE_W * MOINE_H; i++) {
-        uint16_t c = pal[fb[i]];
-        unsigned char rgb[3] = {(unsigned char)(((c >> 11) & 31) * 255 / 31),
-                                (unsigned char)(((c >> 5) & 63) * 255 / 63), (unsigned char)((c & 31) * 255 / 31)};
-        fwrite(rgb, 1, 3, f);
+    if (full)
+        moine_band_rgb(0, MOINE_H, rgb);
+    else {
+        moine_band(0, MOINE_H, px);
+        for (i = 0; i < MOINE_W * MOINE_H; i++) {
+            unsigned c = px[i];
+            rgb[3 * i] = (unsigned char)((((c >> 11) & 31u) * 255u + 15u) / 31u);
+            rgb[3 * i + 1] = (unsigned char)((((c >> 5) & 63u) * 255u + 31u) / 63u);
+            rgb[3 * i + 2] = (unsigned char)(((c & 31u) * 255u + 15u) / 31u);
+        }
     }
+    fwrite(rgb, 1, sizeof rgb, f);
     fclose(f);
+}
+
+static void frames(int n)                            /* n fotogramas de 40 ms, sin sonido (capturas) */
+{
+    while (n-- > 0) {
+        now_ms += 40u;
+        moine_frame(now_ms);
+    }
 }
 
 static void check(int line, const char *what, int got, int want)
@@ -150,7 +168,14 @@ int main(int argc, char **argv)
             if (sscanf(line, "%*s %x %x %x", &s, &d1, &d2) == 3) moine_midi((uint8_t)s, (uint8_t)d1, (uint8_t)d2);
         } else if (!strcmp(w, "cpu")) moine_cpu(atoi(a), b);
         else if (!strcmp(w, "run")) run((uint32_t)atoi(a));
-        else if (!strcmp(w, "shot")) shot(a);
+        else if (!strcmp(w, "shot")) shot(a, 0);
+        else if (!strcmp(w, "shot888")) shot(a, 1);
+        else if (!strcmp(w, "frames")) frames(atoi(a));
+        else if (!strcmp(w, "scenereset")) moine_scene_reset();
+        else if (!strcmp(w, "knob")) {
+            float pct = 0.0f;
+            if (sscanf(line, "%*s %*s %f", &pct) == 1) moine_knob_exact(atoi(a), pct);
+        }
         else if (!strcmp(w, "wav")) {
             char path[512];
             wav_close();

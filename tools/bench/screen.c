@@ -1,0 +1,76 @@
+/* Cuánto gasta la pantalla de Instrumento en el PC (tools/bench_screen.sh): un fotograma entero = mover el
+ * dibujo (scene_draw: la cámara y la lista de trazos) + dibujar las 12 franjas de 20 filas en RGB565
+ * (moine_band), con Materia en varios puntos. Se compara con el audio de Moine en el mismo PC: lo que gasta
+ * la pantalla en un segundo (25 fotogramas) frente a lo que gasta el audio en un segundo.
+ * Escribe:  NOMBRE us_por_fotograma */
+#define _POSIX_C_SOURCE 199309L
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
+#ifdef __SSE2__
+#include <pmmintrin.h>
+#endif
+#include "../../core/moine.h"
+
+static double now_us(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec * 1e6 + (double)ts.tv_nsec * 1e-3;
+}
+static int cmp(const void *a, const void *b)
+{
+    double x = *(const double *)a, y = *(const double *)b;
+    return x < y ? -1 : x > y;
+}
+
+int main(void)
+{
+    static uint16_t band[240 * 20];
+    static int32_t lr[512];
+    static const float MAT[] = {0.0f, 30.0f, 55.0f, 100.0f};
+    uint32_t t = 0;
+    int m, r, f, k;
+#ifdef __SSE2__
+    _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
+    _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
+#endif
+    moine_init(44100);
+    moine_button(9, 1);                              /* SEQ: Instrumento */
+    moine_button(9, 0);
+    for (m = 0; m < 4; m++) {
+        double avg[7];
+        moine_knob_exact(0, MAT[m]);
+        moine_scene_reset();
+        for (f = 0; f < 30; f++)
+            moine_frame(t += 40);
+        for (r = 0; r < 7; r++) {
+            double t0 = now_us();
+            for (f = 0; f < 50; f++) {
+                moine_frame(t += 40);
+                for (k = 0; k < 12; k++)
+                    moine_band(k * 20, 20, band);
+            }
+            avg[r] = (now_us() - t0) / 50.0;
+        }
+        qsort(avg, 7, sizeof avg[0], cmp);
+        printf("pantalla_materia_%d %.2f\n", (int)MAT[m], avg[3]);
+    }
+    {                                                /* el audio de Moine: 3 voces sonando, como tools/bench.sh */
+        double avg[7];
+        for (k = 0; k < 8; k++)
+            moine_key(k * 3, 1, 127);
+        for (r = 0; r < 7; r++) {
+            double t0 = now_us();
+            for (f = 0; f < 400; f++) {
+                if (f % 16 == 0)
+                    for (k = 0; k < 8; k++) { moine_key(k * 3, 0, 0); moine_key(k * 3, 1, 127); }
+                moine_render(lr, 256, 4096u);
+            }
+            avg[r] = (now_us() - t0) / 400.0;
+        }
+        qsort(avg, 7, sizeof avg[0], cmp);
+        printf("audio_bloque %.2f\n", avg[3]);
+    }
+    return 0;
+}

@@ -1,0 +1,194 @@
+// La pantalla de Instrumento contra su referencia (docs/referencia/pantalla-v16.html), en Chrome sin ventana.
+//
+//   node tools/screen_ref.mjs font       saca las cifras de tempo y swing tal como las dibuja Chrome
+//                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
+//   node tools/screen_ref.mjs compare    captura la referencia y el motor (build/host/moine_host) con Materia
+//                                        en 0, 24, 30, 45, 55, 62,5, 81 y 100 % y las pone lado a lado:
+//                                        build/screen/materia_XX.png
+//                                        (referencia | Moine | Moine en RGB565 | diferencia x4)
+//
+// La referencia NO se toca: se copia a build/screen/ con un añadido que la mueve fotograma a fotograma
+// (40 ms cada uno, como el motor) y vuelca el lienzo. Chrome: variable CHROME o la ruta de Windows/Linux.
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+
+const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1")), "..");
+const OUT = path.join(ROOT, "build", "screen");
+fs.mkdirSync(OUT, { recursive: true });
+const CHROME = process.env.CHROME || [
+    "C:/Program Files/Google/Chrome/Application/chrome.exe",
+    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+    "/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+].find((p) => fs.existsSync(p));
+const FONT = "bold 15px ui-monospace,Consolas,Menlo,monospace";   // el de la referencia
+const C = [255, 140, 226];
+
+function chrome(html, name) {                        // abre la página y devuelve lo que deja en <pre id=out>
+    const file = path.join(OUT, name);
+    fs.writeFileSync(file, html);
+    const dom = execFileSync(CHROME, ["--headless=new", "--disable-gpu", "--no-sandbox", "--hide-scrollbars",
+        "--force-device-scale-factor=1", "--virtual-time-budget=5000", "--dump-dom",
+        "file:///" + file.replace(/\\/g, "/")], { encoding: "utf8", maxBuffer: 64 << 20 });
+    const m = dom.match(/<pre id="out">([^<]*)<\/pre>/);
+    if (!m) throw new Error("Chrome no devolvió nada para " + name);
+    return m[1];
+}
+
+// ---- PNG y PPM mínimos -----------------------------------------------------------------------------
+function png(file, w, h, rgb) {
+    const raw = Buffer.alloc((w * 3 + 1) * h);
+    for (let y = 0; y < h; y++) rgb.copy(raw, y * (w * 3 + 1) + 1, y * w * 3, (y + 1) * w * 3);
+    const chunk = (t, d) => {
+        const b = Buffer.alloc(12 + d.length);
+        b.writeUInt32BE(d.length, 0); b.write(t, 4); d.copy(b, 8);
+        b.writeUInt32BE(zlib.crc32(Buffer.concat([Buffer.from(t), d])) >>> 0, 8 + d.length);
+        return b;
+    };
+    const ihdr = Buffer.alloc(13);
+    ihdr.writeUInt32BE(w, 0); ihdr.writeUInt32BE(h, 4); ihdr[8] = 8; ihdr[9] = 2;
+    fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr),
+        chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]));
+}
+function ppm(file) {                                 // P6 240 240 255
+    const b = fs.readFileSync(file);
+    let i = 0, n = 0;
+    while (n < 4) {
+        while (b[i] <= 32) i++;
+        while (b[i] > 32) i++;
+        n++;
+    }
+    return b.subarray(i + 1, i + 1 + 240 * 240 * 3);
+}
+
+// ---- 1. las cifras --------------------------------------------------------------------------------
+function font() {
+    // 6 sitios: los 3 del tempo (blanco, x = 10) y los 3 del swing (rosa, x = 10 + ancho del tempo).
+    // Cada cifra se dibuja en su sitio, con espacios en los otros dos (letra monoespaciada: mismas posiciones).
+    const page = `<!DOCTYPE html><meta charset="utf-8"><canvas id=c width=240 height=40></canvas><pre id="out"></pre>
+<script>
+const g=document.getElementById('c').getContext('2d');g.font=${JSON.stringify(FONT)};g.textBaseline='top';g.textAlign='left';
+const w=g.measureText('100').width,res={w,slots:[]};
+for(let s=0;s<6;s++){const x=s<3?10:10+w,col=s<3?'#fff':'rgb(${C.join(",")})',d=[];
+ for(let n=0;n<10;n++){const t=[' ',' ',' '];t[s%3]=String(n);g.fillStyle='#000';g.fillRect(0,0,240,40);g.fillStyle=col;g.fillText(t.join(''),x,9);
+  const p=g.getImageData(0,0,240,40).data,m=[];for(let i=0;i<240*40;i++)m.push(p[4*i]);d.push(m)}
+ res.slots.push(d)}
+document.getElementById('out').textContent=JSON.stringify(res);
+</script>`;
+    const res = JSON.parse(chrome(page, "font.html"));
+    let out = `/* Moine: las cifras de tempo y swing de la pantalla de Instrumento, tal como las dibuja Chrome en la
+ * referencia (docs/referencia/pantalla-v16.html: ${FONT}, textBaseline top).
+ * Generado por tools/screen_ref.mjs font: no editar a mano. Cada sitio (3 del tempo en blanco, 3 del swing en
+ * rosa) guarda la cobertura (0..255) de cada cifra en su posición exacta: Chrome suaviza distinto según el
+ * color y la posición con decimales, así que cada sitio tiene la suya. Ancho del tempo: ${res.w} px. */
+#pragma once
+#include <stdint.h>
+`;
+    const boxes = [];
+    let tables = "";
+    res.slots.forEach((digits, s) => {
+        let x0 = 240, y0 = 40, x1 = -1, y1 = -1;
+        digits.forEach((m) => m.forEach((v, i) => {
+            if (v) {
+                const x = i % 240, y = (i / 240) | 0;
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            }
+        }));
+        const w = x1 - x0 + 1, h = y1 - y0 + 1;
+        boxes.push([x0, y0, w, h]);
+        tables += `static const uint8_t SCENE_FONT_${s}[10][${h}][${w}] = {\n`;
+        digits.forEach((m) => {
+            tables += "    {";
+            for (let y = y0; y <= y1; y++) {
+                const row = [];
+                for (let x = x0; x <= x1; x++) row.push(m[y * 240 + x]);
+                tables += "{" + row.join(",") + "},";
+            }
+            tables += "},\n";
+        });
+        tables += "};\n";
+    });
+    out += `typedef struct { int16_t x, y, w, h; const uint8_t *mask; } scene_font_slot_t;   /* mask: [10][h][w] */\n`;
+    out += tables;
+    out += "static const scene_font_slot_t SCENE_FONT[6] = {\n" + boxes.map(([x, y, w, h], s) =>
+        `    {${x}, ${y}, ${w}, ${h}, &SCENE_FONT_${s}[0][0][0]},`).join("\n") + "\n};\n";
+    fs.writeFileSync(path.join(ROOT, "core", "scene_font.h"), out);
+    console.log("core/scene_font.h: 6 sitios", boxes.map((b) => b.join("x")).join(" "), "ancho del tempo", res.w);
+}
+
+// ---- 2. la comparación ------------------------------------------------------------------------------
+const MATERIA = [0, 24, 30, 45, 55, 62.5, 81, 100];
+const FRAMES = 25;                                   // 1 s: antes de que la maqueta toque su primera nota (1,5 s)
+const KNOBS = [80, 55, 20];                          // Golpe, Mano, Brasa: los de la referencia al cargar
+
+function reference(m) {
+    const ref = fs.readFileSync(path.join(ROOT, "docs", "referencia", "pantalla-v16.html"), "utf8");
+    // antes del guion: un reloj falso (fotogramas de 40 ms) y Materia con decimales
+    const pre = `<script>let __cb=null;window.requestAnimationFrame=f=>{__cb=f};
+document.getElementById('gr-0').step='any';document.getElementById('gr-0').value='${m}';</script>`;
+    const post = `<pre id="out"></pre><script>for(let k=1;k<=${FRAMES};k++){const f=__cb;__cb=null;f(40*k)}
+const p=document.getElementById('gr-c').getContext('2d').getImageData(0,0,240,240).data,a=[];
+for(let i=0;i<240*240;i++)a.push(String.fromCharCode(p[4*i],p[4*i+1],p[4*i+2]));
+document.getElementById('out').textContent=btoa(a.join(''));</script>`;
+    const i = ref.lastIndexOf("<script>");
+    const j = ref.indexOf("</script>", i) + "</script>".length;
+    const html = ref.slice(0, i) + pre + ref.slice(i, j) + post + ref.slice(j);
+    return Buffer.from(chrome(html, `ref_${String(m).replace(".", "_")}.html`), "base64");
+}
+
+function compare() {
+    // el motor: un guion para port/host con lo mismo (Instrumento, ruedas, 25 fotogramas de 40 ms)
+    let script = "btn 9 1\nbtn 9 0\n";              // SEQ: Grid -> Instrumento
+    for (const m of MATERIA) {
+        const tag = String(m).replace(".", "_");
+        script += `knob 0 ${m}\n` + KNOBS.map((v, k) => `knob ${k + 1} ${v}\n`).join("") +
+            `scenereset\nframes ${FRAMES}\nshot888 moine_${tag}\nshot moine565_${tag}\n`;
+    }
+    fs.writeFileSync(path.join(OUT, "screen.txt"), script);
+    let host = path.join(ROOT, "build", "host", "moine_host");
+    if (process.platform === "win32") {              // Windows no ejecuta un programa sin ".exe"
+        fs.copyFileSync(host, host + ".exe");
+        host += ".exe";
+    }
+    execFileSync(host, [OUT, path.join(OUT, "screen.txt")], { stdio: "ignore" });
+    console.log("Materia   píxeles distintos (>16)   diferencia media   máxima   luz total Moine/ref");
+    for (const m of MATERIA) {
+        const tag = String(m).replace(".", "_");
+        const a = reference(m), b = ppm(path.join(OUT, `moine_${tag}.ppm`)), c = ppm(path.join(OUT, `moine565_${tag}.ppm`));
+        fs.writeFileSync(path.join(OUT, `ref_${tag}.ppm`), Buffer.concat([Buffer.from("P6\n240 240\n255\n"), a]));
+        const S = 2, W = 240 * 4 * S + 3 * 8, H = 240 * S, img = Buffer.alloc(W * H * 3, 40);
+        let n = 0, sum = 0, mx = 0, la = 0, lb = 0;
+        for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) {
+            const i = (y * 240 + x) * 3;
+            let d = 0;
+            for (let k = 0; k < 3; k++) {
+                d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+                la += a[i + k];
+                lb += b[i + k];
+            }
+            if (d > 16) n++;
+            sum += d; mx = Math.max(mx, d);
+            const put = (col, rgb) => {
+                for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+                    const o = ((y * S + sy) * W + col * (240 * S + 8) + x * S + sx) * 3;
+                    img[o] = rgb[0]; img[o + 1] = rgb[1]; img[o + 2] = rgb[2];
+                }
+            };
+            put(0, [a[i], a[i + 1], a[i + 2]]);
+            put(1, [b[i], b[i + 1], b[i + 2]]);
+            put(2, [c[i], c[i + 1], c[i + 2]]);
+            const e = Math.min(255, d * 4);
+            put(3, [e, e, e]);
+        }
+        png(path.join(OUT, `materia_${tag}.png`), W, H, img);
+        console.log(`${String(m).padStart(5)} %   ${String(n).padStart(8)} (${(100 * n / 57600).toFixed(2)} %)` +
+            `        ${(sum / 57600).toFixed(2)}             ${String(mx).padStart(3)}      ${(100 * lb / la).toFixed(1)} %`);
+    }
+    console.log("imágenes: build/screen/materia_XX.png  (referencia | Moine | Moine en RGB565 | diferencia x4)");
+}
+
+if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
+if (process.argv[2] === "font") font();
+else if (process.argv[2] === "compare") compare();
+else console.log("uso: node tools/screen_ref.mjs font | compare");

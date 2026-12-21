@@ -5,6 +5,7 @@
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
 //                                        fotogramas después de tocar -> build/screen/nota_XX.png. La
 //                                        referencia usa el mismo Math.random con semilla que el motor.
+//   node tools/screen_ref.mjs hud        el marcador (tempo y swing) y los relojes con varios valores (ORDEN 3)
 //   node tools/screen_ref.mjs compare    captura la referencia y el motor (build/host/moine_host) con Materia
 //                                        en 0, 24, 30, 45, 55, 62,5, 81 y 100 % y las pone lado a lado:
 //                                        build/screen/materia_XX.png
@@ -125,13 +126,14 @@ const MATERIA = [0, 24, 30, 45, 55, 62.5, 81, 100];
 const FRAMES = 25;                                   // 1 s: antes de que la maqueta toque su primera nota (1,5 s)
 const KNOBS = [80, 55, 20];                          // Golpe, Mano, Brasa: los de la referencia al cargar
 
-function reference(m, frames = FRAMES, clicks = {}, name = null) {
+function reference(m, frames = FRAMES, clicks = {}, name = null, set = {}) {
     const ref = fs.readFileSync(path.join(ROOT, "docs", "referencia", "pantalla-v16.html"), "utf8");
     // antes del guion: un reloj falso (fotogramas de 40 ms), Materia con decimales y el Math.random del motor
     // (xorshift32 con la misma semilla que core/scene.c)
     const pre = `<script>let __cb=null,__now=0;window.requestAnimationFrame=f=>{__cb=f};performance.now=()=>__now;
 let __s=0x4D6F696E;Math.random=()=>{__s=(__s^(__s<<13))>>>0;__s=(__s^(__s>>>17))>>>0;__s=(__s^(__s<<5))>>>0;return (__s>>>8)/16777216};
-document.getElementById('gr-0').step='any';document.getElementById('gr-0').value='${m}';</script>`;
+document.getElementById('gr-0').step='any';document.getElementById('gr-0').value='${m}';
+${Object.entries(set).map(([id, v]) => `document.getElementById('${id}').value='${v}';`).join("")}</script>`;
     const post = `<pre id="out"></pre><script>const __clicks=${JSON.stringify(clicks)};
 for(let k=1;k<=${frames};k++){__now=40*k;const f=__cb;__cb=null;f(40*k);
  (__clicks[k]||[]).forEach(n=>document.querySelector('[data-n="'+n+'"]').click())}
@@ -217,6 +219,45 @@ function notes() {
     console.log("imágenes: build/screen/nota_XX.png  (referencia | Moine | Moine en RGB565 | diferencia x4)");
 }
 
+// ORDEN 3, el marcador y los relojes: [tempo, swing, Materia, Golpe, Mano, Brasa]
+const HUD_CASES = [
+    [120, 75, 55, 80, 55, 20], [100, 0, 55, 80, 55, 20], [40, 5, 0, 0, 100, 50],
+    [200, 33, 100, 100, 0, 0], [87, 68, 30, 25, 75, 90], [199, 11, 81, 50, 50, 50],
+];
+
+function hud() {
+    let script = "btn 9 1\nbtn 9 0\n";
+    for (const [tp, sw, ...kn] of HUD_CASES) {
+        // tempo y swing con las ruedas SELECT y ALGORITHM: primero al tope de abajo y luego hasta el valor
+        script += `enc 0 -300\nenc 0 ${tp - 40}\nenc 1 -300\nenc 1 ${sw}\n` +
+            kn.map((v, k) => `knob ${k} ${v}\n`).join("") +
+            `scenereset\nframes ${FRAMES}\nexpect tempo ${tp}\nexpect swing ${sw}\nshot888 hud_${tp}_${sw}\nshot hud565_${tp}_${sw}\n`;
+    }
+    hostRun(script);
+    console.log("tempo swing        píxeles distintos (>16)   diferencia media   máxima   luz total Moine/ref" +
+        "     marcador          relojes");
+    for (const [tp, sw, ...kn] of HUD_CASES) {
+        const set = { "gr-tp": tp, "gr-sw": sw, "gr-1": kn[1], "gr-2": kn[2], "gr-3": kn[3] };
+        const a = reference(kn[0], FRAMES, {}, `refhud_${tp}_${sw}.html`, set);
+        const b = ppm(path.join(OUT, `hud_${tp}_${sw}.ppm`));
+        fs.writeFileSync(path.join(OUT, `refhud_${tp}_${sw}.ppm`), Buffer.concat([Buffer.from("P6\n240 240\n255\n"), a]));
+        const r = sideBySide(path.join(OUT, `hud_${tp}_${sw}.png`), a, b, ppm(path.join(OUT, `hud565_${tp}_${sw}.ppm`)));
+        const zone = (x0, y0, x1, y1) => {           // píxeles distintos (>16) y diferencia máxima en un rectángulo
+            let n = 0, mx = 0;
+            for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+                const i = (y * 240 + x) * 3;
+                let d = 0;
+                for (let k = 0; k < 3; k++) d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+                if (d > 16) n++;
+                mx = Math.max(mx, d);
+            }
+            return `${String(n).padStart(3)} px (máx. ${String(mx).padStart(2)})`;
+        };
+        console.log(`${String(tp).padStart(5)} ${String(sw).padStart(5)}   ${r}     ${zone(0, 0, 80, 30)}     ${zone(0, 190, 240, 236)}`);
+    }
+    console.log("imágenes: build/screen/hud_TEMPO_SWING.png  (referencia | Moine | Moine en RGB565 | diferencia x4)");
+}
+
 function compare() {
     // el motor: un guion para port/host con lo mismo (Instrumento, ruedas, 25 fotogramas de 40 ms)
     let script = "btn 9 1\nbtn 9 0\n";              // SEQ: Grid -> Instrumento
@@ -272,4 +313,5 @@ if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
 if (process.argv[2] === "font") font();
 else if (process.argv[2] === "compare") compare();
 else if (process.argv[2] === "notes") notes();
-else console.log("uso: node tools/screen_ref.mjs font | compare | notes");
+else if (process.argv[2] === "hud") hud();
+else console.log("uso: node tools/screen_ref.mjs font | compare | notes | hud");

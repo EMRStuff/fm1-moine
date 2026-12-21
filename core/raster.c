@@ -22,21 +22,26 @@ typedef struct {
     float w;                                         /* ancho de línea, o radio del círculo */
     uint16_t p0, np;                                 /* los puntos del trazo en pts[] */
     float cx, cy, rad, a0, a1;                       /* círculo y arco */
+    float e0x, e0y, e1x, e1y;                        /* el arco: sus dos extremos (cos, sin) */
 } prim_t;
 
 #define MAXPRIM 480
 #define MAXPTS 1280                                  /* (x, y) */
+#define MAXSEG 48                                    /* tramos de una línea, como mucho (la cuerda: 48) */
 typedef struct {                                     /* todo vive en g_screen (la imagen del Grid, que en */
     prim_t prims[MAXPRIM];                           /* Instrumento no se usa): ver internal.h */
     float pts[2 * MAXPTS];
-    uint8_t cov[MOINE_W * RASTER_ROWS];              /* la cobertura de un trazo, mientras se dibuja */
     uint8_t tmp[MOINE_W * RASTER_ROWS * 3];          /* la franja de moine_band */
+    struct {                                         /* band_poly: los tramos de la línea que se dibuja */
+        float sx[MAXSEG], sy[MAXSEG], vx[MAXSEG], vy[MAXSEG], il2[MAXSEG], ivy[MAXSEG], ylo[MAXSEG], yhi[MAXSEG];
+        float alo[MAXSEG], ahi[MAXSEG], drow[MOINE_W];
+        int act[MAXSEG];
+    } seg;
 } scene_mem_t;
 typedef char scene_mem_fits[sizeof(scene_mem_t) <= sizeof(screen_mem_t) ? 1 : -1];
 #define SM ((scene_mem_t *)(void *)&g_screen)
 #define prims (SM->prims)
 #define pts (SM->pts)
-#define cov (SM->cov)
 static int nprim, npts;
 
 uint8_t *raster_tmp(void) { return SM->tmp; }
@@ -77,12 +82,49 @@ static prim_t *add(int type, float x0, float y0, float x1, float y1, int r, int 
     return p;
 }
 
+/* Optimización (Alberto acepta ~95 % de parecido): un trazo que empieza justo donde acaba el anterior, con
+ * casi el mismo color (±MERGE_RGB por canal) y el mismo ancho, se une a él en una sola línea quebrada. Las
+ * aristas se dibujan en 32 trozos cortos cada una; casi siempre son del mismo color y se dibujan como una.
+ * Diferencia: en las uniones, el borde suavizado se pinta una vez en vez de dos (apenas un poco más fino). */
+#ifndef MERGE_RGB
+#define MERGE_RGB 2
+#endif
+#define MERGE_W 0.05f
+static int near_(int a, int b) { return a - b <= MERGE_RGB && b - a <= MERGE_RGB; }
+static int merge_poly(prim_t *p, const float *xy, int n, float width, int r, int g, int b, float alpha)
+{
+    float e = width * 0.5f + 1.0f, dw = width - p->w;
+    int i, a8 = (int)(m_clampf(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
+    if (p->type != PR_POLY || p->p0 + p->np != npts || p->np + n - 1 > MAXSEG + 1 || a8 != p->alpha || dw > MERGE_W || dw < -MERGE_W ||
+        !near_(r, p->r) || !near_(g, p->g) || !near_(b, p->b) ||
+        pts[2 * (npts - 1)] != xy[0] || pts[2 * (npts - 1) + 1] != xy[1])
+        return 0;
+    for (i = 1; i < n; i++) {
+        float x = xy[2 * i], y = xy[2 * i + 1];
+        int x0 = x - e < 0.0f ? 0 : ifloor(x - e), y0 = y - e < 0.0f ? 0 : ifloor(y - e);
+        int x1 = x + e > 239.0f ? 239 : ifloor(x + e), y1 = y + e > 239.0f ? 239 : ifloor(y + e);
+        if (x0 < p->x0) p->x0 = (int16_t)x0;
+        if (y0 < p->y0) p->y0 = (int16_t)y0;
+        if (x1 > p->x1) p->x1 = (int16_t)x1;
+        if (y1 > p->y1) p->y1 = (int16_t)y1;
+        pts[2 * npts] = x;
+        pts[2 * npts + 1] = y;
+        npts++;
+        p->np++;
+    }
+    if (p->y0 < dl_ry0) dl_ry0 = p->y0;
+    if (p->y1 > dl_ry1) dl_ry1 = p->y1;
+    return 1;
+}
+
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha)
 {
     float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f, e = width * 0.5f + 1.0f;
     prim_t *p;
     int i;
-    if (n < 2 || npts + n > MAXPTS)
+    if (n < 2 || n > MAXSEG + 1 || npts + n > MAXPTS)
+        return;
+    if (nprim > 0 && merge_poly(&prims[nprim - 1], xy, n, width, r, g, b, alpha))
         return;
     for (i = 0; i < n; i++) {
         float x = xy[2 * i], y = xy[2 * i + 1];
@@ -112,7 +154,10 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
 {
     float e = rad + width * 0.5f + 1.0f;
     prim_t *p = add(PR_ARC, cx - e, cy - e, cx + e, cy + e, r, g, b, 1.0f);
-    if (p) { p->cx = cx; p->cy = cy; p->rad = rad; p->a0 = a0; p->a1 = a1; p->w = width; }
+    if (p) {
+        p->cx = cx; p->cy = cy; p->rad = rad; p->a0 = a0; p->a1 = a1; p->w = width;
+        p->e0x = m_cosf(a0); p->e0y = m_sinf(a0); p->e1x = m_cosf(a1); p->e1y = m_sinf(a1);
+    }
 }
 
 void dl_glyph(int slot, int digit, int r, int g, int b)
@@ -137,20 +182,24 @@ void dl_text57(int x, int y, const char *s, int r, int g, int b)
  * redondeando (multiplicaciones en coma flotante: el FM-1 las hace en hardware; las divisiones, no tan rápido) */
 static void blend(uint8_t *px, const prim_t *p, uint32_t c)   /* c: cobertura 0..255 */
 {
-    float a = (float)(c * p->alpha) * (1.0f / 65025.0f);
+    float a;
+    if (c == 255u && p->alpha == 255u) {             /* tapado del todo: el color tal cual */
+        px[0] = p->r; px[1] = p->g; px[2] = p->b;
+        return;
+    }
+    a = (float)(c * p->alpha) * (1.0f / 65025.0f);
     px[0] = (uint8_t)((float)px[0] + ((float)p->r - (float)px[0]) * a + 0.5f);
     px[1] = (uint8_t)((float)px[1] + ((float)p->g - (float)px[1]) * a + 0.5f);
     px[2] = (uint8_t)((float)px[2] + ((float)p->b - (float)px[2]) * a + 0.5f);
 }
 
-static float fast_sqrt(float x)                      /* raíz sin divisiones (error relativo < 1e-6) */
+static float fast_sqrt(float x)                      /* raíz sin divisiones (error relativo < 5e-6) */
 {
     union { float f; uint32_t u; } v;
     float y;
     v.f = x;
-    v.u = 0x5F3759DFu - (v.u >> 1);                  /* 1/raíz aproximada, y tres vueltas de Newton */
+    v.u = 0x5F3759DFu - (v.u >> 1);                  /* 1/raíz aproximada, y dos vueltas de Newton */
     y = v.f;
-    y = y * (1.5f - 0.5f * x * y * y);
     y = y * (1.5f - 0.5f * x * y * y);
     y = y * (1.5f - 0.5f * x * y * y);
     return x * y;
@@ -168,36 +217,6 @@ static uint32_t coverage(float d2, float hw)
     return c >= 1.0f ? 255u : (uint32_t)(c * 255.0f + 0.5f);
 }
 
-/* En cada fila, qué píxeles puede tocar un tramo: el tramo engordado R (una "cápsula": un rectángulo con un
- * círculo en cada punta) cortado por la fila. Es convexo, así que es un intervalo [lo, hi]. Devuelve 0 si la
- * fila no lo toca. Así solo se calculan los píxeles cerca de la línea, no toda su caja. */
-static int capsule_span(float ax, float ay, float bx, float by, float R, float yc, float *lo, float *hi)
-{
-    float l = 1e30f, h = -1e30f, d, s, vx = bx - ax, vy = by - ay, L2 = vx * vx + vy * vy;
-    d = yc - ay;
-    if (d * d < R * R) { s = fast_sqrt(R * R - d * d); if (ax - s < l) l = ax - s; if (ax + s > h) h = ax + s; }
-    d = yc - by;
-    if (d * d < R * R) { s = fast_sqrt(R * R - d * d); if (bx - s < l) l = bx - s; if (bx + s > h) h = bx + s; }
-    if (L2 > 0.0f) {                                 /* el rectángulo: A ± R·n, B ± R·n */
-        float k = R * (1.0f / fast_sqrt(L2)), nx = -vy * k, ny = vx * k;
-        float cxs[4] = {ax - nx, bx - nx, bx + nx, ax + nx}, cys[4] = {ay - ny, by - ny, by + ny, ay + ny};
-        int i;
-        for (i = 0; i < 4; i++) {
-            float x1 = cxs[i], y1 = cys[i], x2 = cxs[(i + 1) & 3], y2 = cys[(i + 1) & 3];
-            if ((yc >= y1 && yc <= y2) || (yc >= y2 && yc <= y1)) {
-                float x = y2 != y1 ? x1 + (x2 - x1) * (yc - y1) / (y2 - y1) : (x1 < x2 ? x1 : x2);
-                float xx = y2 != y1 ? x : (x1 > x2 ? x1 : x2);
-                if (x < l) l = x;
-                if (xx > h) h = xx;
-                if (x > h) h = x;
-            }
-        }
-    }
-    *lo = l;
-    *hi = h;
-    return h >= l;
-}
-
 static void span_px(float lo, float hi, const prim_t *p, int *xa, int *xb)   /* centros x + 0,5 en [lo, hi] */
 {
     int a = ifloor(lo - 0.5f) + 1, b = ifloor(hi - 0.5f);
@@ -207,109 +226,128 @@ static void span_px(float lo, float hi, const prim_t *p, int *xa, int *xb)   /* 
     *xb = b;
 }
 
-static float seg_d2(const float *s, float px, float py)    /* distancia² del punto al tramo s[0..3] */
-{
-    float vx = s[2] - s[0], vy = s[3] - s[1], wx = px - s[0], wy = py - s[1], l2 = vx * vx + vy * vy, t = 0.0f;
-    if (l2 > 0.0f) {
-        t = (wx * vx + wy * vy) / l2;
-        t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
-    }
-    wx -= t * vx;
-    wy -= t * vy;
-    return wx * wx + wy * wy;
-}
-
 static void band_poly(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     const float *q = &pts[2 * p->p0];
     float hw = p->w * 0.5f, R = hw + 0.5f;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1;
     int x, y, k;
-    if (p->np <= 3) {                                /* trazo corto (los de las aristas): una sola pasada */
+    {   /* por tramo, lo que no cambia de un píxel a otro: sin divisiones dentro del bucle. En cada fila solo
+         * cuentan los tramos que la tocan (act); la distancia es la del tramo más cercano (= cobertura máxima,
+         * como un camino del canvas: cada píxel se pinta una vez) */
+        float *sx = SM->seg.sx, *sy = SM->seg.sy, *vx = SM->seg.vx, *vy = SM->seg.vy, *il2 = SM->seg.il2;
+        float *ivy = SM->seg.ivy, *ylo = SM->seg.ylo, *yhi = SM->seg.yhi;
+        float *alo = SM->seg.alo, *ahi = SM->seg.ahi, *drow = SM->seg.drow;   /* tramos de la fila: su trozo, */
+        int *act = SM->seg.act;                                               /* y la distancia² */
+        float in2 = hw - 0.5f, out2 = (hw + 0.5f) * (hw + 0.5f);
+        int ns = p->np - 1, na, m;
+        in2 = in2 > 0.0f ? in2 * in2 : -1.0f;
+        for (k = 0; k < ns; k++) {
+            float l2;
+            sx[k] = q[2 * k]; sy[k] = q[2 * k + 1];
+            vx[k] = q[2 * k + 2] - sx[k]; vy[k] = q[2 * k + 3] - sy[k];
+            l2 = vx[k] * vx[k] + vy[k] * vy[k];
+            il2[k] = l2 > 0.0f ? 1.0f / l2 : 0.0f;
+            ivy[k] = vy[k] != 0.0f ? 1.0f / vy[k] : 0.0f;
+            ylo[k] = (vy[k] < 0.0f ? sy[k] + vy[k] : sy[k]) - R;   /* las filas que puede tocar */
+            yhi[k] = (vy[k] > 0.0f ? sy[k] + vy[k] : sy[k]) + R;
+        }
         for (y = ya; y <= yb; y++) {
-            float yc = (float)y + 0.5f, lo = 1e30f, hi = -1e30f, l, h;
+            float yc = (float)y + 0.5f, lo = 1e30f, hi = -1e30f;
             int xa, xb;
             uint8_t *row = &rgb[(y - y0) * MOINE_W * 3];
-            for (k = 0; k + 1 < p->np; k++)
-                if (capsule_span(q[2 * k], q[2 * k + 1], q[2 * k + 2], q[2 * k + 3], R, yc, &l, &h)) {
-                    if (l < lo) lo = l;
-                    if (h > hi) hi = h;
-                }
+            na = 0;
+            for (k = 0; k < ns; k++) {               /* la parte del tramo a menos de R en vertical, ± R */
+                float t0 = 0.0f, t1 = 1.0f, xl, xh;
+                if (yc < ylo[k] || yc > yhi[k])
+                    continue;
+                if (vy[k] != 0.0f) {
+                    t0 = (yc - R - sy[k]) * ivy[k];
+                    t1 = (yc + R - sy[k]) * ivy[k];
+                    if (t0 > t1) { float tt = t0; t0 = t1; t1 = tt; }
+                    if (t0 < 0.0f) t0 = 0.0f;
+                    if (t1 > 1.0f) t1 = 1.0f;
+                    if (t0 > t1) continue;
+                } else if (yc - sy[k] > R || sy[k] - yc > R)
+                    continue;
+                xl = sx[k] + vx[k] * t0;
+                xh = sx[k] + vx[k] * t1;
+                if (xl > xh) { float tt = xl; xl = xh; xh = tt; }
+                if (xl - R < lo) lo = xl - R;
+                if (xh + R > hi) hi = xh + R;
+                alo[na] = xl - R;
+                ahi[na] = xh + R;
+                act[na++] = k;
+            }
             if (hi < lo)
                 continue;
             span_px(lo, hi, p, &xa, &xb);
-            for (x = xa; x <= xb; x++) {
-                float xc = (float)x + 0.5f, d2 = seg_d2(q, xc, yc);
-                uint32_t v;
-                if (p->np == 3) {
-                    float d2b = seg_d2(q + 2, xc, yc);
-                    if (d2b < d2) d2 = d2b;
+            if (na > 2) {                            /* muchos tramos en la fila (la cuerda tumbada): cada */
+                for (x = xa; x <= xb; x++)           /* tramo mira solo su trozo, y queda la distancia menor */
+                    drow[x] = 1e30f;
+                for (m = 0; m < na; m++) {
+                    int sa, sb;
+                    k = act[m];
+                    span_px(alo[m], ahi[m], p, &sa, &sb);
+                    for (x = sa; x <= sb; x++) {
+                        float xc = (float)x + 0.5f, wx = xc - sx[k], wy = yc - sy[k], t, e;
+                        t = (wx * vx[k] + wy * vy[k]) * il2[k];
+                        t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+                        wx -= t * vx[k];
+                        wy -= t * vy[k];
+                        e = wx * wx + wy * wy;
+                        if (e < drow[x]) drow[x] = e;
+                    }
                 }
-                v = coverage(d2, hw);
-                if (v)
-                    blend(&row[x * 3], p, v);
+                for (x = xa; x <= xb; x++) {
+                    float d2 = drow[x];
+                    if (d2 < out2)
+                        blend(&row[x * 3], p, d2 <= in2 ? 255u : coverage(d2, hw));
+                }
+                continue;
+            }
+            for (x = xa; x <= xb; x++) {
+                float xc = (float)x + 0.5f, d2 = 1e30f;
+                uint32_t v;
+                for (m = 0; m < na; m++) {
+                    float wx, wy, t, e;
+                    k = act[m];
+                    wx = xc - sx[k]; wy = yc - sy[k]; t = (wx * vx[k] + wy * vy[k]) * il2[k];
+                    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
+                    wx -= t * vx[k];
+                    wy -= t * vy[k];
+                    e = wx * wx + wy * wy;
+                    if (e < d2) d2 = e;
+                }
+                if (d2 >= out2)
+                    continue;
+                v = d2 <= in2 ? 255u : coverage(d2, hw);
+                blend(&row[x * 3], p, v);
             }
         }
         return;
-    }
-    {                                                /* trazo largo (la cuerda): cobertura máxima de sus tramos */
-        int16_t rl[RASTER_ROWS], rr[RASTER_ROWS];    /* lo que se tocó en cada fila */
-        for (y = ya; y <= yb; y++) {
-            rl[y - y0] = MOINE_W;
-            rr[y - y0] = -1;
-        }
-        for (k = 0; k + 1 < p->np; k++) {
-            const float *s = &q[2 * k];
-            float sy0 = (s[1] < s[3] ? s[1] : s[3]) - R, sy1 = (s[1] > s[3] ? s[1] : s[3]) + R;
-            int ys = ifloor(sy0), ye = ifloor(sy1);
-            if (ys < ya) ys = ya;
-            if (ye > yb) ye = yb;
-            for (y = ys; y <= ye; y++) {
-                float yc = (float)y + 0.5f, lo, hi;
-                int xa, xb;
-                uint8_t *c = &cov[(y - y0) * MOINE_W];
-                if (!capsule_span(s[0], s[1], s[2], s[3], R, yc, &lo, &hi))
-                    continue;
-                span_px(lo, hi, p, &xa, &xb);
-                if (xa > xb)
-                    continue;
-                {                            /* la parte de la fila en uso [rl, rr] crece, y lo nuevo empieza en 0 */
-                    int l = rl[y - y0], r = rr[y - y0], nl, nr;
-                    if (r < l) { l = xa; r = xa - 1; }
-                    nl = xa < l ? xa : l;
-                    nr = xb > r ? xb : r;
-                    for (x = nl; x < l; x++) c[x] = 0;
-                    for (x = r + 1; x <= nr; x++) c[x] = 0;
-                    rl[y - y0] = (int16_t)nl;
-                    rr[y - y0] = (int16_t)nr;
-                }
-                for (x = xa; x <= xb; x++) {
-                    uint32_t v = coverage(seg_d2(s, (float)x + 0.5f, yc), hw);
-                    if (v > c[x])
-                        c[x] = (uint8_t)v;
-                }
-            }
-        }
-        for (y = ya; y <= yb; y++) {
-            const uint8_t *c = &cov[(y - y0) * MOINE_W];
-            uint8_t *row = &rgb[(y - y0) * MOINE_W * 3];
-            for (x = rl[y - y0]; x <= rr[y - y0]; x++)
-                if (c[x])
-                    blend(&row[x * 3], p, c[x]);
-        }
     }
 }
 
 static void band_disc(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
+    float out = p->rad + 0.5f, in = p->rad - 0.5f, out2 = out * out, in2 = in > 0.0f ? in * in : -1.0f;
     for (y = ya; y <= yb; y++) {
-        float dy = (float)y + 0.5f - p->cy;
-        for (x = p->x0; x <= p->x1; x++) {
-            float dx = (float)x + 0.5f - p->cx, d2 = dx * dx + dy * dy, out = p->rad + 0.5f, in = p->rad - 0.5f, c;
-            if (d2 >= out * out)
+        float dy = (float)y + 0.5f - p->cy, h2 = out2 - dy * dy, h;
+        int xa, xb;
+        if (h2 <= 0.0f)
+            continue;
+        h = fast_sqrt(h2);                           /* la fila corta el círculo en cx ± h */
+        xa = ifloor(p->cx - h - 0.5f) + 1;
+        xb = ifloor(p->cx + h - 0.5f);
+        if (xa < p->x0) xa = p->x0;
+        if (xb > p->x1) xb = p->x1;
+        for (x = xa; x <= xb; x++) {
+            float dx = (float)x + 0.5f - p->cx, d2 = dx * dx + dy * dy, c;
+            if (d2 >= out2)
                 continue;
-            c = d2 <= in * in ? 1.0f : out - fast_sqrt(d2);
+            c = d2 <= in2 ? 1.0f : out - fast_sqrt(d2);
             blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, (uint32_t)(c * 255.0f + 0.5f));
         }
     }
@@ -319,17 +357,20 @@ static void band_disc(const prim_t *p, int y0, int rows, uint8_t *rgb)
  * (a1 .. a0 + 2π) tiene que ser de menos de media vuelta (los relojes de mando: hueco de 120°) */
 static void band_arc(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
-    float hw = p->w * 0.5f;
-    float e0x = m_cosf(p->a0), e0y = m_sinf(p->a0), e1x = m_cosf(p->a1), e1y = m_sinf(p->a1);
+    float hw = p->w * 0.5f, e0x = p->e0x, e0y = p->e0y, e1x = p->e1x, e1y = p->e1y;
+    float ro = p->rad + hw + 0.5f, ri = p->rad - hw - 0.5f, ro2 = ro * ro, ri2 = ri > 0.0f ? ri * ri : -1.0f;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
     for (y = ya; y <= yb; y++) {
         float dy = (float)y + 0.5f - p->cy;
         for (x = p->x0; x <= p->x1; x++) {
-            float dx = (float)x + 0.5f - p->cx, d2;
+            float dx = (float)x + 0.5f - p->cx, d2 = dx * dx + dy * dy;
             uint32_t v;
-            int in_gap = (e1x * dy - e1y * dx) > 0.0f && (dx * e0y - dy * e0x) > 0.0f;
+            int in_gap;
+            if (d2 >= ro2 || d2 <= ri2)                  /* lejos del anillo: ni el arco ni sus puntas */
+                continue;
+            in_gap = (e1x * dy - e1y * dx) > 0.0f && (dx * e0y - dy * e0x) > 0.0f;
             if (!in_gap) {
-                float d = fast_sqrt(dx * dx + dy * dy) - p->rad;
+                float d = fast_sqrt(d2) - p->rad;
                 d2 = d * d;
             } else {                                 /* en el hueco: la distancia al extremo más cercano */
                 float ax = dx - e0x * p->rad, ay = dy - e0y * p->rad, bx = dx - e1x * p->rad, by = dy - e1y * p->rad;
@@ -374,13 +415,38 @@ static void band_text57(const prim_t *p, int y0, int rows, uint8_t *rgb)
     }
 }
 
+/* En cada fila, de qué píxel a qué píxel puede haber algo (la unión de las cajas de lo que la toca). Fuera
+ * de ahí todo es negro: no se borra ni se dibuja, y moine_band lo rellena de negro sin convertir colores. */
+static int16_t span_a[RASTER_ROWS], span_b[RASTER_ROWS];
+
+void raster_span(int r, int *xa, int *xb) { *xa = span_a[r]; *xb = span_b[r]; }
+
 void raster_band(int y0, int rows, uint8_t *rgb)
 {
-    int i;
+    int i, r;
     if (rows > RASTER_ROWS)
         rows = RASTER_ROWS;
-    for (i = 0; i < MOINE_W * rows * 3; i++)
-        rgb[i] = 0;                                  /* fondo #000 */
+    for (r = 0; r < rows; r++) {
+        span_a[r] = MOINE_W;
+        span_b[r] = -1;
+    }
+    for (i = 0; i < nprim; i++) {
+        const prim_t *p = &prims[i];
+        int ra = p->y0 - y0, rb = p->y1 - y0;
+        if (rb < 0 || ra >= rows)
+            continue;
+        if (ra < 0) ra = 0;
+        if (rb > rows - 1) rb = rows - 1;
+        for (r = ra; r <= rb; r++) {
+            if (p->x0 < span_a[r]) span_a[r] = p->x0;
+            if (p->x1 > span_b[r]) span_b[r] = p->x1;
+        }
+    }
+    for (r = 0; r < rows; r++) {                     /* fondo #000, solo donde hace falta */
+        uint8_t *row = &rgb[r * MOINE_W * 3];
+        for (i = span_a[r] * 3; i <= span_b[r] * 3 + 2; i++)
+            row[i] = 0;
+    }
     for (i = 0; i < nprim; i++) {
         const prim_t *p = &prims[i];
         if (p->y1 < y0 || p->y0 >= y0 + rows)

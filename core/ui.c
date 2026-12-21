@@ -35,9 +35,17 @@ void moine_band_rgb(int y0, int rows, uint8_t *rgb)
             n = MOINE_H - y0;
         if (n <= 0)
             return;
-        if (g_mode == MODE_INSTRUMENT)
+        if (g_mode == MODE_INSTRUMENT) {
+            int r, xa, xb;
             raster_band(y0, n, rgb);
-        else
+            for (r = 0; r < n; r++) {                /* fuera de lo dibujado: negro */
+                uint8_t *row = &rgb[r * MOINE_W * 3];
+                raster_span(r, &xa, &xb);
+                if (xb < xa) xa = MOINE_W, xb = MOINE_W - 1;
+                for (i = 0; i < xa * 3; i++) row[i] = 0;
+                for (i = (xb + 1) * 3; i < MOINE_W * 3; i++) row[i] = 0;
+            }
+        } else
             for (i = 0; i < MOINE_W * n; i++) {
                 uint32_t c = PAL[fb[y0 * MOINE_W + i] & 15u];
                 rgb[3 * i] = (uint8_t)((((c >> 11) & 31u) * 255u + 15u) / 31u);
@@ -60,9 +68,18 @@ void moine_band(int y0, int rows, uint16_t *out)
         if (n <= 0)
             return;
         if (g_mode == MODE_INSTRUMENT) {
+            int r, xa, xb;
             raster_band(y0, n, tmp);
-            for (i = 0; i < MOINE_W * n; i++)
-                out[i] = TO565(tmp[3 * i], tmp[3 * i + 1], tmp[3 * i + 2]);
+            for (r = 0; r < n; r++) {
+                const uint8_t *row = &tmp[r * MOINE_W * 3];
+                uint16_t *o = &out[r * MOINE_W];
+                raster_span(r, &xa, &xb);
+                if (xb < xa) xa = MOINE_W, xb = MOINE_W - 1;
+                for (i = 0; i < xa; i++) o[i] = 0;                 /* fuera de lo dibujado: negro */
+                for (i = xa; i <= xb; i++)
+                    o[i] = TO565(row[3 * i], row[3 * i + 1], row[3 * i + 2]);
+                for (i = xb + 1; i < MOINE_W; i++) o[i] = 0;
+            }
         } else
             for (i = 0; i < MOINE_W * n; i++)
                 out[i] = PAL[fb[y0 * MOINE_W + i] & 15u];

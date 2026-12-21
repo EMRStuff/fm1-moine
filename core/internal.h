@@ -95,7 +95,8 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_text57(int x, int y, const char *s, int r, int g, int b);
 void dl_rows(int *y0, int *y1);                      /* las filas que ocupa lo dibujado (y1 < y0: nada) */
-void raster_band(int y0, int rows, uint8_t *rgb);    /* rows <= RASTER_ROWS; RGB de 8 bits, fondo negro */
+void raster_band(int y0, int rows, uint8_t *rgb);    /* rows <= RASTER_ROWS; RGB de 8 bits, solo de */
+void raster_span(int r, int *xa, int *xb);           /* xa a xb en cada fila r: lo demás es negro y no se toca */
 const uint8_t *ui_font57(char ch);                   /* la letra 5 x 7 de ui.c (para el modo de depuración) */
 
 /* ---- las voces (voice.c): golpes que hacen sonar el resonador de Rings. Solo desde el audio. ---- */

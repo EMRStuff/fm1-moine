@@ -108,23 +108,41 @@ Decididas. Por su nombre en el aparato:
 | ALGORITHM | abajo derecha | Swing (0–75 %, arranca en 0) |
 | PRESETS | abajo izquierda | Cursor del Grid (sin función en Instrumento) |
 | KNOB1 | derecha, 1.º | Materia: madera → metal → cristal |
-| KNOB2 | derecha, 2.º | Toque: mazo blando → pellizco → golpe seco |
-| KNOB3 | derecha, 3.º | Vida: cuánto dura y resuena (con un poco de espacio fijo) |
+| KNOB2 | derecha, 2.º | Golpe: de entrada suave a golpe seco |
+| KNOB3 | derecha, 3.º | Aliento: de nota corta a nota sostenida tipo pad |
 | KNOB4 | derecha, 4.º | Inquietud: de limpio y quieto a vivo, con chispas |
 
 - KNOB1–4 son macros: cada uno mueve varias cosas a la vez (ver 5.1).
 - Al girar cualquier rueda, la pantalla muestra su nombre y valor un momento.
 
 ### 5.1 Qué mueve cada macro por dentro
-- Plaits hace el golpe; Rings es el objeto que resuena.
-- Rings en un solo modo: **Modal resonator**. Plaits en dos motores: **Filtered noise** (el golpe de cada voz, afinado a la nota) y **Particle noise** (las chispas, uno solo para todas las voces).
-- Las chispas pasan por el mismo resonador, así que salen afinadas a las notas que suenan.
-- **Materia (KNOB1):** Rings Structure y Brightness de bajo (madera) a alto (cristal). La duración se multiplica según el material: madera ×0,6, metal ×1,6, cristal ×1,2.
-- **Toque (KNOB2):** en Plaits, el golpe pasa de largo, sordo y grave (mazo blando) a muy corto, brillante y agudo (golpe seco). En Rings, Position pasa del centro (redondo) al borde (fino), y Brightness baja un poco con el mazo y sube un poco con el golpe seco.
-- **Vida (KNOB3):** Rings Damping de corto a largo. El espacio fijo sube un poco con Vida. Con Vida baja, Brightness baja un poco para que las notas cortas suenen más secas.
-- **Inquietud (KNOB4):** densidad de chispas de cero a muchas. Hay más chispas cuantas más notas suenan, y aparecen en las colas. Además, pequeñas variaciones de afinación y de Structure en cada nota, sin llegar a desafinar. Si no suena nada, no hay chispas.
-- **Sonido de partida:** Materia 30 %, Toque 45 %, Vida 50 %, Inquietud 20 %. Se ajusta de oído en el simulador.
-- **Plan B** si 3 voces no caben: cambiar Rings por el motor Modal resonator de Plaits, que es más ligero.
+
+Plaits excita; Rings es el objeto que resuena.
+Rings en un solo modo: Modal resonator. Plaits en dos motores: Filtered noise (lo que excita cada voz, afinado a la nota) y Particle noise (las chispas, uno solo para todas las voces).
+Plaits puede excitar el objeto de dos formas: con un golpe (ráfaga corta que se apaga) o con un roce (ruido suave y continuo, como un arco o un soplido, que mantiene el objeto sonando).
+Las chispas pasan por el mismo resonador, así que salen afinadas a las notas que suenan.
+Materia (KNOB1): madera → metal → cristal. Rings Structure y Brightness de bajo (madera) a alto (cristal). La duración se multiplica según el material: madera ×0,6, metal ×1,6, cristal ×1,2.
+
+Golpe (KNOB2), el ataque: de entrada suave a golpe seco.
+
+Izquierda: entrada suave, como una ola. El ruido de Plaits entra poco a poco, sordo y grave. Rings Position en el centro (redondo). Brightness baja un poco.
+Centro: pellizco. Ataque rápido y medio brillante.
+Derecha: golpe seco. Ráfaga muy corta, brillante y aguda, con chasquido. Rings Position en el borde (fino). Brightness sube un poco.
+Aliento (KNOB3), la cola: de nota corta a nota sostenida.
+
+Mueve Rings Damping de corto a largo, y el espacio fijo sube un poco.
+Además, al subir, Plaits pasa de golpear a rozar: la excitación dura cada vez más.
+Abajo: solo el golpe y una resonancia corta. Brightness baja un poco para que suene más seco.
+Medio: el golpe deja una cola larga.
+Arriba: roce continuo, nota sostenida tipo pad.
+En modo Instrumento, con Aliento alto, la nota se sostiene mientras mantienes la tecla y se apaga con la cola al soltar.
+En Grid (cada nota es un disparo), con Aliento alto la nota crece y se apaga sola, como una ola larga. Su duración máxima se ajusta de oído.
+Golpe a la izquierda + Aliento arriba = pad puro. Golpe a la derecha + Aliento abajo = percusión seca.
+Inquietud (KNOB4): densidad de chispas de cero a muchas. Hay más chispas cuantas más notas suenan, y aparecen en las colas. Además, pequeñas variaciones de afinación y de Structure en cada nota, sin llegar a desafinar. Si no suena nada, no hay chispas.
+
+Sonido de partida: Materia 30 %, Golpe 45 %, Aliento 40 %, Inquietud 20 %. Se ajusta de oído en el simulador.
+
+Límites del chip: con Aliento alto las voces suenan más tiempo y el resonador trabaja todo el rato. Con 3 voces, vigilar el procesador. Si no llega, primero se acorta la duración máxima del roce. Plan B si 3 voces no caben: cambiar Rings por el motor Modal resonator de Plaits, que es más ligero.
 
 ## 6. Botones v1
 

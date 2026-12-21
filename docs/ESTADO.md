@@ -23,6 +23,7 @@
   - flash: 15 %;
   - RAM: 37 %.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ cada vez que subo cambios.
+- **Dos ordenadores:** normas en `CLAUDE.md`. Al empezar se trae lo de GitHub; al decir «cierro» se sube todo, incluido `DISENO.md`.
 
 ## 2. A medias o falla
 

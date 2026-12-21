@@ -28,9 +28,21 @@ Nombre provisional: **Moine** (el usuario puede cambiarlo). Proyecto en esta car
    una decisión de diseño que no está en `DISENO.md`, parar y preguntar al usuario con opciones sencillas.
    En lo técnico (estructura, compilación, empaquetado, optimización) decide Claude, sin pedir justificación
    al usuario.
-
 6. **Al final de cada sesión de trabajo**, actualizar `docs/ESTADO.md` (fecha arriba; hecho, a medias,
-   dudas de diseño, siguiente paso; español sencillo, menos de una página) y hacer commit y push.
+   dudas de diseño, siguiente paso; español sencillo, menos de una página) y hacer commit y push
+   (ver "Trabajo en dos ordenadores").
+
+## Trabajo en dos ordenadores
+
+Alberto trabaja en este proyecto desde dos ordenadores. Normas:
+
+1. **Al empezar cada sesión, antes de tocar nada:** comprobar si hay cambios locales sin guardar
+   (`git status`), hacer `git pull` y leer `docs/ESTADO.md`. Decirle en una frase si estamos al día.
+2. **Cuando Alberto diga «cierro»:** actualizar `docs/ESTADO.md` con lo hecho y lo que falta, hacer commit y
+   push, y confirmarle que está todo subido.
+3. **Nunca** usar force push (`git push --force`) ni descartar cambios (`git reset --hard`, `git checkout --`,
+   `git stash drop`, `git clean`...) sin su permiso.
+4. **Si hay un conflicto o algo no cuadra**, parar y explicárselo sin jerga antes de hacer nada.
 
 ## El aparato
 

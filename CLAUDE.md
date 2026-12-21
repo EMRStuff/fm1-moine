@@ -77,8 +77,8 @@ Herramientas:
   `144e131c`). Escribe `build/bench.txt`.
 - `perf/budget.json` → las últimas cifras aceptadas por el usuario.
 - `tools/ci.sh` → después de cada push: espera a la comprobación automática de GitHub y dice si pasa (y, si
-  falla, en qué paso). Usa el permiso que git ya guarda en Windows, así que no choca con el límite de 60
-  consultas por hora de GitHub.
+  falla, las últimas líneas del error). Usa `gh`, que está en `C:\Program Files\GitHub CLI\gh.exe` (fuera del
+  PATH de Git Bash) con la sesión de EMRStuff; si no está, el permiso que git ya guarda en Windows.
 - **Modo de depuración en el aparato:** mantener **SEL** + pulsar **HOME**. Arriba se ve `CPU` (media) y `MAX`
   (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
   naranja a partir del 70 %.
@@ -168,7 +168,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - Alberto (2026-12-20): de Plaits solo dos modos, **ruido filtrado** (`engine/noise_engine`) y **partículas**
   (`engine/particle_engine`); el resto de Plaits no. Pendiente que lo apunte en `DISENO.md`.
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
-  noreply de GitHub; `gh` en Windows hace de credencial). Pages ya activado (Source: GitHub Actions):
+  noreply de GitHub; `gh` en Windows hace de credencial, en `C:\Program Files\GitHub CLI\gh.exe`). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con
   `git push`, `gh` tiene el permiso `workflow`). Vista previa privada antigua en Claude:
   https://claude.ai/artifact/BxDpn9BykhFEvZgfm3M7WP (slug `58b13266-67b5-4868-a4f5-90f081a85f40`).

@@ -3,12 +3,33 @@
 # subido y dice si pasó. Si falla, dice en qué paso.
 #   tools/ci.sh           espera (hasta 15 min) por el commit de HEAD
 #   tools/ci.sh SHA       por otro commit
-# Pregunta a GitHub con el permiso que git ya tiene guardado (Git Credential Manager), sin enseñarlo:
-# así el límite es de 5000 consultas por hora en vez de 60.
+# Usa gh (GitHub CLI, con la sesión de EMRStuff) si está; en Windows vive en "C:\Program Files\GitHub CLI",
+# fuera del PATH de Git Bash. Si no está, pregunta a GitHub con el permiso que git ya tiene guardado (Git
+# Credential Manager), sin enseñarlo: así el límite es de 5000 consultas por hora en vez de 60.
 set -eu
 cd "$(dirname "$0")/.."
 SHA=$(git rev-parse "${1:-HEAD}")
 REPO=EMRStuff/fm1-moine
+GH=$(command -v gh || true)
+[ -z "$GH" ] && [ -x "/c/Program Files/GitHub CLI/gh.exe" ] && GH="/c/Program Files/GitHub CLI/gh.exe"
+if [ -n "$GH" ] && "$GH" auth status >/dev/null 2>&1; then
+    short=$(git rev-parse --short=7 "$SHA")
+    i=0
+    while :; do                                      # el run tarda unos segundos en aparecer tras el push
+        id=$("$GH" run list -R "$REPO" --commit "$SHA" -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null || true)
+        [ -n "$id" ] && break
+        i=$((i + 1))
+        if [ $i -gt 30 ]; then echo "GitHub no ha empezado la comprobación de $short"; exit 2; fi
+        sleep 10
+    done
+    if "$GH" run watch -R "$REPO" "$id" --exit-status -i 15 >/dev/null 2>&1; then
+        echo "comprobación de GitHub para $short: PASA"
+        exit 0
+    fi
+    echo "comprobación de GitHub para $short: FALLA"
+    "$GH" run view -R "$REPO" "$id" --log-failed 2>/dev/null | tail -20
+    exit 1
+fi
 TOKEN=$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null |
     sed -n 's/^password=//p')
 api() {

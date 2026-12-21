@@ -13,7 +13,7 @@ int g_cursor, g_rec, g_mode, g_octave;
 volatile int g_knob[NKNOBS];
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): nombre y sonido de partida */
-static const char *const KNOB_NAME[NKNOBS] = {"MATERIA", "GOLPE", "ALIENTO", "INQUIETUD"};
+static const char *const KNOB_NAME[NKNOBS] = {"MATERIA", "GOLPE", "MANO", "INQUIETUD"};
 static const int KNOB_START[NKNOBS] = {30, 45, 40, 20};
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
@@ -340,7 +340,7 @@ void moine_encoder(int enc, int detents)
         redraw |= UI_TOP | UI_GRID | UI_BOTTOM;
         break;
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4: {
-        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Aliento, Inquietud */
+        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Mano, Inquietud */
         g_knob[k] = clampi(g_knob[k] + KNOB_STEP * detents, 0, 100);
         knob_toast(KNOB_NAME[k], g_knob[k], "");
         break;

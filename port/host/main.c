@@ -21,7 +21,7 @@
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
  *                     mode (0 Grid, 1 Instrumento), rec, cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
- *                     knob0..knob3 (Materia, Golpe, Aliento, Inquietud: 0..100), leds (los botones encendidos)
+ *                     knob0..knob3 (Materia, Golpe, Mano, Inquietud: 0..100), leds (los botones encendidos)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas

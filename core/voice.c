@@ -8,6 +8,9 @@
  * Estéreo (2): como Rings, los parciales impares (con el fundamental) a un lado y los pares al otro.
  * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
  * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
+ * Mano (5.1, KNOB3): de apagado (corta y oscura) a libre (la duración del material) y, a la derecha, redoble:
+ * la misma voz se vuelve a golpear sola, flojito, a tempo del Grid (en directo, mientras se mantiene la tecla;
+ * en el Grid, hasta REDOBLE_GRID_MS, apagándose como una ola). Sin roce de ruido continuo.
  * Notas vivas (2): mientras una nota suena, su resonador se reajusta cada LIVE_MS con las ruedas de ahora,
  * acercándose a ellas poco a poco (LIVE_SMOOTH_MS), y su brillo cae despacio durante la cola.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
@@ -27,11 +30,21 @@
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
 #endif
 #define TAIL_BRIGHT 0.6f                             /* el brillo al final de la cola, frente al del golpe */
+/* Mano (KNOB3, 0..1): los tramos, para ajustarlos de oído */
+#define MANO_LIBRE 0.50f                             /* de 0 hasta aquí: de apagado a libre */
+#define MANO_REDOBLE_8 0.60f                         /* desde aquí: redoble en corcheas */
+#define MANO_REDOBLE_16 0.75f                        /* desde aquí: en semicorcheas */
+#define MANO_REDOBLE_32 0.90f                        /* desde aquí: en fusas */
+#define DAMP_APAGADO 0.28f                           /* el Damping de Rings con la mano apagando (~0,1 s en Do4) */
+#define DAMP_LIBRE 0.56f                             /* y suelto (unos segundos; luego, x la duración del material) */
+#define APAGADO_DARK 0.12f                           /* cuánto brillo quita la mano apagando */
+#define REDOBLE_LEVEL 0.4f                           /* la fuerza de cada golpe del redoble, frente al primero */
+#define REDOBLE_GRID_MS 1500.0f                      /* lo que dura como mucho el redoble de una nota del Grid */
 #ifndef FADE_MS
 #define FADE_MS 4.0f                                 /* lo que tarda en callarse una voz cortada (sin clic) */
 #endif
 
-enum { ENV_OFF, ENV_ATTACK, ENV_DECAY, ENV_RELEASE };
+enum { ENV_OFF, ENV_ATTACK, ENV_DECAY };
 
 typedef struct {
     rings_resonator_t res;
@@ -39,10 +52,12 @@ typedef struct {
     rings_svf_t click;                               /* el pulso de Rings (el chasquido del golpe seco) */
     float pulse;                                     /* su fuerza al golpear (0: sin chasquido) */
     int click_on;
-    /* la envolvente de la excitación: sube (Golpe), baja hacia el roce (Aliento), se suelta */
+    /* la envolvente de la excitación (una ráfaga): sube hasta peak y baja (Golpe dice cómo) */
     int stage;
-    float env, att_inc, dec_c, sustain, rel_c;
-    int32_t hold;                                    /* muestras de roce que quedan (notas del patrón); -1 en directo */
+    float env, att_inc, dec_c, peak, pulse_now;
+    int key;                                         /* en directo: la tecla sigue pulsada */
+    float roll_wait;                                 /* redoble: muestras hasta el próximo golpe */
+    float roll_t;                                    /* muestras desde que se golpeó la nota (el redoble del Grid) */
     float level;                                     /* el nivel reciente de la voz */
     float tail, tail_c;                              /* la cola esperada (1 al golpear, baja sola): las chispas */
     float gain, gain_now;                            /* el volumen de la voz (igualado por material): al que va, y
@@ -129,7 +144,7 @@ static void cut(voice_t *p)
 }
 
 /* ¿la tecla de esta voz sigue pulsada? (en directo, antes de soltarla) */
-static int held(const voice_t *p) { return p->live && (p->stage == ENV_ATTACK || p->stage == ENV_DECAY); }
+static int held(const voice_t *p) { return p->live && p->key; }
 
 /* las cuatro ruedas (DISENO.md 5.1), ahora, convertidas en el sonido de una nota: lo que el resonador busca */
 typedef struct { float structure, bright, damping, position, level, dur_mul; } target_t;
@@ -137,7 +152,7 @@ typedef struct { float structure, bright, damping, position, level, dur_mul; } t
 static void targets(const voice_t *p, target_t *t)
 {
     float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
-    float a = (float)g_knob[K_ALIENTO] * 0.01f, q = (float)g_knob[K_INQUIETUD] * 0.01f;
+    float h = (float)g_knob[K_MANO] * 0.01f, q = (float)g_knob[K_INQUIETUD] * 0.01f, x;
     /* Materia: madera -> metal -> cristal (Structure y Brightness de bajo a alto; la duración, x0,6 / x1,6 / x1,2) */
     if (m < 0.5f) {
         t->structure = lerp(0.18f, 0.58f, 2.0f * m);
@@ -153,10 +168,11 @@ static void targets(const voice_t *p, target_t *t)
     /* Golpe: Position del centro (redondo) al borde (fino); Brightness baja con la entrada suave, sube con el seco */
     t->position = lerp(0.5f, 0.12f, g);
     t->bright += (g - 0.5f) * 0.16f;
-    /* Aliento: Damping de corto a largo (por la duración del material: 4 décadas en 0..1); abajo, más seco */
-    /* (en Do4, a -60 dB: abajo ~0,15 s; la partida ~1 s; arriba, tras soltar, unos segundos) */
-    t->damping = 0.31f + 0.25f * m_sqrtf(a) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
-    t->bright -= 0.1f * (1.0f - m_clampf(a / 0.4f, 0.0f, 1.0f));
+    /* Mano: de apagado (Damping corto, más oscuro) a libre; el redoble, libre. Por la duración del material
+     * (4 décadas en 0..1 de Damping) */
+    x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
+    t->damping = lerp(DAMP_APAGADO, DAMP_LIBRE, m_sqrtf(x)) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
+    t->bright -= APAGADO_DARK * (1.0f - x);
     /* Inquietud: pequeñas variaciones en cada nota (el azar se sortea al golpear; la rueda dice cuánto) */
     t->structure += p->rnd_structure * q * 0.04f;
 }
@@ -182,8 +198,8 @@ static void apply(voice_t *p)
 /* golpear la voz con una nota: las cuatro ruedas, ahora, dan el sonido de partida de la nota */
 static void strike(voice_t *p, int note, int live)
 {
-    float g = (float)g_knob[K_GOLPE] * 0.01f, a = (float)g_knob[K_ALIENTO] * 0.01f;
-    float freq, fc, nf, nq, roce, bright;
+    float g = (float)g_knob[K_GOLPE] * 0.01f;
+    float freq, fc, nf, nq, bright;
     target_t t;
     int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
     if (fresh) {
@@ -209,15 +225,10 @@ static void strike(voice_t *p, int note, int live)
     nq = 0.8f + 1.2f * g;
     if (nf > 0.45f) nf = 0.45f;
     plaits_noise_set(&p->noise, nf, nq, NOISE_GAIN / m_sqrtf((0.5f + nq) * 40.0f * nf));
-    /* su envolvente. Golpe: la subida, de ola (80 ms) a seco (0,2 ms); la ráfaga, de 150 ms a 3 ms.
-     * Aliento: la ráfaga dura más y, de la mitad para arriba, se queda rozando (nota sostenida tipo pad) */
-    roce = m_clampf((a - 0.5f) / 0.4f, 0.0f, 1.0f);
+    /* su envolvente, una ráfaga. Golpe: la subida, de ola (80 ms) a seco (0,2 ms); la bajada, de 150 ms a 3 ms */
     p->att_inc = 1.0f / (0.080f * m_exp2f(-8.644f * g) * sample_rate + 1.0f);
-    p->dec_c = coef(0.150f * m_exp2f(-5.644f * g) * (1.0f + 4.0f * a));
-    p->sustain = 0.35f * roce;
-    p->rel_c = coef(0.03f + 0.4f * a);
-    /* en directo, el roce dura lo que la tecla; en el patrón (un disparo), crece y se apaga solo, como una ola */
-    p->hold = live ? -1 : (int32_t)((0.25f + 1.5f * roce) * sample_rate);
+    p->dec_c = coef(0.150f * m_exp2f(-5.644f * g));
+    p->peak = 1.0f;
     p->stage = ENV_ATTACK;
     if (p->env > 1.0f) p->env = 1.0f;
     /* el chasquido del golpe seco: el pulso de Rings, solo de la mitad de Golpe hacia la derecha */
@@ -225,9 +236,13 @@ static void strike(voice_t *p, int note, int live)
     if (fc > 0.499f) fc = 0.499f;
     rings_svf_set(&p->click, rings_tan_dirty(fc), 1.5f);
     p->pulse = 0.25f * semitones_to_ratio(fc * fc * 24.0f) / fc * m_clampf((g - 0.35f) / 0.65f, 0.0f, 1.0f);
+    p->pulse_now = p->pulse;
     p->click_on = p->pulse > 0.0f;
 
     p->live = live;
+    p->key = live;                                   /* (en directo, la tecla está pulsada) */
+    p->roll_t = 0.0f;
+    p->roll_wait = -1.0f;                            /* el redoble empieza a contar cuando toque */
     p->awake = p->strike = 1;
     p->age = ++clock_age;
 }
@@ -267,12 +282,12 @@ void voices_play(int note, int live)
     }
 }
 
-void voices_release(int note)                        /* soltar la tecla: el roce se apaga con su cola */
+void voices_release(int note)                        /* soltar la tecla: se acaba el redoble; la cola sigue */
 {
     int v;
     for (v = 0; v < NVOICES; v++)
-        if (voice[v].live && voice[v].note == note && voice[v].stage != ENV_OFF && voice[v].hold < 0)
-            voice[v].stage = ENV_RELEASE;
+        if (voice[v].live && voice[v].note == note)
+            voice[v].key = 0;
 }
 
 void voices_silence(void)
@@ -302,7 +317,7 @@ int voices_active(void)
 static void click(voice_t *p, float *x, uint32_t n)
 {
     uint32_t i;
-    float in = p->strike ? p->pulse : 0.0f;
+    float in = p->strike ? p->pulse_now : 0.0f;
     for (i = 0; i < n; i++) {
         x[i] += rings_svf_lp(&p->click, in);
         in = 0.0f;
@@ -325,28 +340,22 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
     if (p->stage != ENV_OFF) {
         /* todo en variables locales: si no, el compilador vuelve a leer el estado de memoria en cada
          * muestra (podría ser el mismo sitio que x[]) */
-        float env = p->env, sus = p->sustain, dec_c = p->dec_c, rel_c = p->rel_c, att_inc = p->att_inc;
+        float env = p->env, pk = p->peak, dec_c = p->dec_c, att = p->att_inc * p->peak;
         /* el filtro del ruido como los modos (rings.h): u = g·hp; y el ruido blanco, de -1 a 1, sale del
          * número al azar con signo de una sola vez */
         float g2 = 2.0f * p->noise.bp.g, rg = p->noise.bp.r + p->noise.bp.g, gh = p->noise.bp.g * p->noise.bp.h;
         float s1 = p->noise.bp.s1, s2 = p->noise.bp.s2, gain = p->noise.gain * (1.0f / 2147483648.0f);
         uint32_t rng = plaits_rng;
-        int32_t hold = p->hold;
         int st = p->stage;
         for (i = 0; i < n; i++) {
             float w, u, bp, o = 0.0f, e = 0.0f;
             if (st == ENV_DECAY) {
-                env += (sus - env) * dec_c;
-                if (hold > 0 && --hold == 0)
-                    st = ENV_RELEASE;                /* la ola del patrón se apaga sola */
-                else if (sus <= 0.0f && env < 1e-4f)
+                env -= env * dec_c;
+                if (env < 1e-4f)
                     st = ENV_OFF;
             } else if (st == ENV_ATTACK) {
-                env += att_inc;
-                if (env >= 1.0f) { env = 1.0f; st = ENV_DECAY; }
-            } else if (st == ENV_RELEASE) {
-                env += -env * rel_c;
-                if (env < 1e-4f) st = ENV_OFF;
+                env += att;
+                if (env >= pk) { env = pk; st = ENV_DECAY; }
             } else
                 env = 0.0f;
             rng = rng * 1664525u + 1013904223u;      /* = plaits_noise_next, desplegado */
@@ -364,7 +373,6 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
         plaits_rng = rng;
         p->noise.bp.s1 = s1;
         p->noise.bp.s2 = s2;
-        p->hold = hold;
         p->stage = st;
         p->env = st == ENV_OFF ? 0.0f : env;
     } else
@@ -376,6 +384,46 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
         }
     RINGS_BATCH_SAVE(r, 0);
     rings_resonator_process_from(r, RINGS_BATCH, x, ro, re, n);
+}
+
+/* el redoble (Mano a la derecha): cada cuántas muestras, a tempo del Grid; 0 si Mano no está en el redoble */
+static float roll_every(void)
+{
+    float h = (float)g_knob[K_MANO] * 0.01f, beat = 60.0f / (float)g_bpm * sample_rate;   /* una negra */
+    if (h >= MANO_REDOBLE_32) return beat * 0.125f;  /* fusas */
+    if (h >= MANO_REDOBLE_16) return beat * 0.25f;   /* semicorcheas */
+    if (h >= MANO_REDOBLE_8) return beat * 0.5f;     /* corcheas */
+    return 0.0f;
+}
+
+/* ¿sigue el redoble de esta voz, y con qué fuerza el próximo golpe? En directo, mientras la tecla está pulsada;
+ * en el Grid, hasta REDOBLE_GRID_MS, cada golpe más flojo (se apaga como una ola) */
+static int roll_amp(const voice_t *p, float every, float pos, float *amp)   /* pos: muestras ya hechas del bloque */
+{
+    float t, len = REDOBLE_GRID_MS * 0.001f * sample_rate;
+    if (every <= 0.0f)
+        return 0;
+    if (p->live) {
+        *amp = REDOBLE_LEVEL;
+        return p->key;
+    }
+    t = (p->roll_t + pos + (p->roll_wait > 0.0f ? p->roll_wait : 0.0f)) / len;   /* cuándo toca el próximo golpe */
+    if (t >= 1.0f)
+        return 0;
+    *amp = REDOBLE_LEVEL * 0.5f * (1.0f + m_cosf(M_PI_F * t));
+    return 1;
+}
+
+/* un golpe del redoble: la misma voz, la misma nota y el mismo sonido, más flojo; su resonancia sigue */
+static void roll_hit(voice_t *p, float amp)
+{
+    p->peak = amp;
+    p->stage = p->env < amp ? ENV_ATTACK : ENV_DECAY;
+    p->pulse_now = p->pulse * amp;
+    p->click_on = p->pulse_now > 0.0f;
+    p->strike = 1;
+    if (p->tail < amp)
+        p->tail = amp;                               /* vuelve a brillar un poco */
 }
 
 /* n muestras (n <= 256): SUMA las voces en l y r (tmp: 3n de trabajo). Primero se juntan los parciales
@@ -448,10 +496,37 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         } else
             for (i = 0; i < n; i++)
                 x[i] = 0.0f;
-        if (p->click_on)
-            click(p, x, n);
-        p->strike = 0;
-        voice_process(p, x, ro, re, n);
+        {                                            /* el bloque, partido en cada golpe del redoble */
+            uint32_t pos = 0;
+            float every = roll_every(), amp;
+            int rolling = roll_amp(p, every, 0.0f, &amp);
+            if (!rolling)
+                p->roll_wait = every;                /* cuando empiece, el primer golpe a un intervalo */
+            else if (p->roll_wait < 0.0f)
+                p->roll_wait = every;
+            while (pos < n) {
+                uint32_t seg = n - pos;
+                int hit = 0;
+                if (rolling && p->roll_wait < (float)seg) {
+                    seg = p->roll_wait > 0.0f ? (uint32_t)p->roll_wait : 0u;
+                    hit = 1;
+                }
+                if (seg) {
+                    if (p->click_on)
+                        click(p, x + pos, seg);
+                    p->strike = 0;
+                    voice_process(p, x + pos, ro + pos, re + pos, seg);
+                    p->roll_wait -= (float)seg;
+                    pos += seg;
+                }
+                if (hit) {
+                    roll_hit(p, amp);
+                    p->roll_wait += every;
+                    rolling = roll_amp(p, every, (float)pos, &amp);
+                }
+            }
+            p->roll_t += (float)n;
+        }
         dg = (p->gain - p->gain_now) / (float)n;     /* el volumen cambia muestra a muestra, sin escalones */
         for (i = 0; i < n; i++) {
             float gn = p->gain_now + dg * (float)(i + 1), so = ro[i] * gn, se = re[i] * gn, a = so + se;
@@ -463,9 +538,9 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         }
         p->gain_now = p->gain;
         p->level = peak;
-        if (p->stage == ENV_OFF || p->stage == ENV_RELEASE)
-            p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);   /* la cola baja (no mientras roza) */
-        busy = p->stage != ENV_OFF || p->click_on;
+        if (p->stage == ENV_OFF)
+            p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);   /* la cola baja (no mientras excita) */
+        busy = p->stage != ENV_OFF || p->click_on || (held(p) && roll_every() > 0.0f);
         if (!busy && peak < 3e-4f) {                 /* por debajo de -70 dB: la voz descansa */
             rings_resonator_clear(&p->res);
             p->awake = 0;

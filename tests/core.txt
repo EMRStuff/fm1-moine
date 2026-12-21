@@ -364,7 +364,7 @@ btn 10 1
 btn 10 0
 
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
-# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Aliento, 6 KNOB4 = Inquietud (2 por clic).
+# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Inquietud (2 por clic).
 run 3000
 expect knob0 30
 expect knob1 45
@@ -393,8 +393,22 @@ btn 10 1
 btn 10 0
 expect leds 0
 
-# Aliento arriba + Golpe a la izquierda = pad: en directo se sostiene con la tecla y se apaga al soltar
+# Mano (ORDEN S3): a la izquierda apaga (a 1 s ya calla), en el centro la nota suena sola (a 1 s sigue)
 master 4096
+knob 2 0
+key 7 1
+key 7 0
+run 1000
+expect voices 0
+knob 2 55
+key 7 1
+key 7 0
+run 1000
+expect voices 1
+run 6000
+expect voices 0
+knob 2 40
+# Mano a la derecha (redoble) + Golpe a la izquierda = pad: en directo dura lo que la tecla y se apaga al soltar
 enc 4 -50
 enc 5 50
 expect knob1 0
@@ -410,7 +424,8 @@ quiet
 run 3000
 expect voices 0
 
-# en el Grid, con Aliento arriba, la nota del patrón crece y se apaga sola
+# en el Grid, con el redoble, la nota del patrón sigue sonando un rato y se apaga sola, como una ola
+# (sin redoble, de 0,5 a 0,75 s ya estaría por debajo de -30 dB)
 btn 11 1
 btn 11 0
 key 7 1
@@ -422,6 +437,9 @@ expect tempo 40
 btn 10 1
 btn 10 0
 run 300
+loud
+run 200
+run 250
 loud
 btn 10 1
 btn 10 0
@@ -552,7 +570,7 @@ btn 10 0
 run 8000
 expect voices 0
 # una cuarta nota corta la más antigua: siguen siendo 3 voces, y la cortada se apaga sin clic.
-# Para que un clic no se esconda: las notas viejas suenan fuerte y sostenidas (Aliento arriba) y la nueva
+# Para que un clic no se esconda: las notas viejas suenan fuerte y sostenidas (Mano en redoble) y la nueva
 # entra despacio y sin agudos (Golpe abajo). build/test/corte.wav: la cuarta nota a los 1,5 s
 # (tools/clicks.py build/test/corte.wav 1.5 lo mide)
 knob 1 0
@@ -573,7 +591,7 @@ run 3000
 wavstop
 
 # ==== ORDEN S2: notas vivas (DISENO.md 2) ==========================================================
-# una nota larga (metal, Aliento arriba); al bajar Aliento mientras suena, se apaga antes: a 1,3 s ya calla
+# una nota larga (metal, Mano en libre); al bajar Mano mientras suena, se apaga antes: a 1,3 s ya calla
 # (sin notas vivas sigue sonando a -44 dB a 1,3 s, y a -53 dB a 1,8 s)
 reset
 master 4096
@@ -611,5 +629,49 @@ knob 2 60
 wav cola
 key 7 1
 key 7 0
+run 4000
+wavstop
+
+# ==== ORDEN S3: Mano (DISENO.md 5.1) ================================================================
+# el redoble a tempo del Grid (100 BPM): corcheas, semicorcheas y fusas mientras se mantiene la tecla
+# (build/test/redoble_8.wav, _16, _32; tools/redoble.py build/test/redoble_16.wav 0 2.1 cuenta los golpes)
+reset
+master 4096
+knob 1 80
+knob 2 65
+wav redoble_8
+key 7 1
+run 2000
+loud
+key 7 0
+run 1000
+wavstop
+knob 2 80
+wav redoble_16
+key 7 1
+run 2000
+loud
+key 7 0
+run 1000
+wavstop
+knob 2 95
+wav redoble_32
+key 7 1
+run 2000
+loud
+key 7 0
+run 1000
+wavstop
+# pad: Golpe suave + redoble, una ola continua (build/test/pad.wav)
+knob 1 5
+knob 2 100
+wav pad_mano
+key 0 1
+key 7 1
+key 12 1
+run 3000
+key 0 0
+key 7 0
+key 12 0
 run 4000
 wavstop

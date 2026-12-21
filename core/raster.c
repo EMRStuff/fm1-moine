@@ -102,9 +102,9 @@ void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alp
     npts += n;
 }
 
-void dl_disc(float cx, float cy, float rad, int r, int g, int b)
+void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha)
 {
-    prim_t *p = add(PR_DISC, cx - rad - 1.0f, cy - rad - 1.0f, cx + rad + 1.0f, cy + rad + 1.0f, r, g, b, 1.0f);
+    prim_t *p = add(PR_DISC, cx - rad - 1.0f, cy - rad - 1.0f, cx + rad + 1.0f, cy + rad + 1.0f, r, g, b, alpha);
     if (p) { p->cx = cx; p->cy = cy; p->rad = rad; }
 }
 

@@ -2,9 +2,11 @@
  * referencia que manda): mismos nombres, mismas constantes y mismo orden, para poder comparar línea a línea.
  * Las líneas de la referencia van en los comentarios "ref:".
  *
- * ORDEN 1: la figura y la cámara, sin notas (notes y strs vacíos: advance, branch y play llegan con las notas).
+ * ORDEN 1: la figura y la cámara. ORDEN 2: las notas (play, branch, advance y su parte de render).
  * Cambios obligados, sin efecto en lo que se ve:
- *   - Math.random -> m_rand() con semilla (para repetir capturas). Aún no se usa (solo lo usan las notas).
+ *   - Math.random -> m_rand() con semilla (scene_seed: para repetir capturas).
+ *   - Las listas de la referencia (notes, strs, hist, PE) son tablas de tamaño fijo (sin malloc). notes y strs:
+ *     4 como mucho, como en la referencia; hist: HIST_MAX (si se llenara, se pierde la más vieja).
  *   - tm y spin crecen sin parar; en float perderían precisión al cabo de horas. tm se guarda como una fase
  *     por cada frecuencia que la usa (tmw(), siempre entre 0 y 2π) y spin da la vuelta cada 2π: los senos y
  *     cosenos salen iguales que en la referencia.
@@ -45,6 +47,28 @@ static float m_rand(void)                            /* Math.random: 0 <= x < 1 
     return (float)(rnd_state >> 8) * (1.0f / 16777216.0f);
 }
 
+/* ---- las notas --------------------------------------------------------------------------------------
+ * ref: const NB=[0,1,2,3,4,5].map(v=>E.filter(e=>e.includes(v)).map(e=>e[0]===v?e[1]:e[0]));
+ *      const KIND=[null,{leg:.55,w:.3,a:15},{leg:.4,w:.21,a:12},{leg:.28,w:.15,a:9}]; */
+static int NB[6][4], NBn[6];
+typedef struct { float leg, w, a; } kind_t;
+static const kind_t KIND[4] = {{0, 0, 0}, {0.55f, 0.3f, 15.0f}, {0.4f, 0.21f, 12.0f}, {0.28f, 0.15f, 9.0f}};
+typedef struct { int8_t a, b; int16_t g; float amp; } hop_t;   /* {a, b, amp} y, en hist, su generación g */
+#define CUR_MAX 24                                   /* (6 vértices x 4 vecinos: no caben más aristas con sentido) */
+#define HIST_MAX 128
+typedef struct {
+    int n, g, start, ncur, nhist;
+    float k, p;
+    uint32_t t;
+    hop_t cur[CUR_MAX], hist[HIST_MAX];
+} note_t;
+typedef struct { int n; float k, at, ph; uint32_t t; } str_t;
+static note_t notes[4];
+static int nnotes;
+static str_t strs[4];
+static int nstrs;
+static int prev = -1;
+
 /* ref: const cl=x=>Math.max(0,Math.min(1,x)),sm=x=>{x=cl(x);return x*x*(3-2*x)}; */
 static float cl(float x) { return x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; }
 static float sm(float x) { x = cl(x); return x * x * (3.0f - 2.0f * x); }
@@ -69,13 +93,148 @@ static void tint(float k, float l, int *rgb)
     }
 }
 
-/* ---- render(now) ---------------------------------------------------------------------------------- */
-static float advance(uint32_t now)                   /* ref: function advance(now){... return tail} (sin notas) */
+static int rnd(int n) { return (int)m_floorf(m_rand() * (float)n); }   /* ref: rnd=n=>Math.floor(Math.random()*n) */
+static float G(float x, float sg) { return m_expf(-x * x / (2.0f * sg * sg)); }
+
+/* ref: const wave=(x,h)=>h*(-.22*G(x+.22,.08)+G(x,.085)-.4*G(x-.22,.09)+.16*G(x-.75,.16))+(1-h)*.7*G(x,.4); */
+static float wave(float x, float h)
 {
-    float tail = 0.22f + 0.4f * X[2];
-    (void)now;
+    return h * (-0.22f * G(x + 0.22f, 0.08f) + G(x, 0.085f) - 0.4f * G(x - 0.22f, 0.09f) + 0.16f * G(x - 0.75f, 0.16f)) +
+           (1.0f - h) * 0.7f * G(x, 0.4f);
+}
+
+/* ref: function branch(list,cap,dec){const m=MAP(X[0]),w=[1,sm(m*2),sm(m*2-1)],div=Math.pow(1+w[1]*w[1]+w[2]*w[2],.38),
+ *      out=new Map();for(const q of list)shuffle(NB[q.b].filter(v=>v!==q.a&&(v!==5||VOL()>.5))).slice(0,3).forEach((v,i)=>{
+ *      const a=q.amp*dec*w[i]/div;if(a<.11)return;const key=q.b*6+v,o=out.get(key);if(o)o.amp=Math.min(cap,Math.hypot(o.amp,a));
+ *      else out.set(key,{a:q.b,b:v,amp:Math.min(cap,a)})});return[...out.values()]} */
+static int branch(const hop_t *list, int nlist, float cap, float dec, hop_t *out)
+{
+    float m = MAP(X[0]), w[3], div;
+    int nout = 0, li;
+    w[0] = 1.0f; w[1] = sm(m * 2.0f); w[2] = sm(m * 2.0f - 1.0f);
+    div = m_powf(1.0f + w[1] * w[1] + w[2] * w[2], 0.38f);
+    for (li = 0; li < nlist; li++) {
+        const hop_t *q = &list[li];
+        int cand[4], nc = 0, i, j, t;
+        for (i = 0; i < NBn[q->b]; i++) {            /* filter */
+            int v = NB[q->b][i];
+            if (v != q->a && (v != 5 || VOL() > 0.5f))
+                cand[nc++] = v;
+        }
+        for (i = nc - 1; i > 0; i--) {               /* shuffle (ref: for(let i=a.length-1;i>0;i--){const j=rnd(i+1);...}) */
+            j = rnd(i + 1);
+            t = cand[i]; cand[i] = cand[j]; cand[j] = t;
+        }
+        for (i = 0; i < nc && i < 3; i++) {          /* slice(0,3).forEach */
+            int v = cand[i], o;
+            float a = q->amp * dec * w[i] / div;
+            if (a < 0.11f)
+                continue;
+            for (o = 0; o < nout; o++)
+                if (out[o].a == q->b && out[o].b == v)
+                    break;
+            if (o < nout)
+                out[o].amp = fminf_(cap, hypot_(out[o].amp, a));
+            else if (nout < CUR_MAX) {
+                out[nout].a = (int8_t)q->b;
+                out[nout].b = (int8_t)v;
+                out[nout].g = 0;
+                out[nout].amp = fminf_(cap, a);
+                nout++;
+            }
+        }
+    }
+    return nout;
+}
+
+static void hist_push(note_t *o, const hop_t *q, int g)
+{
+    if (o->nhist >= HIST_MAX) {                      /* (lleno: fuera la más vieja) */
+        int i;
+        for (i = 1; i < o->nhist; i++)
+            o->hist[i - 1] = o->hist[i];
+        o->nhist--;
+    }
+    o->hist[o->nhist] = *q;
+    o->hist[o->nhist].g = (int16_t)g;
+    o->nhist++;
+}
+
+/* ref: function play(n,k,now){if(UNF()<.5){strs.push({n,k,t:now,at:.22+Math.random()*.56,ph:Math.random()*T});
+ *      if(strs.length>4)strs.shift();return}let s;do s=rnd(6);while(s===prev||(s===5&&VOL()<.5));prev=s;
+ *      const o={n,k,t:now,g:0,start:s,cur:branch([{a:-1,b:s,amp:k}],k,1),hist:[]};o.cur.forEach(q=>o.hist.push({...q,g:0}));
+ *      notes.push(o);if(notes.length>4)notes.shift()} */
+static void play(int n, float k, uint32_t now)
+{
+    int s, i;
+    hop_t first;
+    note_t *o;
+    if (UNF() < 0.5f) {
+        str_t *z;
+        if (nstrs == 4) {
+            for (i = 1; i < 4; i++) strs[i - 1] = strs[i];
+            nstrs--;
+        }
+        z = &strs[nstrs++];
+        z->n = n; z->k = k; z->t = now;
+        z->at = 0.22f + m_rand() * 0.56f;
+        z->ph = m_rand() * T;
+        return;
+    }
+    do s = rnd(6); while (s == prev || (s == 5 && VOL() < 0.5f));
+    prev = s;
+    if (nnotes == 4) {
+        for (i = 1; i < 4; i++) notes[i - 1] = notes[i];
+        nnotes--;
+    }
+    o = &notes[nnotes++];
+    o->n = n; o->k = k; o->t = now; o->g = 0; o->start = s; o->p = 0.0f; o->nhist = 0;
+    first.a = -1; first.b = (int8_t)s; first.g = 0; first.amp = k;
+    o->ncur = branch(&first, 1, k, 1.0f, o->cur);
+    for (i = 0; i < o->ncur; i++)
+        hist_push(o, &o->cur[i], 0);
+}
+
+/* ---- render(now) ---------------------------------------------------------------------------------- */
+/* ref: function advance(now){const dec=.5+.4*X[2],tail=.22+.4*X[2];notes=notes.filter(o=>{const p=(now-o.t)/1000/KIND[o.n].leg;
+ *      while(o.g+1<=p&&o.cur.length){o.g++;o.cur=branch(o.cur,o.k*Math.pow(dec,o.g),dec);o.cur.forEach(q=>o.hist.push({...q,g:o.g}))}
+ *      o.p=p;o.hist=o.hist.filter(q=>p-q.g-1<tail*4);return o.hist.length});return tail} */
+static float advance(uint32_t now)
+{
+    float dec = 0.5f + 0.4f * X[2], tail = 0.22f + 0.4f * X[2];
+    int i, j, keep = 0;
+    for (i = 0; i < nnotes; i++) {
+        note_t *o = &notes[i];
+        float p = (float)(now - o->t) / 1000.0f / KIND[o->n].leg;
+        int nh = 0;
+        while ((float)(o->g + 1) <= p && o->ncur) {
+            hop_t nxt[CUR_MAX];
+            int nn;
+            o->g++;
+            nn = branch(o->cur, o->ncur, o->k * m_powf(dec, (float)o->g), dec, nxt);
+            for (j = 0; j < nn; j++) o->cur[j] = nxt[j];
+            o->ncur = nn;
+            for (j = 0; j < nn; j++) hist_push(o, &o->cur[j], o->g);
+        }
+        o->p = p;
+        for (j = 0; j < o->nhist; j++)
+            if (p - (float)o->hist[j].g - 1.0f < tail * 4.0f)
+                o->hist[nh++] = o->hist[j];
+        o->nhist = nh;
+        if (nh) {
+            if (keep != i) notes[keep] = *o;
+            keep++;
+        }
+    }
+    nnotes = keep;
     return tail;
 }
+
+typedef struct { float x, amp; int8_t n, rev, e; } pe_t;   /* ref: {x,amp,K,rev} (K = KIND[n]); e: la arista */
+#define PE_MAX (4 * HIST_MAX)
+static pe_t pe[PE_MAX];
+static int16_t pe_idx[PE_MAX];
+static int npe, pe_n[12], pe_at[12];
 
 static void render(uint32_t now)
 {
@@ -85,7 +244,6 @@ static void render(uint32_t now)
     float zsort[12];
     int order[12], i, j, col[3];
     float tail = advance(now);
-    (void)tail;                                      /* (lo usarán las notas) */
     dl_begin();                                      /* ref: g.fillStyle='#000';g.fillRect(0,0,240,240); */
 
     /* ref: const U=UNF(),m=MAP(X[0]),r=1.25-.3*m-.42*m*m,H=VOL(),h=(.16+1.55*m-.5*m*m)*U*H,v=[...]; */
@@ -138,7 +296,42 @@ static void render(uint32_t now)
         P[2][0] += f * (4.0f * m_sinf(tmw(0.41f) + 2.0f) + 2.0f * m_sinf(tmw(0.77f) + 1.0f));
         P[2][1] += f * (6.0f * m_sinf(tmw(0.46f) + 4.0f) + 3.0f * m_sinf(tmw(0.97f) + 3.0f));
     }
-    /* ref: const VL=[0,0,0,0,0,0],WL=[0,0,0,0,0,0],PE=E.map(()=>[]); for(const o of notes){...}  (sin notas aún) */
+    /* ref: const VL=[0,0,0,0,0,0],WL=[0,0,0,0,0,0],PE=E.map(()=>[]);
+     *      for(const o of notes){const K=KIND[o.n];VL[o.start]+=o.k*(o.p<.02?1:Math.exp(-o.p/.35));
+     *      WL[o.start]=Math.max(WL[o.start],o.p<.02?1:Math.exp(-o.p/.3));for(const q of o.hist){const x=o.p-q.g,
+     *      i=E.findIndex(e=>e.includes(q.a)&&e.includes(q.b));PE[i].push({x,amp:q.amp,K,rev:E[i][0]!==q.a});
+     *      if(x>1)VL[q.b]+=q.amp*Math.exp(-(x-1)/.35)}} */
+    npe = 0;
+    for (i = 0; i < 12; i++) pe_n[i] = 0;
+    for (i = 0; i < nnotes; i++) {
+        const note_t *o = &notes[i];
+        VL[o->start] += o->k * (o->p < 0.02f ? 1.0f : m_expf(-o->p / 0.35f));
+        WL[o->start] = fmaxf_(WL[o->start], o->p < 0.02f ? 1.0f : m_expf(-o->p / 0.3f));
+        for (j = 0; j < o->nhist; j++) {
+            const hop_t *qq = &o->hist[j];
+            float x = o->p - (float)qq->g;
+            int e;
+            for (e = 0; e < 12; e++)
+                if ((E[e][0] == qq->a || E[e][1] == qq->a) && (E[e][0] == qq->b || E[e][1] == qq->b))
+                    break;
+            if (e < 12 && npe < PE_MAX) {
+                pe[npe].x = x; pe[npe].amp = qq->amp; pe[npe].n = (int8_t)o->n; pe[npe].rev = (int8_t)(E[e][0] != qq->a);
+                pe[npe].e = (int8_t)e;
+                npe++;
+                pe_n[e]++;
+            }
+            if (x > 1.0f)
+                VL[qq->b] += qq->amp * m_expf(-(x - 1.0f) / 0.35f);
+        }
+    }
+    {                                                /* PE[i]: las de cada arista, juntas y en el mismo orden */
+        int start = 0;
+        for (i = 0; i < 12; i++) { pe_at[i] = start; start += pe_n[i]; pe_n[i] = 0; }
+        for (i = 0; i < npe; i++) {
+            int e = pe[i].e;
+            pe_idx[pe_at[e] + pe_n[e]++] = (int16_t)i;
+        }
+    }
 
     /* ref: const sh=z=>.68+.32*cl(.5+z/2),N=64;
      *      E.map((k,i)=>({k,i,z:P[k[0]][2]+P[k[1]][2]})).sort((a,b)=>a.z-b.z).forEach(({k,i})=>{ ... }); */
@@ -159,8 +352,9 @@ static void render(uint32_t now)
          *      L=Math.hypot(dx,dy);if(L<1.5)return;const nx=dy/L,ny=-dx/L,am=Math.min(1,L/55),ps=PE[i];let px=a[0],py=a[1]; */
         float H5 = (k[0] == 5 || k[1] == 5) ? H : 1.0f;
         const float *a, *b;
-        float dx, dy, L, px, py;
-        int s;
+        float dx, dy, L, px, py, nx, ny, am;
+        const int16_t *ps = &pe_idx[pe_at[order[j]]];
+        int nps = pe_n[order[j]], s;
         if (U < 0.02f || H5 < 0.02f)
             continue;
         a = P[k[0]]; b = P[k[1]];
@@ -168,6 +362,7 @@ static void render(uint32_t now)
         L = hypot_(dx, dy);
         if (L < 1.5f)
             continue;
+        nx = dy / L; ny = -dx / L; am = fminf_(1.0f, L / 55.0f);
         px = a[0]; py = a[1];
         /* ref: for(let s=0;s<N;s+=2){let l=0;const pts=[];for(let j=s+1;j<=s+2;j++){const u=j/N;let d=0;l=0;
          *      for(const q of ps){...} l=Math.min(1,l);const o=d*am*Math.min(1,u/.07,(1-u)/.07);
@@ -180,11 +375,22 @@ static void render(uint32_t now)
             xy[0] = px; xy[1] = py;
             for (jj = s + 1; jj <= s + 2; jj++) {
                 float u = (float)jj / (float)N, d = 0.0f, o;
-                l = 0.0f;                            /* (las notas suman aquí: d y l) */
+                int qi;
+                l = 0.0f;
+                /* ref: for(const q of ps){const x=q.x-(q.rev?1-u:u),W=q.K.w;if(Math.abs(x)<W*1.6)d+=q.amp*q.K.a*wave(x/W,X[1]);
+                 *      l+=q.amp*(x>0?Math.exp(-x/tail):G(x,W*.25))} */
+                for (qi = 0; qi < nps; qi++) {
+                    const pe_t *qq = &pe[ps[qi]];
+                    const kind_t *K = &KIND[qq->n];
+                    float x = qq->x - (qq->rev ? 1.0f - u : u), W = K->w;
+                    if ((x < 0.0f ? -x : x) < W * 1.6f)
+                        d += qq->amp * K->a * wave(x / W, X[1]);
+                    l += qq->amp * (x > 0.0f ? m_expf(-x / tail) : G(x, W * 0.25f));
+                }
                 l = fminf_(1.0f, l);
-                o = d;                               /* o = d*am*min(1,u/.07,(1-u)/.07): d = 0 sin notas */
-                xy[2 * (jj - s)] = a[0] + dx * u + (dy / L) * o;
-                xy[2 * (jj - s) + 1] = a[1] + dy * u + (-dx / L) * o;
+                o = d * am * fminf_(1.0f, fminf_(u / 0.07f, (1.0f - u) / 0.07f));
+                xy[2 * (jj - s)] = a[0] + dx * u + nx * o;
+                xy[2 * (jj - s) + 1] = a[1] + dy * u + ny * o;
             }
             tint((0.95f + 0.05f * l) * sh(a[2] + (b[2] - a[2]) * (float)(s + 1) / (float)N) * U * (l > 0.05f ? 1.0f : H5),
                  l * 0.75f, col);
@@ -206,14 +412,41 @@ static void render(uint32_t now)
         const int M = 48;
         if (L == 0.0f) L = 1.0f;                     /* ref: ||1 */
         nx = -dy / L; ny = dx / L;
+        float tens = 1.0f + 1.2f * st0;
+        int zi;
         for (j = 0; j <= M; j++) {
-            float u = (float)j / (float)M, o = 0.0f;  /* (las notas de la cuerda suman aquí: o y en) */
+            float u = (float)j / (float)M, o = 0.0f;
+            /* ref: for(const z of strs){const age=Math.max(0,(now-z.t)/1000),env=z.k*Math.exp(-age/(.5+.9*X[2])),
+             *      pl=u<z.at?u/z.at:(1-u)/(1-z.at),pin=sm(age/.05);o+=env*(11*(1-pin)*pl*Math.min(1,age/.02+.3)+
+             *      pin*(12/Math.sqrt(z.n))*Math.sin(z.n*Math.PI*u)*Math.cos(T*(1.6+1.1*z.n)*tens*age+z.ph));if(j===0)en+=env} */
+            for (zi = 0; zi < nstrs; zi++) {
+                const str_t *z = &strs[zi];
+                float age = fmaxf_(0.0f, (float)(int32_t)(now - z->t) / 1000.0f);
+                float env = z->k * m_expf(-age / (0.5f + 0.9f * X[2]));
+                float pl = u < z->at ? u / z->at : (1.0f - u) / (1.0f - z->at), pin = sm(age / 0.05f);
+                o += env * (11.0f * (1.0f - pin) * pl * fminf_(1.0f, age / 0.02f + 0.3f) +
+                            pin * (12.0f / m_sqrtf((float)z->n)) * m_sinf((float)z->n * PI * u) *
+                            m_cosf(T * (1.6f + 1.1f * (float)z->n) * tens * age + z->ph));
+                if (j == 0)
+                    en += env;
+            }
             spts[2 * j] = A[0] + dx * u + nx * o;
             spts[2 * j + 1] = A[1] + dy * u + ny * o;
         }
         en = fminf_(1.0f, en);
         tint(0.62f + 0.38f * st0 + 0.1f * en, en * 0.6f, col);
         dl_poly(spts, M + 1, 3.8f - 1.2f * st0 + en * 1.2f, col[0], col[1], col[2], 1.0f - U);
+        /* ref: for(const z of strs){const age=Math.max(0,(now-z.t)/1000),w=z.k*Math.exp(-age/.3);if(w>.02){
+         *      const q=pts[Math.round(z.at*M)];g.globalAlpha=(1-U)*w;g.fillStyle='#fff';g.beginPath();
+         *      g.arc(q[0],q[1],2.5+1.5*w,0,T);g.fill()}} */
+        for (zi = 0; zi < nstrs; zi++) {
+            const str_t *z = &strs[zi];
+            float age = fmaxf_(0.0f, (float)(int32_t)(now - z->t) / 1000.0f), w = z->k * m_expf(-age / 0.3f);
+            if (w > 0.02f) {
+                int qn = (int)mround(z->at * (float)M);
+                dl_disc(spts[2 * qn], spts[2 * qn + 1], 2.5f + 1.5f * w, 255, 255, 255, (1.0f - U) * w);
+            }
+        }
     }
 
     /* los vértices
@@ -228,10 +461,13 @@ static void render(uint32_t now)
             continue;
         l = fminf_(1.0f, VL[i]);
         rr = 3.6f + l * 2.4f;
-        dl_disc(P[i][0], P[i][1], rr + 1.5f, 0, 0, 0);
+        dl_disc(P[i][0], P[i][1], rr + 1.5f, 0, 0, 0, 1.0f);
         tint((0.95f + 0.05f * l) * sh(P[i][2]), l * 0.9f, col);
-        dl_disc(P[i][0], P[i][1], rr, col[0], col[1], col[2]);
-        (void)WL;                                    /* (el destello blanco del contacto: con las notas) */
+        dl_disc(P[i][0], P[i][1], rr, col[0], col[1], col[2], 1.0f);
+        /* ref: const w=WL[i];if(w>.02){g.globalAlpha=w;g.fillStyle='#fff';g.beginPath();g.arc(p[0],p[1],rr+.5*w,0,T);g.fill();
+         *      g.globalAlpha=1} */
+        if (WL[i] > 0.02f)
+            dl_disc(P[i][0], P[i][1], rr + 0.5f * WL[i], 255, 255, 255, WL[i]);
     }
 #undef sh
 #undef N
@@ -321,8 +557,24 @@ void scene_init(uint32_t now_ms)
     uT = X[0] >= 0.25f ? 1.0f : 0.0f;
     hT = X[0] >= 0.5f ? 1.0f : 0.0f;
     last = now_ms;
-    rnd_state = 0x4D6F696Eu;
-    (void)m_rand;
+    nnotes = nstrs = 0;
+    prev = -1;
+    rnd_state = 0x4D6F696Eu;                         /* la misma semilla siempre: capturas repetibles */
+    for (i = 0; i < 6; i++) {                        /* NB: los vecinos de cada vértice, en el orden de E */
+        int e;
+        NBn[i] = 0;
+        for (e = 0; e < 12; e++)
+            if (E[e][0] == i || E[e][1] == i)
+                NB[i][NBn[i]++] = E[e][0] == i ? E[e][1] : E[e][0];
+    }
+}
+
+void scene_seed(uint32_t seed) { rnd_state = seed ? seed : 0x4D6F696Eu; }
+
+void scene_play(int note, int velocity, uint32_t now_ms)
+{
+    int n = note < SCENE_REG_MID ? 1 : note < SCENE_REG_HIGH ? 2 : 3;
+    play(n, (float)velocity / 127.0f, now_ms);
 }
 
 static void rows_after_render(void)
@@ -370,6 +622,13 @@ int scene_draw(uint32_t now, int visible)
     spin += dt * (0.2f + 0.16f * m_sinf(PI * fminf_(1.0f, MAP(cam) * 0.75f))) * UNF();
     if (spin >= T)
         spin -= T;                                   /* (da igual para los senos; ver arriba) */
+    {                                                /* ref: strs=strs.filter(z=>now-z.t<6000) */
+        int keep = 0;
+        for (i = 0; i < nstrs; i++)
+            if ((int32_t)(now - strs[i].t) < 6000)
+                strs[keep++] = strs[i];
+        nstrs = keep;
+    }
     raw_update();
     for (i = 0; i < 4; i++)
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;

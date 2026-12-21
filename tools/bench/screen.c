@@ -56,6 +56,35 @@ int main(void)
         qsort(avg, 7, sizeof avg[0], cmp);
         printf("pantalla_materia_%d %.2f\n", (int)MAT[m], avg[3]);
     }
+    for (m = 0; m < 4; m++) {                        /* ORDEN 2: 3 notas sonando a la vez todo el rato */
+        double avg[7], worst = 0.0;
+        moine_knob_exact(0, MAT[m]);
+        moine_scene_reset();
+        for (f = 0; f < 30; f++)
+            moine_frame(t += 40);
+        for (r = 0; r < 7; r++) {
+            double sum = 0.0;
+            for (f = 0; f < 50; f++) {
+                double t0;
+                if (f % 12 == 0) {                   /* un acorde de 3 cada 0,48 s: siempre hay 3 vivas */
+                    moine_scene_note(50, 127);
+                    moine_scene_note(65, 127);
+                    moine_scene_note(80, 127);
+                }
+                t0 = now_us();
+                moine_frame(t += 40);
+                for (k = 0; k < 12; k++)
+                    moine_band(k * 20, 20, band);
+                t0 = now_us() - t0;
+                sum += t0;
+                if (t0 > worst && r > 0) worst = t0;
+            }
+            avg[r] = sum / 50.0;
+        }
+        qsort(avg, 7, sizeof avg[0], cmp);
+        printf("tres_notas_materia_%d %.2f\n", (int)MAT[m], avg[3]);
+        printf("tres_notas_peor_materia_%d %.2f\n", (int)MAT[m], worst);
+    }
     {                                                /* el audio de Moine: 3 voces sonando, como tools/bench.sh */
         double avg[7];
         for (k = 0; k < 8; k++)

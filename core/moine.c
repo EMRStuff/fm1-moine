@@ -82,6 +82,7 @@ static void knob_toast(const char *name, int v, const char *unit)   /* "al girar
 static volatile uint16_t queue[QN];
 static volatile uint32_t q_write, q_read;
 
+#define Q_VEL 9                                      /* una nota que empieza: nota | velocidad << Q_VEL */
 static void send_live(unsigned ev)                   /* una nota (0..127), Q_OFF + nota o Q_SILENCE */
 {
     uint32_t w = q_write;
@@ -89,6 +90,20 @@ static void send_live(unsigned ev)                   /* una nota (0..127), Q_OFF
         return;                                      /* llena (no pasa: el audio la vacía cada bloque) */
     queue[w % QN] = (uint16_t)ev;
     q_write = w + 1u;
+}
+
+/* ---- audio -> bucle principal: las notas que empiezan a sonar, para la pantalla (scene_play) ----------
+ * Un solo escritor (el audio, al golpear una voz) y un solo lector (moine_frame). nota | velocidad << 7. */
+static volatile uint16_t anim_q[QN];
+static volatile uint32_t a_write, a_read;
+
+static void anim_push(int note, int velocity)
+{
+    uint32_t w = a_write;
+    if (w - a_read >= QN)
+        return;                                      /* llena: la pantalla se salta esa nota */
+    anim_q[w % QN] = (uint16_t)((unsigned)note | (unsigned)velocity << 7);
+    a_write = w + 1u;
 }
 
 /* ---- MASTER: el volumen ---------------------------------------------------------------------------
@@ -143,6 +158,7 @@ void moine_init(uint32_t sample_rate)
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
     q_write = q_read = 0;
+    a_write = a_read = 0;
     btn_held = 0;
     for (i = 0; i < 5; i++)
         held[i] = 0;
@@ -172,7 +188,7 @@ static void rec_exit(void)
 }
 
 /* src: 0..26 una tecla, 32 + n la nota MIDI n (para saber qué se suelta) */
-static void note_down(int src, int note)
+static void note_down(int src, int note, int velocity)
 {
     uint32_t *hw = &held[src >> 5], bit = 1u << (src & 31);
     if (note < 0 || note > 127 || (*hw & bit))
@@ -193,7 +209,7 @@ static void note_down(int src, int note)
         }
     }
     held_note[src] = (uint8_t)note;
-    send_live((unsigned)note);                       /* lo que tocas suena al pulsarlo */
+    send_live((unsigned)note | (unsigned)velocity << Q_VEL);   /* lo que tocas suena al pulsarlo */
 }
 
 static void note_up(int src)
@@ -220,7 +236,7 @@ void moine_key(int key, int down, int velocity)
     if (key < 0 || key >= MOINE_NKEYS)
         return;
     if (down)
-        note_down(key, NOTE_F3 + key + 12 * g_octave);   /* se graba con la octava activa */
+        note_down(key, NOTE_F3 + key + 12 * g_octave, 127);   /* se graba con la octava activa; sin fuerza: k = 1 */
     else
         note_up(key);
 }
@@ -229,7 +245,7 @@ void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     uint8_t type = status & 0xF0u;                   /* cualquier canal */
     if (type == 0x90u && d2 > 0u)
-        note_down(32 + (d1 & 0x7F), d1 & 0x7F);
+        note_down(32 + (d1 & 0x7F), d1 & 0x7F, d2 & 0x7F);
     else if (type == 0x80u || (type == 0x90u && d2 == 0u))
         note_up(32 + (d1 & 0x7F));
 }
@@ -377,8 +393,10 @@ static void seq_step(void)
     g_head = head;
     w = g_step[head];
     n = STEP_COUNT(w);
-    for (i = 0; i < n; i++)
+    for (i = 0; i < n; i++) {
         voices_play(STEP_NOTE(w, i), 0);
+        anim_push(STEP_NOTE(w, i), 127);             /* el patrón no guarda velocidad (DISENO.md 4.1): k = 1 */
+    }
     step_left += (head & 1) ? t * (1.0f - d) : t * (1.0f + d);
 }
 
@@ -393,8 +411,10 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             voices_silence();
         else if (ev & Q_OFF)
             voices_release((int)(ev & 0x7Fu));
-        else
-            voices_play((int)ev, 1);
+        else {
+            voices_play((int)(ev & 0x7Fu), 1);
+            anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu));
+        }
     }
     /* Play y Stop */
     if (g_play_seq != play_seen) {                   /* Play: desde el paso 1, ya */
@@ -449,7 +469,13 @@ static int dirty_y0, dirty_y1;
 int moine_frame(uint32_t ms)
 {
     int head = g_head;
-    int scene = scene_draw(ms, g_mode == MODE_INSTRUMENT);   /* su reloj sigue también en el Grid */
+    int scene;
+    while (a_read != a_write) {                      /* las notas que empezaron a sonar: play() */
+        unsigned ev = anim_q[a_read % QN];
+        a_read = a_read + 1u;
+        scene_play((int)(ev & 0x7Fu), (int)(ev >> 7 & 0x7Fu), ms);
+    }
+    scene = scene_draw(ms, g_mode == MODE_INSTRUMENT);   /* su reloj sigue también en el Grid */
     now_ms = ms;
     if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0) {
         g_toast_until = 0;
@@ -495,6 +521,7 @@ int moine_volume(void) { return volume; }
 int moine_knob(int k) { return k >= 0 && k < NKNOBS ? g_knob[k] : -1; }
 void moine_knob_exact(int k, float pct) { scene_knob_exact(k, pct); }
 void moine_scene_reset(void) { scene_init(now_ms); drawn_mode = -1; }
+void moine_scene_note(int note, int velocity) { scene_play(note, velocity, now_ms); }
 int moine_octave(void) { return g_octave; }
 int moine_mode(void) { return g_mode; }
 int moine_rec(void) { return g_rec; }

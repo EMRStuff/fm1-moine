@@ -52,6 +52,20 @@ static inline float m_sinf(float x)                  /* seno sin libc, error ~4e
            x2 * (2.7557319e-6f - x2 * 2.5052108e-8f)))));
 }
 static inline float m_cosf(float x) { return m_sinf(x + 1.5707964f); }
+static inline float m_log2_fine(float x)             /* log2 de x > 0, error ~1e-5 (la pantalla) */
+{
+    union { float f; uint32_t u; } v;
+    float m, e, t;
+    v.f = x;
+    e = (float)((int32_t)((v.u >> 23) & 255u) - 127);
+    v.u = (v.u & 0x007FFFFFu) | 0x3F800000u;         /* mantisa en [1, 2) */
+    m = v.f;
+    if (m > 1.41421356f) { m *= 0.5f; e += 1.0f; }    /* en [0,707, 1,414) */
+    t = (m - 1.0f) / (m + 1.0f);                     /* ln m = 2 atanh t */
+    m = t * t;
+    return e + t * (2.8853901f + m * (0.9617967f + m * (0.5770780f + m * 0.4121985f)));
+}
+static inline float m_powf(float b, float p) { return b > 0.0f ? m_exp2f(p * m_log2_fine(b)) : 0.0f; }
 
 /* ---- la pantalla de Instrumento (scene.c, el dibujo de docs/referencia/pantalla-v16.html) y el dibujante
  * de trazos con suavizado (raster.c) -------------------------------------------------------------- */
@@ -59,6 +73,12 @@ void scene_init(uint32_t now_ms);                    /* el estado de partida (co
 int scene_draw(uint32_t now_ms, int visible);        /* draw(): 1 si hay fotograma nuevo (cada 40 ms) */
 void scene_render_now(uint32_t now_ms);              /* volver a dibujar sin avanzar el tiempo */
 void scene_knob_exact(int k, float pct);             /* para pruebas: una rueda a un valor con decimales */
+void scene_play(int note, int velocity, uint32_t now_ms);   /* play(n, k, now): una nota empieza a sonar */
+void scene_seed(uint32_t seed);                      /* la semilla de Math.random (capturas repetibles) */
+/* Qué registro (n de play) le toca a cada nota MIDI, ya con la octava: < SCENE_REG_MID grave (1),
+ * < SCENE_REG_HIGH media (2), el resto aguda (3). Propuesta de la ORDEN 2: fácil de cambiar aquí. */
+#define SCENE_REG_MID 60
+#define SCENE_REG_HIGH 72
 int scene_rows(int *y0, int *y1);                    /* las filas que tocó este fotograma o el anterior */
 
 #define RASTER_ROWS 20                               /* el dibujante trabaja por franjas de 20 filas */
@@ -70,7 +90,7 @@ extern screen_mem_t g_screen;
 uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band (en g_screen) */
 void dl_begin(void);
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha);
-void dl_disc(float cx, float cy, float rad, int r, int g, int b);
+void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_text57(int x, int y, const char *s, int r, int g, int b);

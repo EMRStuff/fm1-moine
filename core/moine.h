@@ -76,3 +76,4 @@ int moine_step_note(int step, int i);                /* la nota i del paso (MIDI
 const char *moine_toast_now(void);                   /* "" si no hay */
 void moine_knob_exact(int k, float pct);             /* una rueda de sonido a un valor con decimales (capturas) */
 void moine_scene_reset(void);                        /* la pantalla de Instrumento como recién encendida (capturas) */
+void moine_scene_note(int note, int velocity);       /* una nota solo para la pantalla, ya (capturas) */

@@ -2,6 +2,9 @@
 //
 //   node tools/screen_ref.mjs font       saca las cifras de tempo y swing tal como las dibuja Chrome
 //                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
+//   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
+//                                        fotogramas después de tocar -> build/screen/nota_XX.png. La
+//                                        referencia usa el mismo Math.random con semilla que el motor.
 //   node tools/screen_ref.mjs compare    captura la referencia y el motor (build/host/moine_host) con Materia
 //                                        en 0, 24, 30, 45, 55, 62,5, 81 y 100 % y las pone lado a lado:
 //                                        build/screen/materia_XX.png
@@ -122,19 +125,96 @@ const MATERIA = [0, 24, 30, 45, 55, 62.5, 81, 100];
 const FRAMES = 25;                                   // 1 s: antes de que la maqueta toque su primera nota (1,5 s)
 const KNOBS = [80, 55, 20];                          // Golpe, Mano, Brasa: los de la referencia al cargar
 
-function reference(m) {
+function reference(m, frames = FRAMES, clicks = {}, name = null) {
     const ref = fs.readFileSync(path.join(ROOT, "docs", "referencia", "pantalla-v16.html"), "utf8");
-    // antes del guion: un reloj falso (fotogramas de 40 ms) y Materia con decimales
-    const pre = `<script>let __cb=null;window.requestAnimationFrame=f=>{__cb=f};
+    // antes del guion: un reloj falso (fotogramas de 40 ms), Materia con decimales y el Math.random del motor
+    // (xorshift32 con la misma semilla que core/scene.c)
+    const pre = `<script>let __cb=null,__now=0;window.requestAnimationFrame=f=>{__cb=f};performance.now=()=>__now;
+let __s=0x4D6F696E;Math.random=()=>{__s=(__s^(__s<<13))>>>0;__s=(__s^(__s>>>17))>>>0;__s=(__s^(__s<<5))>>>0;return (__s>>>8)/16777216};
 document.getElementById('gr-0').step='any';document.getElementById('gr-0').value='${m}';</script>`;
-    const post = `<pre id="out"></pre><script>for(let k=1;k<=${FRAMES};k++){const f=__cb;__cb=null;f(40*k)}
+    const post = `<pre id="out"></pre><script>const __clicks=${JSON.stringify(clicks)};
+for(let k=1;k<=${frames};k++){__now=40*k;const f=__cb;__cb=null;f(40*k);
+ (__clicks[k]||[]).forEach(n=>document.querySelector('[data-n="'+n+'"]').click())}
 const p=document.getElementById('gr-c').getContext('2d').getImageData(0,0,240,240).data,a=[];
 for(let i=0;i<240*240;i++)a.push(String.fromCharCode(p[4*i],p[4*i+1],p[4*i+2]));
 document.getElementById('out').textContent=btoa(a.join(''));</script>`;
     const i = ref.lastIndexOf("<script>");
     const j = ref.indexOf("</script>", i) + "</script>".length;
     const html = ref.slice(0, i) + pre + ref.slice(i, j) + post + ref.slice(j);
-    return Buffer.from(chrome(html, `ref_${String(m).replace(".", "_")}.html`), "base64");
+    return Buffer.from(chrome(html, name || `ref_${String(m).replace(".", "_")}.html`), "base64");
+}
+
+function hostRun(script) {
+    fs.writeFileSync(path.join(OUT, "screen.txt"), script);
+    let host = path.join(ROOT, "build", "host", "moine_host");
+    if (process.platform === "win32") {              // Windows no ejecuta un programa sin ".exe"
+        fs.copyFileSync(host, host + ".exe");
+        host += ".exe";
+    }
+    execFileSync(host, [OUT, path.join(OUT, "screen.txt")], { stdio: "ignore" });
+}
+
+function sideBySide(file, a, b, c) {                 // referencia | Moine | RGB565 | diferencia x4; y sus cifras
+    const S = 2, W = 240 * 4 * S + 3 * 8, H = 240 * S, img = Buffer.alloc(W * H * 3, 40);
+    let n = 0, sum = 0, mx = 0, la = 0, lb = 0;
+    for (let y = 0; y < 240; y++) for (let x = 0; x < 240; x++) {
+        const i = (y * 240 + x) * 3;
+        let d = 0;
+        for (let k = 0; k < 3; k++) {
+            d = Math.max(d, Math.abs(a[i + k] - b[i + k]));
+            la += a[i + k];
+            lb += b[i + k];
+        }
+        if (d > 16) n++;
+        sum += d; mx = Math.max(mx, d);
+        const put = (col, rgb) => {
+            for (let sy = 0; sy < S; sy++) for (let sx = 0; sx < S; sx++) {
+                const o = ((y * S + sy) * W + col * (240 * S + 8) + x * S + sx) * 3;
+                img[o] = rgb[0]; img[o + 1] = rgb[1]; img[o + 2] = rgb[2];
+            }
+        };
+        put(0, [a[i], a[i + 1], a[i + 2]]);
+        put(1, [b[i], b[i + 1], b[i + 2]]);
+        put(2, [c[i], c[i + 1], c[i + 2]]);
+        const e = Math.min(255, d * 4);
+        put(3, [e, e, e]);
+    }
+    png(file, W, H, img);
+    return `${String(n).padStart(8)} (${(100 * n / 57600).toFixed(2)} %)        ${(sum / 57600).toFixed(2)}             ` +
+        `${String(mx).padStart(3)}      ${(100 * lb / la).toFixed(1)} %`;
+}
+
+// las notas: [nombre, Materia, {fotograma: botones de la referencia}, fotograma de la captura]
+const NOTE_NOTE = { 1: 50, 2: 65, 3: 80 };          // una nota de cada registro (core/internal.h SCENE_REG_*)
+const NOTE_CASES = [
+    ["cuerda_media_a", 0, { 5: ["2"] }, 8], ["cuerda_media_b", 0, { 5: ["2"] }, 20],
+    ["cuerda_acorde", 10, { 5: ["1,2,3"] }, 14],
+    ["placa_grave", 30, { 5: ["1"] }, 12], ["metal_aguda", 62.5, { 5: ["3"] }, 10],
+    ["cristal_acorde_a", 100, { 5: ["1,2,3"] }, 12], ["cristal_acorde_b", 100, { 5: ["1,2,3"] }, 24],
+    ["cristal_tres", 81, { 5: ["1"], 9: ["2"], 13: ["3"] }, 18],
+];
+
+function notes() {
+    let script = "btn 9 1\nbtn 9 0\n";
+    for (const [name, m, clicks, cap] of NOTE_CASES) {
+        script += `knob 0 ${m}\n` + KNOBS.map((v, k) => `knob ${k + 1} ${v}\n`).join("") + "scenereset\n";
+        let f = 0;
+        for (const k of Object.keys(clicks).map(Number).sort((x, y) => x - y)) {
+            script += `frames ${k - f}\n`;
+            f = k;
+            for (const btn of clicks[k]) for (const n of btn.split(",")) script += `scenenote ${NOTE_NOTE[n]} 127\n`;
+        }
+        script += `frames ${cap - f}\nshot888 nota_${name}\nshot nota565_${name}\n`;
+    }
+    hostRun(script);
+    console.log("caso                píxeles distintos (>16)   diferencia media   máxima   luz total Moine/ref");
+    for (const [name, m, clicks, cap] of NOTE_CASES) {
+        const a = reference(m, cap, clicks, `refnota_${name}.html`);
+        const r = sideBySide(path.join(OUT, `nota_${name}.png`), a, ppm(path.join(OUT, `nota_${name}.ppm`)),
+            ppm(path.join(OUT, `nota565_${name}.ppm`)));
+        console.log(`${name.padEnd(18)} ${r}`);
+    }
+    console.log("imágenes: build/screen/nota_XX.png  (referencia | Moine | Moine en RGB565 | diferencia x4)");
 }
 
 function compare() {
@@ -191,4 +271,5 @@ function compare() {
 if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
 if (process.argv[2] === "font") font();
 else if (process.argv[2] === "compare") compare();
-else console.log("uso: node tools/screen_ref.mjs font | compare");
+else if (process.argv[2] === "notes") notes();
+else console.log("uso: node tools/screen_ref.mjs font | compare | notes");

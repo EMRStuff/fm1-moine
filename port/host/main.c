@@ -14,6 +14,7 @@
  *   frames N          N fotogramas de pantalla de 40 ms, sin sonido
  *   knob K PCT        la rueda de sonido K (0..3) a PCT %, con decimales
  *   scenereset        la pantalla de Instrumento como recién encendida (con las ruedas de ahora)
+ *   scenenote N V     la nota N con velocidad V, solo para la pantalla (play() de la referencia), ya
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
@@ -172,6 +173,7 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "shot888")) shot(a, 1);
         else if (!strcmp(w, "frames")) frames(atoi(a));
         else if (!strcmp(w, "scenereset")) moine_scene_reset();
+        else if (!strcmp(w, "scenenote")) moine_scene_note(atoi(a), b);
         else if (!strcmp(w, "knob")) {
             float pct = 0.0f;
             if (sscanf(line, "%*s %*s %f", &pct) == 1) moine_knob_exact(atoi(a), pct);

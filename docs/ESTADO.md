@@ -20,7 +20,11 @@
     - **Estéreo:** el truco de Rings, con los parciales impares (y el fundamental) a la izquierda y los pares a la derecha. La apertura es del 50 % (`STEREO_WIDTH` en `core/voice.c`). Brasa la moverá en una orden posterior.
     - **Corte sin clic:** una voz cortada para otra nota se apaga en 4 ms (`FADE_MS`). Medido con `tools/clicks.py`: antes el corte daba un golpe de agudos 5 veces más fuerte; ahora nada (0,9).
     - **Misma nota:** en el patrón o en directo, vuelve a golpear su voz sin cortar la resonancia.
-  - Falta de DISENO.md v1.4: la cuerda, Mano, Brasa (chispas y cuerdas simpáticas) y las notas vivas.
+  - **ORDEN S2 (22/12/2026), por escuchar en la web: notas vivas.**
+    - Cada 20 ms, cada nota que suena reajusta su resonador con las cuatro ruedas de ahora. Llega a los valores nuevos en ~60 ms, sin escalones (`LIVE_MS` y `LIVE_SMOOTH_MS` en `core/voice.c`).
+    - El brillo cae durante la cola hasta el 60 % (`TAIL_BRIGHT`).
+    - Comprobado: bajar Aliento con una nota de metal sonando la calla a 1,3 s (antes seguía a −44 dB). Un giro brusco de Materia o Golpe no da clic (`tools/clicks.py`). La cola se oscurece más que antes (`tools/brillo.py`).
+  - Falta de DISENO.md v1.4: la cuerda, Mano y Brasa (chispas y cuerdas simpáticas).
 - **Medidas del sonido v1.4** (`tools/bench_pieces.sh`): todo junto, en el peor caso, ~79 % de lo que gasta h1 y 46 % de RAM. La reverb se quitó.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ con cada push.
 
@@ -34,8 +38,8 @@
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
   - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
   - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
-  - Con la ORDEN S1: flash 115,5 KB (20 %), RAM 188,9 KB (41 %), audio ~49-57 % de h1 (el PC mide con mucho ruido).
-  - **Sobre lo aceptado: flash +42,5 % (la pantalla de Instrumento) y RAM +13,3 % (la pantalla y, 6,4 KB, el estéreo con sus voces fantasma).** Falta el visto bueno de Alberto.
+  - Cifras aceptadas por Alberto el 22/12/2026 (tras S1): flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1.
+  - Con la ORDEN S2: flash 116,2 KB (20,5 %), RAM 189,0 KB (41,4 %), audio 54 % de h1 (mediana de 9 tandas; el PC mide con mucho ruido, de 47 a 85 %). Las notas vivas suben el audio un 3-4 % (antes/después en la misma tanda).
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

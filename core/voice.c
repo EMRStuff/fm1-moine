@@ -8,6 +8,8 @@
  * Estéreo (2): como Rings, los parciales impares (con el fundamental) a un lado y los pares al otro.
  * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
  * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
+ * Notas vivas (2): mientras una nota suena, su resonador se reajusta cada LIVE_MS con las ruedas de ahora,
+ * acercándose a ellas poco a poco (LIVE_SMOOTH_MS), y su brillo cae despacio durante la cola.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
  * Las partes de Rings y Plaits: Copyright 2015-2016 Emilie Gillet, licencia MIT (rings.h, plaits.h). */
 #include "internal.h"
@@ -20,6 +22,11 @@
 #define SPARK_GAIN 0.35f                             /* las chispas, frente al nivel de la cola */
 #define STEREO_WIDTH 0.5f                            /* 0: mono; 1: impares solo a la izquierda, pares solo a la
                                                       * derecha (el fundamental, solo por un lado) */
+#define LIVE_MS 20.0f                                /* cada cuánto se reajusta el resonador de una nota que suena */
+#ifndef LIVE_SMOOTH_MS
+#define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
+#endif
+#define TAIL_BRIGHT 0.6f                             /* el brillo al final de la cola, frente al del golpe */
 #ifndef FADE_MS
 #define FADE_MS 4.0f                                 /* lo que tarda en callarse una voz cortada (sin clic) */
 #endif
@@ -38,7 +45,11 @@ typedef struct {
     int32_t hold;                                    /* muestras de roce que quedan (notas del patrón); -1 en directo */
     float level;                                     /* el nivel reciente de la voz */
     float tail, tail_c;                              /* la cola esperada (1 al golpear, baja sola): las chispas */
-    float gain;                                      /* el volumen de la voz (igualado por material) */
+    float gain, gain_now;                            /* el volumen de la voz (igualado por material): al que va, y
+                                                      * el de ahora (se acerca muestra a muestra) */
+    /* notas vivas: lo que sale de las ruedas, suavizado (sm_*), y el azar de Inquietud de esta nota */
+    float sm_structure, sm_bright, sm_damping, sm_position, sm_level;
+    float rnd_freq, rnd_structure;
     int note;                                        /* la nota MIDI que suena (-1: ninguna) */
     int live;                                        /* 1: la tocas en directo; 0: es del patrón */
     int awake, strike;                               /* suena / golpear en este bloque */
@@ -55,6 +66,7 @@ static ghost_t ghost[NVOICES];
 static plaits_particle_t sparks;
 static float sample_rate = 44100.0f;
 static uint32_t clock_age;
+static float live_left;                              /* muestras hasta el próximo reajuste de las notas vivas */
 static float spark_buf[256];
 
 static float semitones_to_ratio(float s) { return m_exp2f(s * (1.0f / 12.0f)); }
@@ -79,6 +91,7 @@ void voices_init(uint32_t sr)
     int v;
     sample_rate = (float)sr;
     clock_age = 0;
+    live_left = 0.0f;
     plaits_particle_init(&sparks);
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
@@ -118,41 +131,78 @@ static void cut(voice_t *p)
 /* ¿la tecla de esta voz sigue pulsada? (en directo, antes de soltarla) */
 static int held(const voice_t *p) { return p->live && (p->stage == ENV_ATTACK || p->stage == ENV_DECAY); }
 
-/* golpear la voz con una nota: las cuatro ruedas (DISENO.md 5.1) se convierten aquí en el sonido de la nota */
-static void strike(voice_t *p, int note, int live)
+/* las cuatro ruedas (DISENO.md 5.1), ahora, convertidas en el sonido de una nota: lo que el resonador busca */
+typedef struct { float structure, bright, damping, position, level, dur_mul; } target_t;
+
+static void targets(const voice_t *p, target_t *t)
 {
     float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
     float a = (float)g_knob[K_ALIENTO] * 0.01f, q = (float)g_knob[K_INQUIETUD] * 0.01f;
-    float structure, bright, dur_mul, damping, freq, fc, nf, nq, roce, level_mul;
     /* Materia: madera -> metal -> cristal (Structure y Brightness de bajo a alto; la duración, x0,6 / x1,6 / x1,2) */
     if (m < 0.5f) {
-        structure = lerp(0.18f, 0.58f, 2.0f * m);
-        bright = lerp(0.30f, 0.55f, 2.0f * m);
-        dur_mul = lerp(0.6f, 1.6f, 2.0f * m);
-        level_mul = lerp(2.5f, 1.0f, 2.0f * m);      /* la madera, oscura, suena más floja: se iguala */
+        t->structure = lerp(0.18f, 0.58f, 2.0f * m);
+        t->bright = lerp(0.30f, 0.55f, 2.0f * m);
+        t->dur_mul = lerp(0.6f, 1.6f, 2.0f * m);
+        t->level = lerp(2.5f, 1.0f, 2.0f * m);      /* la madera, oscura, suena más floja: se iguala */
     } else {
-        structure = lerp(0.58f, 0.78f, 2.0f * m - 1.0f);
-        bright = lerp(0.55f, 0.75f, 2.0f * m - 1.0f);
-        dur_mul = lerp(1.6f, 1.2f, 2.0f * m - 1.0f);
-        level_mul = lerp(1.0f, 0.9f, 2.0f * m - 1.0f);
+        t->structure = lerp(0.58f, 0.78f, 2.0f * m - 1.0f);
+        t->bright = lerp(0.55f, 0.75f, 2.0f * m - 1.0f);
+        t->dur_mul = lerp(1.6f, 1.2f, 2.0f * m - 1.0f);
+        t->level = lerp(1.0f, 0.9f, 2.0f * m - 1.0f);
     }
     /* Golpe: Position del centro (redondo) al borde (fino); Brightness baja con la entrada suave, sube con el seco */
-    p->res.position = lerp(0.5f, 0.12f, g);
-    bright += (g - 0.5f) * 0.16f;
+    t->position = lerp(0.5f, 0.12f, g);
+    t->bright += (g - 0.5f) * 0.16f;
     /* Aliento: Damping de corto a largo (por la duración del material: 4 décadas en 0..1); abajo, más seco */
     /* (en Do4, a -60 dB: abajo ~0,15 s; la partida ~1 s; arriba, tras soltar, unos segundos) */
-    damping = 0.31f + 0.25f * m_sqrtf(a) + m_log2f(dur_mul) * (0.30103f / 4.0f);
-    bright -= 0.1f * (1.0f - m_clampf(a / 0.4f, 0.0f, 1.0f));
-    /* Inquietud: pequeñas variaciones en cada nota (afinación y Structure), sin llegar a desafinar */
-    freq = 440.0f * semitones_to_ratio((float)note - 69.0f + (2.0f * plaits_random_float() - 1.0f) * q * 0.08f)
-           / sample_rate;
-    structure += (2.0f * plaits_random_float() - 1.0f) * q * 0.04f;
-    bright = m_clampf(bright, 0.05f, 0.95f);
-    p->res.frequency = freq;
-    p->res.structure = m_clampf(structure, 0.0f, 0.99f);
+    t->damping = 0.31f + 0.25f * m_sqrtf(a) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
+    t->bright -= 0.1f * (1.0f - m_clampf(a / 0.4f, 0.0f, 1.0f));
+    /* Inquietud: pequeñas variaciones en cada nota (el azar se sortea al golpear; la rueda dice cuánto) */
+    t->structure += p->rnd_structure * q * 0.04f;
+}
+
+/* el resonador de la voz con lo suavizado; el brillo cae durante la cola (tail: de 1 al golpear hacia 0) */
+static void apply(voice_t *p)
+{
+    float q = (float)g_knob[K_INQUIETUD] * 0.01f;
+    float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
+    int32_t i;
+    p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f + p->rnd_freq * q * 0.08f) / sample_rate;
+    p->res.structure = m_clampf(p->sm_structure, 0.0f, 0.99f);
     p->res.brightness = bright * bright;             /* (Rings le pasa el brillo al cuadrado) */
-    p->res.damping = m_clampf(damping, 0.0f, 0.995f);
+    p->res.damping = m_clampf(p->sm_damping, 0.0f, 0.995f);
+    p->res.position = p->sm_position;
     rings_resonator_update(&p->res);
+    for (i = p->res.num_modes; i < p->res.resolution; i++)
+        p->res.s1[i] = p->res.s2[i] = 0.0f;          /* modos que dejan de calcularse: sin restos si vuelven */
+    p->gain = OUT_GAIN * p->sm_level;
+    p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));   /* lo que tarda la cola, con la duración de ahora */
+}
+
+/* golpear la voz con una nota: las cuatro ruedas, ahora, dan el sonido de partida de la nota */
+static void strike(voice_t *p, int note, int live)
+{
+    float g = (float)g_knob[K_GOLPE] * 0.01f, a = (float)g_knob[K_ALIENTO] * 0.01f;
+    float freq, fc, nf, nq, roce, bright;
+    target_t t;
+    int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
+    if (fresh) {
+        p->rnd_freq = 2.0f * plaits_random_float() - 1.0f;
+        p->rnd_structure = 2.0f * plaits_random_float() - 1.0f;
+    }
+    p->note = note;
+    targets(p, &t);
+    p->sm_structure = t.structure;                   /* el golpe toma las ruedas tal como están */
+    p->sm_bright = t.bright;
+    p->sm_damping = t.damping;
+    p->sm_position = t.position;
+    p->sm_level = t.level;
+    p->tail = 1.0f;                                  /* baja algo antes que la cola: las chispas, en la primera parte */
+    apply(p);
+    if (fresh)
+        p->gain_now = p->gain;
+    freq = p->res.frequency;
+    bright = m_clampf(t.bright, 0.05f, 0.95f);
 
     /* lo que excita (Plaits Filtered noise, afinado a la nota): de sordo y grave a brillante y agudo */
     nf = freq * m_exp2f(3.0f * g);
@@ -177,10 +227,6 @@ static void strike(voice_t *p, int note, int live)
     p->pulse = 0.25f * semitones_to_ratio(fc * fc * 24.0f) / fc * m_clampf((g - 0.35f) / 0.65f, 0.0f, 1.0f);
     p->click_on = p->pulse > 0.0f;
 
-    p->gain = OUT_GAIN * level_mul;
-    p->tail = 1.0f;                                  /* baja algo antes que la cola: las chispas, en la primera parte */
-    p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));
-    p->note = note;
     p->live = live;
     p->awake = p->strike = 1;
     p->age = ++clock_age;
@@ -344,6 +390,24 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
     uint32_t i;
     for (i = 0; i < n; i++)
         odd[i] = even[i] = 0.0f;
+    live_left -= (float)n;
+    if (live_left <= 0.0f) {                         /* notas vivas: cada LIVE_MS, hacia las ruedas de ahora */
+        float k = 1.0f - m_expf(-LIVE_MS / LIVE_SMOOTH_MS);
+        live_left += LIVE_MS * 0.001f * sample_rate;
+        for (v = 0; v < NVOICES; v++) {
+            voice_t *p = &voice[v];
+            target_t t;
+            if (!p->awake)
+                continue;
+            targets(p, &t);
+            p->sm_structure += (t.structure - p->sm_structure) * k;
+            p->sm_bright += (t.bright - p->sm_bright) * k;
+            p->sm_damping += (t.damping - p->sm_damping) * k;
+            p->sm_position += (t.position - p->sm_position) * k;
+            p->sm_level += (t.level - p->sm_level) * k;
+            apply(p);
+        }
+    }
     /* Inquietud: un único Particle noise; más chispas cuantas más notas suenan, y solo en las colas */
     for (v = 0; v < NVOICES; v++)
         tails += voice[v].awake && voice[v].stage != ENV_ATTACK && voice[v].tail > 0.05f;
@@ -373,7 +437,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
     }
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
-        float peak = 0.0f;
+        float peak = 0.0f, dg;
         int busy;
         if (!p->awake)
             continue;                                /* en silencio: no se calcula nada */
@@ -388,14 +452,16 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             click(p, x, n);
         p->strike = 0;
         voice_process(p, x, ro, re, n);
+        dg = (p->gain - p->gain_now) / (float)n;     /* el volumen cambia muestra a muestra, sin escalones */
         for (i = 0; i < n; i++) {
-            float so = ro[i] * p->gain, se = re[i] * p->gain, a = so + se;
+            float gn = p->gain_now + dg * (float)(i + 1), so = ro[i] * gn, se = re[i] * gn, a = so + se;
             odd[i] += so;
             even[i] += se;
             if (a < 0.0f) a = -a;
             if (a > peak)
                 peak = a;
         }
+        p->gain_now = p->gain;
         p->level = peak;
         if (p->stage == ENV_OFF || p->stage == ENV_RELEASE)
             p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);   /* la cola baja (no mientras roza) */

@@ -27,7 +27,13 @@
   - En el FM-1 no se sabe si llega a 25 fps: hay que medirlo en el aparato (modo de depuración).
   - Lo que más gasta siguen siendo las aristas.
 - **RAM de la pantalla nueva:** casi nada de más. Usa la memoria de la imagen del Grid (57,6 KB), que en Instrumento no hace falta.
-- **El firmware no se ha compilado en este ordenador:** falta la toolchain de JieLi (`base/.toolchain`). Las cifras de RAM y flash del aparato salen del otro ordenador o cuando se instale aquí.
+- **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
+  - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
+  - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
+  - Flash 114,7 KB (20 %), RAM 182,5 KB (40 %), audio 52 % de h1.
+  - **Flash +41,5 % sobre lo aceptado:** es la pantalla de Instrumento. Falta el visto bueno de Alberto para aceptarlo.
+  - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
+- **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.
 - **Probado solo en el ordenador:** la web no se ha probado en un navegador de verdad, y nada se ha probado en el FM-1.
 - **Créditos:** falta el archivo de créditos de Mutable Instruments.
@@ -41,4 +47,4 @@ Resuelto (21/12/2026): en Instrumento no se enseña el nombre de la rueda al gir
 
 ## 4. Siguiente paso recomendado
 
-Compilar el firmware en el otro ordenador y medir la pantalla de Instrumento en el FM-1 (modo de depuración), con permiso para flashear.
+Con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir en el FM-1 la pantalla de Instrumento (modo de depuración).

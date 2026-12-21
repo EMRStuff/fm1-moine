@@ -70,6 +70,23 @@ turn ALGO 20
 wait 30
 expect tempo 110
 expect swing 20
+# la pantalla de Instrumento por el pegamento de verdad (app.c manda las franjas que cambian), con notas
+wait 600
+shot instrument.png
+key 0 down
+key 4 down
+key 7 down
+wait 200
+shot instrument_notas.png
+key 0 up
+key 4 up
+key 7 up
+wait 30
 tap PLAY
 wait 30
 expect playing 0
+# vuelta al Grid: comparte memoria con la pantalla de Instrumento, así que se tiene que dibujar entero otra vez
+tap SEQ
+wait 100
+expect mode 0
+shot grid_vuelta.png

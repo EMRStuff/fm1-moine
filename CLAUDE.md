@@ -76,6 +76,9 @@ Herramientas:
 - `tools/bench.sh` → Moine contra los 16 instrumentos de h1, 8 voces, bloques de 256 (h1 fijado en el commit
   `144e131c`). Escribe `build/bench.txt`.
 - `perf/budget.json` → las últimas cifras aceptadas por el usuario.
+- `tools/ci.sh` → después de cada push: espera a la comprobación automática de GitHub y dice si pasa (y, si
+  falla, en qué paso). Usa el permiso que git ya guarda en Windows, así que no choca con el límite de 60
+  consultas por hora de GitHub.
 - **Modo de depuración en el aparato:** mantener **SEL** + pulsar **HOME**. Arriba se ve `CPU` (media) y `MAX`
   (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
   naranja a partir del 70 %.

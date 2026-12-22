@@ -19,6 +19,7 @@ static const float CX = 120.0f, CY = 94.0f;
 /* los relojes de las ruedas: la referencia los pone en y = 213; aquí 6 px más arriba, para que no toquen la tira
  * de abajo (el recuadro JAM/SEQ y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
 #define CLOCK_Y 207.0f
+#define STR_LEN_MIN 0.7f                             /* la cuerda con Materia al 0 %: el 70 % de su largo al 25 % */
 static const float C[3] = {255, 140, 226}, HI[3] = {255, 226, 247};
 static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 5}, {1, 5}, {2, 5}, {3, 5}};
 
@@ -287,6 +288,18 @@ static void render(uint32_t now)
         for (i = 0; i < 6; i++) {
             P[i][0] = CX + (P[i][0] - CX) * sc;
             P[i][1] = CY + (P[i][1] - CY) * sc;
+        }
+    }
+    /* la cuerda más corta con Materia baja (no es de la referencia; Alberto, 22/12/2026): de Materia 0 % a 25 %,
+     * los dos extremos (P[0] y P[2]) se acercan a su punto medio, en línea recta con la rueda (suavizada, X[0]):
+     * al 0 %, STR_LEN_MIN del largo; al 25 %, el largo de siempre (sin salto al abrirse en placa). Antes del
+     * temblor de los extremos y de la vibración, que no cambian de tamaño */
+    {
+        float k = STR_LEN_MIN + (1.0f - STR_LEN_MIN) * cl(X[0] / 0.25f);
+        if (k < 1.0f) {
+            float mx = (P[0][0] + P[2][0]) * 0.5f, my = (P[0][1] + P[2][1]) * 0.5f;
+            P[0][0] = mx + (P[0][0] - mx) * k; P[0][1] = my + (P[0][1] - my) * k;
+            P[2][0] = mx + (P[2][0] - mx) * k; P[2][1] = my + (P[2][1] - my) * k;
         }
     }
     /* ref: if(U<1){const f=1-U;P[0][0]+=f*(4*Math.sin(tm*.37+1)+2*Math.sin(tm*.83));P[0][1]+=f*(6*Math.sin(tm*.51)+

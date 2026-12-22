@@ -42,42 +42,52 @@ wait 1200
 shot debug.png
 key 7 up
 wait 30
-# el Grid con los mandos de verdad: REC graba en el paso 1, PLAY lo toca, SEQ = Modo, EDIT = Largo
-tap REC
+# el patrón con los mandos de verdad (DISENO.md v1.5): SEQ = JAM/SEQ, en SEQ la tecla se escribe en el paso del
+# cursor al soltarla, REC borra ese paso, PLAY lo toca, EDIT = largo
+tap SEQ
+wait 30
+expect mode 1
 key 7 down
 wait 30
 key 7 up
 wait 30
 expect notes1 1
-expect rec 1
+expect cursor 1
+shot seq.png
+tap REC
+wait 30
+expect notes1 0
+key 7 down
+wait 30
+key 7 up
+wait 30
+expect notes1 1
 turn PRESET 1
 wait 30
-expect rec 0
 expect cursor 2
 tap PLAY
 wait 340
 expect playing 1
 expect head 3
-shot grid.png
 tap EDIT
 wait 30
 expect length 32
 tap SEQ
 wait 30
-expect mode 1
+expect mode 0
 turn SELECT 10
 turn ALGO 20
 wait 30
 expect tempo 110
 expect swing 20
-# la pantalla de Instrumento por el pegamento de verdad (app.c manda las franjas que cambian), con notas
+# la pantalla única por el pegamento de verdad (app.c manda las franjas que cambian), con notas, en JAM
 wait 600
-shot instrument.png
+shot jam.png
 key 0 down
 key 4 down
 key 7 down
 wait 200
-shot instrument_notas.png
+shot jam_notas.png
 key 0 up
 key 4 up
 key 7 up
@@ -85,8 +95,3 @@ wait 30
 tap PLAY
 wait 30
 expect playing 0
-# vuelta al Grid: comparte memoria con la pantalla de Instrumento, así que se tiene que dibujar entero otra vez
-tap SEQ
-wait 100
-expect mode 0
-shot grid_vuelta.png

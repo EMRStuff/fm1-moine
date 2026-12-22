@@ -61,8 +61,7 @@ void moine_cpu(int avg_tenths, int max_tenths);
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
 int moine_octave(void);                              /* -2..+2 */
-int moine_mode(void);                                /* 0 Grid, 1 Instrumento */
-int moine_rec(void);                                 /* 1 = grabando */
+int moine_mode(void);                                /* 0 JAM, 1 SEQ */
 int moine_cursor(void);                              /* el paso del cursor, 1..32 */
 int moine_length(void);                              /* 8, 16 o 32 */
 int moine_tempo(void);                               /* BPM */

@@ -119,7 +119,6 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "volume")) *got = moine_volume();
     else if (!strcmp(what, "octave")) *got = moine_octave();
     else if (!strcmp(what, "mode")) *got = moine_mode();
-    else if (!strcmp(what, "rec")) *got = moine_rec();
     else if (!strcmp(what, "cursor")) *got = moine_cursor();
     else if (!strcmp(what, "length")) *got = moine_length();
     else if (!strcmp(what, "tempo")) *got = moine_tempo();

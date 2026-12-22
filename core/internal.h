@@ -82,12 +82,10 @@ void scene_seed(uint32_t seed);                      /* la semilla de Math.rando
 int scene_rows(int *y0, int *y1);                    /* las filas que tocó este fotograma o el anterior */
 
 #define RASTER_ROWS 20                               /* el dibujante trabaja por franjas de 20 filas */
-/* La memoria de la pantalla, compartida: en el Grid es su imagen de 16 colores (ui.c); en Instrumento, la
- * lista de trazos y las franjas del dibujante (raster.c). Nunca hacen falta las dos a la vez: al volver al
- * Grid se redibuja entero. */
-typedef union { uint8_t fb[MOINE_W * MOINE_H]; float align; } screen_mem_t;
-extern screen_mem_t g_screen;
-uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band (en g_screen) */
+/* Una sola pantalla (DISENO.md 7, v1.5): el dibujo de scene.c. Su memoria (la lista de trazos y las franjas
+ * del dibujante) vive en raster.c; ya no hay imagen de 16 colores de la pantalla del Grid. */
+uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band */
+void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (rosa) */
 void dl_begin(void);
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha);
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
@@ -102,7 +100,7 @@ const uint8_t *ui_font57(char ch);                   /* la letra 5 x 7 de ui.c (
 /* ---- las voces (voice.c): golpes que hacen sonar el resonador de Rings. Solo desde el audio. ---- */
 #define NVOICES 3                                    /* DISENO.md 2 y 4.7 */
 void voices_init(uint32_t sample_rate);
-void voices_play(int note, int live);                /* golpear una nota (live 1: directo, 0: patrón) */
+int voices_play(int note, int live);                 /* golpear una nota (live 1: directo, 0: patrón): 1 si suena */
 void voices_release(int note);                       /* soltar una nota en directo (el roce se apaga) */
 void voices_silence(void);
 int voices_active(void);
@@ -122,17 +120,18 @@ extern volatile int g_swing;                         /* 0..75 (%) */
 extern volatile int g_playing;                       /* el bucle: 1 = Play */
 extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
 extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
-extern int g_cursor, g_rec, g_mode, g_octave;        /* el bucle: cursor 0..31, grabando, modo, octava */
+extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31, modo (JAM/SEQ), octava */
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
 enum { K_MATERIA, K_GOLPE, K_MANO, K_BRASA, NKNOBS };
 extern volatile int g_knob[NKNOBS];
-enum { MODE_GRID, MODE_INSTRUMENT };
+enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
+#define SEQ_PINK_R 255                               /* el rosa de SEQ (#ff8ce2), el mismo que el swing */
+#define SEQ_PINK_G 140
+#define SEQ_PINK_B 226
 
-/* ---- la pantalla (ui.c)----------------------------------------------------------------------- */
+/* ---- la pantalla (ui.c): de la lista de trazos a lo que se envía --------------------------------- */
 void ui_init(void);
-void ui_draw(uint32_t now_ms, int parts, int *y0, int *y1);   /* dibuja las partes que cambiaron */
-enum { UI_TOP = 1, UI_GRID = 2, UI_BOTTOM = 4, UI_ALL = 7 };
 extern char g_toast[20];
 extern uint32_t g_toast_until;
 extern int g_debug, g_cpu_avg, g_cpu_max;            /* modo de depuración; CPU del audio en décimas de % */

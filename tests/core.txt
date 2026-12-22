@@ -89,13 +89,10 @@ run 4000
 run 100
 quiet
 
-# MASTER: girarla enseña el volumen un momento
+# MASTER: el volumen, sin mensaje en pantalla (DISENO.md 5, v1.5)
 master 2048
 run 50
 expect volume 50
-expect toast 1
-shot volumen
-run 1500
 expect toast 0
 
 # un temblor pequeño de la rueda no cuenta
@@ -128,8 +125,8 @@ btn 1 0
 expect debug 0
 quiet
 
-# ==== el Grid (DISENO.md 4) =========================================================================
-# Botones: 4 EDIT = Largo, 9 SEQ = Modo, 10 PLAY, 11 REC. Ruedas: 0 SELECT = Tempo, 1 ALGORITHM = Swing,
+# ==== el patrón, JAM y SEQ (DISENO.md 3 y 4, v1.5) ====================================================
+# Botones: 4 EDIT = largo, 9 SEQ = JAM/SEQ, 10 PLAY, 11 REC. Ruedas: 0 SELECT = Tempo, 1 ALGORITHM = Swing,
 # 2 PRESETS = Cursor. Teclas: 7 = Do4 (60), 11 = Mi4 (64), 14 = Sol4 (67), 16 = La4 (69), 19 = Do5 (72).
 # A 100 BPM un paso (semicorchea) dura 150 ms.
 run 2000
@@ -141,7 +138,7 @@ expect cursor 1
 expect playing 0
 expect head 0
 run 30
-shot grid_vacio
+shot jam
 
 # 1. patrón vacío + Play: no suena nada y el cabezal avanza (pasos en 0, 150 y 300 ms)
 btn 10 1
@@ -156,17 +153,29 @@ run 50
 expect playing 0
 expect head 0
 
-# 2. cursor en el paso 1, REC, Do: al soltar se escribe; con Play suena en el paso 1 cada vuelta
+# 2. en JAM las teclas suenan pero no escriben, y REC no hace nada
+key 7 1
+run 50
+loud
+key 7 0
+expect notes1 0
 btn 11 1
 btn 11 0
-expect rec 1
+expect notes1 0
+run 3000
+
+# 3. SEQ: al soltar, Do se escribe en el paso del cursor; con Play suena en el paso 1 cada vuelta
+btn 9 1
+btn 9 0
+expect mode 1
 key 7 1
 expect notes1 0
 key 7 0
 expect notes1 1
 expect note1.0 60
+expect cursor 1
 run 30
-shot grid_rec
+shot seq
 run 3000
 btn 10 1
 btn 10 0
@@ -178,16 +187,15 @@ loud
 expect head 1
 btn 10 1
 btn 10 0
+run 3000
 
-# 3. en REC, Do, luego Mi y Sol uno a uno sin soltar Do, soltar todo: un acorde de 3. Mientras queda
-#    alguna tecla pulsada, el paso sigue con el intento anterior (el Do)
-key 7 1
+# 4. un gesto suma sus notas a las del paso: Mi y Sol (uno a uno, sin soltar Mi). Mientras queda alguna tecla
+#    pulsada, el paso no cambia. Una nota que ya está (Do) no se repite
 key 11 1
-key 11 0
-key 14 1
-run 20
-expect voices 3
+key 7 1
 key 7 0
+key 14 1
+key 11 0
 expect notes1 1
 key 14 0
 expect notes1 3
@@ -195,29 +203,30 @@ expect note1.0 60
 expect note1.1 64
 expect note1.2 67
 
-# 4. en el mismo REC, La: sustituye el acorde
+# 5. el paso lleno (3): una nota más ni se escribe ni suena; una que ya está sí suena
+run 3000
+expect voices 0
 key 16 1
+run 50
+expect voices 0
 key 16 0
-expect notes1 1
-expect note1.0 69
+expect notes1 3
+key 11 1
+run 50
+expect voices 1
+key 11 0
+expect notes1 3
+run 3000
 
-# 5. REC en un paso con notas y mover el cursor sin tocar nada: queda en silencio
+# 6. REC borra solo el paso del cursor: el cursor no se mueve
 btn 11 1
 btn 11 0
-expect rec 0
-expect notes1 1
-btn 11 1
-btn 11 0
-expect rec 1
 expect notes1 0
+expect cursor 1
+
+# 7. 4 teclas nuevas en un gesto: solo se escriben (y suenan) las 3 primeras
 enc 2 1
-expect rec 0
 expect cursor 2
-expect notes1 0
-
-# 6. 4 teclas en un gesto: solo se graban las 3 primeras
-btn 11 1
-btn 11 0
 key 7 1
 key 11 1
 key 14 1
@@ -229,13 +238,12 @@ key 7 0
 expect notes2 3
 expect note2.0 60
 expect note2.2 67
-btn 11 1
-btn 11 0
-expect rec 0
+expect cursor 2
 run 30
-shot grid_acorde
+shot seq_acorde
 
-# 7. con el patrón sonando: mover el cursor no cambia el cabezal, y escribir no lo para
+# 8. con el patrón sonando: mover el cursor no cambia el cabezal, escribir no lo para, y que el cabezal pase
+#    por un paso no lo cambia
 btn 10 1
 btn 10 0
 run 400
@@ -243,39 +251,30 @@ expect head 3
 enc 2 5
 expect cursor 7
 expect head 3
-btn 11 1
-btn 11 0
 key 19 1
 key 19 0
 expect notes7 1
 expect playing 1
 run 150
 expect head 4
-btn 11 1
-btn 11 0
+run 2400
+expect notes2 3
+expect notes7 1
 btn 10 1
 btn 10 0
 
-# 8. Largo 16 -> 32 -> 8 -> 16 -> 32: lo de fuera no se borra; el cursor fuera va al último paso válido
+# 9. el largo 16 -> 32 -> 8 -> 16 -> 32: lo de fuera no se borra; el cursor fuera va al último paso válido
 btn 4 1
 btn 4 0
 expect length 32
 enc 2 13
 expect cursor 20
-btn 11 1
-btn 11 0
 key 7 1
 key 7 0
-btn 11 1
-btn 11 0
-run 30
-shot grid_32
 btn 4 1
 btn 4 0
 expect length 8
 expect cursor 8
-run 30
-shot grid_8
 btn 4 1
 btn 4 0
 expect length 16
@@ -290,9 +289,10 @@ btn 4 1
 btn 4 0
 expect length 16
 
-# 9. tempo 40 y 200, swing 0 y 75; con swing el paso 2 llega tarde y el 3 a su hora
+# 10. tempo 40 y 200, swing 0 y 75 (sin mensaje); con swing el paso 2 llega tarde y el 3 a su hora
 enc 0 -200
 expect tempo 40
+expect toast 0
 enc 0 300
 expect tempo 200
 enc 1 100
@@ -312,7 +312,8 @@ expect swing 0
 enc 0 -100
 expect tempo 100
 
-# 10. un patrón de 3 notas por paso + tocar en directo: lo directo nunca se corta
+# 11. manda el patrón: un acorde de 3 en el paso 1 ocupa las 3 voces; una nota en directo que llega tarde no
+#     suena (y no corta ninguna del patrón)
 enc 2 -7
 expect cursor 1
 btn 11 1
@@ -323,19 +324,21 @@ key 14 1
 key 7 0
 key 11 0
 key 14 0
-btn 11 1
-btn 11 0
+btn 9 1
+btn 9 0
+expect mode 0
+run 3000
 btn 10 1
 btn 10 0
 run 50
 expect voices 3
 key 26 1
 run 100
-loud
 expect voices 3
 key 26 0
+expect notes1 3
 
-# 11. Stop y Play: empieza desde el paso 1
+# 12. Stop y Play: empieza desde el paso 1
 run 300
 btn 10 1
 btn 10 0
@@ -344,27 +347,25 @@ btn 10 0
 run 50
 expect head 1
 
-# 12. cambiar a Instrumento y volver: el patrón sigue y el cursor está igual
+# 13. cambiar de modo: el patrón sigue y el cursor está igual; el cursor también se mueve en JAM
 enc 2 4
 expect cursor 5
 btn 9 1
 btn 9 0
 expect mode 1
 expect playing 1
-enc 2 3
-expect cursor 5
-run 30
-shot instrumento
 btn 9 1
 btn 9 0
 expect mode 0
 expect cursor 5
+enc 2 1
+expect cursor 6
 expect playing 1
 btn 10 1
 btn 10 0
 
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
-# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic).
+# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
 run 3000
 expect knob0 30
 expect knob1 45
@@ -372,23 +373,21 @@ expect knob2 40
 expect knob3 25
 enc 3 1
 expect knob0 32
-expect toast 1
+expect toast 0
 enc 3 -1
 enc 6 -100
 expect knob3 0
 enc 6 10
 expect knob3 20
 
-# luces: PLAY (botón 10, bit 1024) mientras suena el patrón; REC (botón 11, bit 2048) mientras grabas
+# luces: PLAY (botón 10, bit 1024) mientras suena el patrón; REC ya no se enciende
 expect leds 0
 btn 10 1
 btn 10 0
 expect leds 1024
 btn 11 1
 btn 11 0
-expect leds 3072
-btn 11 1
-btn 11 0
+expect leds 1024
 btn 10 1
 btn 10 0
 expect leds 0
@@ -424,14 +423,16 @@ quiet
 run 3000
 expect voices 0
 
-# en el Grid, con el redoble, la nota del patrón sigue sonando un rato y se apaga sola, como una ola
-# (sin redoble, de 0,5 a 0,75 s ya estaría por debajo de -30 dB)
+# en el patrón, con el redoble, la nota sigue sonando un rato y se apaga sola, como una ola
+# (sin redoble, de 0,5 a 0,75 s ya estaría por debajo de -30 dB). El paso 6: solo Do4
+btn 9 1
+btn 9 0
 btn 11 1
 btn 11 0
 key 7 1
 key 7 0
-btn 11 1
-btn 11 0
+btn 9 1
+btn 9 0
 enc 0 -60
 expect tempo 40
 btn 10 1
@@ -552,12 +553,13 @@ expect voices 0
 # la misma nota en el patrón y en directo: una sola voz. Paso 1 = Do4 y, mientras suena, Do4 en directo
 reset
 master 4096
-btn 11 1
-btn 11 0
+btn 9 1
+btn 9 0
 key 7 1
 key 7 0
-btn 11 1
-btn 11 0
+btn 9 1
+btn 9 0
+run 3000
 btn 10 1
 btn 10 0
 run 60
@@ -569,24 +571,36 @@ btn 10 1
 btn 10 0
 run 8000
 expect voices 0
-# una cuarta nota corta la más antigua: siguen siendo 3 voces, y la cortada se apaga sin clic.
-# Para que un clic no se esconda: las notas viejas suenan fuerte y sostenidas (Mano en redoble) y la nueva
-# entra despacio y sin agudos (Golpe abajo). build/test/corte.wav: la cuarta nota a los 1,5 s
-# (tools/clicks.py build/test/corte.wav 1.5 lo mide)
+# una nota del patrón con las 3 voces ocupadas (en directo) corta la más antigua: siguen siendo 3 voces, y la
+# cortada se apaga sin clic (manda el patrón, DISENO.md 4.7). Para que un clic no se esconda: las notas viejas
+# suenan fuerte y sostenidas (Mano en redoble) y la nueva entra despacio y sin agudos (Golpe abajo).
+# build/test/corte.wav: la nota del patrón a los 1,5 s (tools/clicks.py build/test/corte.wav 1.5 lo mide)
+reset
+master 4096
 knob 1 0
 knob 2 100
+btn 9 1
+btn 9 0
+key 12 1
+key 12 0
+btn 9 1
+btn 9 0
+run 3000
 wav corte
 key 0 1
 key 4 1
 key 7 1
 run 1500
-key 12 1
-run 400
+btn 10 1
+btn 10 0
+run 100
+btn 10 1
+btn 10 0
+run 300
 expect voices 3
 key 0 0
 key 4 0
 key 7 0
-key 12 0
 run 3000
 wavstop
 
@@ -826,24 +840,36 @@ run 100
 expect voices 2
 run 8000
 expect voices 0
-# cortes de cuerdas sin clic: tres cuerdas sostenidas (trémolo) y una cuarta que entra despacio
+# cortes de cuerdas sin clic: tres cuerdas sostenidas (trémolo) y una nota del patrón que entra despacio
 # (build/test/corte_cuerda.wav: lo que se oye al cortar es el punteo nuevo; con FADE_MS de 300 ms o de 0,05 ms
 # tools/clicks.py build/test/corte_cuerda.wav 1.5 da casi lo mismo: el corte no añade clic)
 knob 0 20
 knob 1 0
 knob 2 100
+btn 9 1
+btn 9 0
+btn 11 1
+btn 11 0
+key 12 1
+key 12 0
+btn 9 1
+btn 9 0
+run 3000
 wav corte_cuerda
 key 0 1
 key 4 1
 key 7 1
 run 1500
-key 12 1
-run 400
+btn 10 1
+btn 10 0
+run 100
+btn 10 1
+btn 10 0
+run 300
 expect voices 3
 key 0 0
 key 4 0
 key 7 0
-key 12 0
 run 3000
 wavstop
 run 8000

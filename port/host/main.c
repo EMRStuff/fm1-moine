@@ -19,7 +19,7 @@
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
- *                     mode (0 Grid, 1 Instrumento), rec, cursor, length, tempo, swing, playing, head (el paso
+ *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I), symp (1: cuerdas simpáticas sonando),
  *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
@@ -132,7 +132,6 @@ static int value_of(const char *w)
     if (!strcmp(w, "volume")) return moine_volume();
     if (!strcmp(w, "octave")) return moine_octave();
     if (!strcmp(w, "mode")) return moine_mode();
-    if (!strcmp(w, "rec")) return moine_rec();
     if (!strcmp(w, "cursor")) return moine_cursor();
     if (!strcmp(w, "length")) return moine_length();
     if (!strcmp(w, "tempo")) return moine_tempo();

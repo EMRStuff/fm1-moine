@@ -498,42 +498,44 @@ static void strike(voice_t *p, int note, int live)
     p->age = ++clock_age;
 }
 
-/* qué voz usa una nota nueva (DISENO.md 2 y 4.7):
+/* qué voz usa una nota nueva (DISENO.md 2 y 4.7, v1.5: manda el patrón). Devuelve 1 si la nota suena:
  *   - si esa nota aún suena (patrón o directo), se vuelve a golpear esa voz: el golpe se suma a lo que suena.
- *     Si la tecla de esa voz sigue pulsada, sigue siendo del directo (al soltarla se apaga);
+ *     Si la tecla de esa voz sigue pulsada, sigue siendo del directo (al soltarla se acaba el redoble);
  *   - una voz libre (en silencio), si la hay;
- *   - si no, se corta la nota más antigua del patrón (se apaga en FADE_MS, sin clic);
- *   - si las 3 son del directo: el directo corta su nota más antigua; el patrón no corta el directo. */
-void voices_play(int note, int live)
+ *   - si no, en directo: no suena (nunca se corta una nota del patrón por tocar en directo);
+ *   - si no, del patrón: se corta su nota más antigua del patrón (y si las 3 son del directo, la más antigua
+ *     del directo). Se apaga en FADE_MS, sin clic. */
+int voices_play(int note, int live)
 {
     voice_t *best = 0;
     int v;
     if (note < 0 || note > 127)
-        return;
+        return 0;
     for (v = 0; v < NVOICES; v++)
         if (voice[v].awake && voice[v].note == note) {
             int keep = live || held(&voice[v]);
             if (voice[v].string != (g_knob[K_MATERIA] * 0.01f < MATERIA_CUERDA))
                 cut(&voice[v]);                      /* ha cruzado el 25 %: la nota vieja se apaga, la nueva es otra */
             strike(&voice[v], note, keep);
-            return;
+            return 1;
         }
     for (v = 0; v < NVOICES; v++)
         if (!voice[v].awake) {
             strike(&voice[v], note, live);
-            return;
+            return 1;
         }
+    if (live)
+        return 0;                                    /* manda el patrón: la nota en directo que llega tarde, no */
     for (v = 0; v < NVOICES; v++)                    /* la más antigua del patrón */
         if (!voice[v].live && (!best || voice[v].age < best->age))
             best = &voice[v];
-    if (!best && live)
-        for (v = 0; v < NVOICES; v++)                /* todas en directo: la más antigua */
+    if (!best)
+        for (v = 0; v < NVOICES; v++)                /* las 3 en directo: la más antigua */
             if (!best || voice[v].age < best->age)
                 best = &voice[v];
-    if (best) {
-        cut(best);
-        strike(best, note, live);
-    }
+    cut(best);
+    strike(best, note, 0);
+    return 1;
 }
 
 void voices_release(int note)                        /* soltar la tecla: se acaba el redoble; la cola sigue */

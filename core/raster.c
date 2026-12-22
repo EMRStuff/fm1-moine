@@ -12,6 +12,7 @@
  * una sola vez (como un camino del canvas: la cobertura del trazo entero es el máximo de la de sus tramos). */
 #include "internal.h"
 #include "scene_font.h"
+#include "scene_words.h"
 
 enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57 };
 typedef struct {
@@ -28,8 +29,8 @@ typedef struct {
 #define MAXPRIM 480
 #define MAXPTS 1280                                  /* (x, y) */
 #define MAXSEG 48                                    /* tramos de una línea, como mucho (la cuerda: 48) */
-typedef struct {                                     /* todo vive en g_screen (la imagen del Grid, que en */
-    prim_t prims[MAXPRIM];                           /* Instrumento no se usa): ver internal.h */
+typedef struct {                                     /* la memoria de la pantalla (DISENO.md 7: hay una sola) */
+    prim_t prims[MAXPRIM];
     float pts[2 * MAXPTS];
     uint8_t tmp[MOINE_W * RASTER_ROWS * 3];          /* la franja de moine_band */
     struct {                                         /* band_poly: los tramos de la línea que se dibuja */
@@ -38,8 +39,8 @@ typedef struct {                                     /* todo vive en g_screen (l
         int act[MAXSEG];
     } seg;
 } scene_mem_t;
-typedef char scene_mem_fits[sizeof(scene_mem_t) <= sizeof(screen_mem_t) ? 1 : -1];
-#define SM ((scene_mem_t *)(void *)&g_screen)
+static scene_mem_t scene_mem;
+#define SM (&scene_mem)
 #define prims (SM->prims)
 #define pts (SM->pts)
 static int nprim, npts;
@@ -160,9 +161,20 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
     }
 }
 
+/* las 6 cifras del marcador (0..5) y las 2 palabras del recuadro (6 JAM, 7 SEQ): la misma letra */
+static const scene_font_slot_t *slot_of(int slot) { return slot < 6 ? &SCENE_FONT[slot] : &SCENE_WORD[slot - 6]; }
+
+void dl_word(int seq)
+{
+    if (seq)
+        dl_glyph(7, 0, SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
+    else
+        dl_glyph(6, 0, 255, 255, 255);
+}
+
 void dl_glyph(int slot, int digit, int r, int g, int b)
 {
-    const scene_font_slot_t *s = &SCENE_FONT[slot];
+    const scene_font_slot_t *s = slot_of(slot);
     prim_t *p = add(PR_GLYPH, (float)s->x, (float)s->y, (float)(s->x + s->w - 1), (float)(s->y + s->h - 1), r, g, b, 1.0f);
     if (p) { p->slot = (uint8_t)slot; p->digit = (uint8_t)digit; }
 }
@@ -386,7 +398,7 @@ static void band_arc(const prim_t *p, int y0, int rows, uint8_t *rgb)
 
 static void band_glyph(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
-    const scene_font_slot_t *s = &SCENE_FONT[p->slot];
+    const scene_font_slot_t *s = slot_of(p->slot);
     const uint8_t *m = s->mask + (uint32_t)p->digit * (uint32_t)(s->w * s->h);
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
     for (y = ya; y <= yb; y++)

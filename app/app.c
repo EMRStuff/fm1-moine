@@ -117,6 +117,7 @@ void app_frame(void)
     input();
     cpu_report();
     save_if_asked();
+    moine_battery(plat_battery());                    /* 0..3; 4 = enchufado por USB, -1 sin leer: el tridente USB */
     if (moine_frame(plat_ms()))
         screen_send();
     plat_glow(1);                                     /* los botones apagados brillan un poco: se ven a oscuras */

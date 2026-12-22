@@ -17,7 +17,7 @@ static const int KNOB_START[NKNOBS] = {30, 45, 40, 25};
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
-int g_debug, g_cpu_avg = -1, g_cpu_max = -1;
+int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 
 #define NOTE_F3 53                                   /* la primera tecla del FM-1 */
 #define MAX_GESTURE 3                                /* notas por paso (DISENO.md 4.1 y 4.5) */
@@ -317,6 +317,8 @@ void moine_encoder(int enc, int detents)
 void moine_panic(void) { send_live(Q_SILENCE); }
 
 int moine_debug(void) { return g_debug; }
+
+void moine_battery(int level) { g_battery = level >= 0 && level <= 3 ? level : -1; }   /* 4 (USB) o -1: sin dato */
 
 void moine_cpu(int avg_tenths, int max_tenths)
 {

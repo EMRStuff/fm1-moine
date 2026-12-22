@@ -92,7 +92,7 @@ void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
-void dl_text_right(float x1, int y, const char *s, int r, int g, int b);   /* letras de las notas, acaba en x1 */
+void dl_text_center(float cx, int y, const char *s, int r, int g, int b);   /* letras de las notas, centradas en cx */
 void dl_quiet(int on);                               /* 1: lo que sigue no cuenta para dl_rows (la tira de abajo) */
 void dl_touch(int y0, int y1);                       /* estas filas cambiaron (lo quieto que cambia) */
 void strip_draw(uint32_t now_ms);                    /* la tira de abajo (strip.c): recuadro, grid pequeño y notas */
@@ -142,4 +142,4 @@ void ui_init(void);
 extern char g_toast[20];
 extern uint32_t g_toast_until, g_saved_until;       /* g_saved_until: "SAVED" en pantalla (0: no) */
 void dl_saved(void);                                 /* la palabra SAVED, arriba a la derecha */
-extern int g_debug, g_cpu_avg, g_cpu_max;            /* modo de depuración; CPU del audio en décimas de % */
+extern int g_debug, g_cpu_avg, g_cpu_max, g_battery;   /* g_battery: 0..3 (llena), 4 USB, -1 sin dato */            /* modo de depuración; CPU del audio en décimas de % */

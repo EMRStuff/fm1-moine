@@ -25,6 +25,7 @@
  *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos),
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
+ *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas
  *   mono              comprobar que en lo último que sonó la izquierda y la derecha son iguales
@@ -194,6 +195,7 @@ int main(int argc, char **argv)
             unsigned s, d1, d2;
             if (sscanf(line, "%*s %x %x %x", &s, &d1, &d2) == 3) moine_midi((uint8_t)s, (uint8_t)d1, (uint8_t)d2);
         } else if (!strcmp(w, "cpu")) moine_cpu(atoi(a), b);
+        else if (!strcmp(w, "battery")) moine_battery(atoi(a));
         else if (!strcmp(w, "run")) run((uint32_t)atoi(a));
         else if (!strcmp(w, "shot")) shot(a, 0);
         else if (!strcmp(w, "shot888")) shot(a, 1);

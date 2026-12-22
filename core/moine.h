@@ -67,6 +67,9 @@ uint32_t moine_button_leds(void);                    /* bit b = MOINE_BTN_b */
  * CPU que gasta el audio, que mide el port (el motor no sabe de relojes): avg y max en décimas de %. */
 int moine_debug(void);                               /* 1 = encendido */
 void moine_cpu(int avg_tenths, int max_tenths);
+/* la batería, para su barra de arriba a la derecha: 0 (vacía) .. 3 (llena), como plat_battery de fm1-base; 4 (USB)
+ * o -1 (sin leer): sin dato, se ve un tridente USB enano. La barra de CPU enseña la media de moine_cpu */
+void moine_battery(int level);
 
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */

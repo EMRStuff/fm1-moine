@@ -4,7 +4,7 @@
 //                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
 //   node tools/screen_ref.mjs words      las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo, y SAVED, con la
 //                                        misma letra que el tempo -> core/scene_words.h
-//   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (Do4, Sol#3...) de la tira de
+//   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (C, F#...) encima del reloj 4
 //                                        abajo (DISENO.md 4.8), con la letra del tempo -> core/scene_letters.h
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
 //                                        fotogramas después de tocar -> build/screen/nota_XX.png. La
@@ -176,7 +176,7 @@ document.getElementById('out').textContent=JSON.stringify(res);
 // ---- 1c. las letras de las notas (DISENO.md 4.8, v1.5) ---------------------------------------------
 // Cada letra, en blanco, en un sitio entero (x = 10, y = WORD_Y): el motor las pone en su píxel redondeado
 // (la letra es monoespaciada: avance fijo) y en tres filas a 15 px. Una caja común para todas.
-export const LETTERS = "DoReMiFaSolLaSi#-0123456789".split("").filter((c, i, a) => a.indexOf(c) === i).join("");
+export const LETTERS = "CDEFGAB#";                  // los nombres en inglés, sin octava (Alberto, 22/12/2026)
 function letters() {
     const page = `<!DOCTYPE html><meta charset="utf-8"><canvas id=c width=240 height=240></canvas><pre id="out"></pre>
 <script>

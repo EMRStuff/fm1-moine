@@ -512,6 +512,18 @@ reset
 btn 9 1
 btn 9 0
 
+# 18. arriba a la derecha (Alberto, 22/12/2026): CPU (blanco) y batería (rosa) en barras enanas; sin dato de batería,
+#     un tridente USB; SAVED las tapa. build/test/arriba_*.ppm
+cpu 420 600
+battery 2
+frames 2
+shot arriba_barras
+battery 4
+frames 2
+shot arriba_usb
+battery -1
+cpu -1 -1
+
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
 # Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
 run 3000

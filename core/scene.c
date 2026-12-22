@@ -514,8 +514,6 @@ static void render(uint32_t now)
         dl_glyph(5, sw % 10, (int)C[0], (int)C[1], (int)C[2]);
     }
 
-    if (g_saved_until)                               /* SAVE: "SAVED" arriba a la derecha (DISENO.md 1) */
-        dl_saved();
     strip_draw(now);                                 /* la tira de abajo (strip.c, DISENO.md 4.8; no es de la referencia) */
 
     if (g_debug) {                                   /* el modo de depuración (no es de la referencia) */

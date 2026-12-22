@@ -1,11 +1,13 @@
-/* Moine: la tira de abajo de la pantalla única (DISENO.md 3, 4.8 y 7, v1.5).
+/* Moine: la tira de abajo de la pantalla única (DISENO.md 3, 4.8 y 7, v1.5) y lo de arriba a la derecha.
  *   - a la izquierda, el recuadro: "JAM" en blanco o "SEQ" en rosa;
  *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, solo las de los sitios pares; con
  *     32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
  *     es un marco y el cabezal, la casilla iluminada;
- *   - a la derecha, las notas del paso del cursor, de grave (abajo) a aguda (arriba), con la letra del tempo.
- *     Una sola nota queda a la altura del recuadro; las otras dos, encima (sobre el 4.º reloj: lo eligió
- *     Alberto el 22/12/2026).
+ *   - las notas del paso del cursor en inglés y sin octava (C, F#...), encima del 4.º reloj y centradas con él, de
+ *     grave (abajo) a aguda (arriba), con la letra del tempo (Alberto, 22/12/2026);
+ *   - arriba a la derecha, en la fila del tempo: la CPU del audio (blanco) y la batería (rosa), dos barras enanas sin
+ *     borde sobre una pista tenue (el color de los relojes); sin dato de batería (USB, la web), un tridente USB enano.
+ *     "SAVED" las tapa mientras sale.
  * Todo va en la lista de trazos de scene.c (raster.c) como algo quieto: se dibuja en las franjas que se envían,
  * pero solo pide enviar sus filas cuando cambia lo que enseña (DISENO.md 4.8: solo se redibuja lo que cambia). */
 #include "internal.h"
@@ -39,11 +41,23 @@
 #define DOT_W 1                                      /* cada puntito: DOT_W x DOT_H píxeles, nítido */
 #define DOT_H 1
 
-/* las notas: alineadas a la derecha en NOTE_X1, la de abajo con el texto del recuadro (WORD_Y = 225 en
- * tools/screen_ref.mjs) y las demás NOTE_PITCH px más arriba cada una */
-#define NOTE_X1 230.0f
-#define NOTE_Y 225
-#define NOTE_PITCH 15
+/* las notas: centradas en NOTE_CX (el 4.º reloj, scene.c: x = 36 + 3 · 56), la de abajo con su texto en NOTE_Y
+ * (las letras ocupan de NOTE_Y + 1 a NOTE_Y + 10: 4 px por encima del reloj, que empieza en y ~190) y las demás
+ * NOTE_PITCH px más arriba cada una */
+#define NOTE_CX 204.0f
+#define NOTE_Y 176
+#define NOTE_PITCH 13
+
+/* las barras de arriba a la derecha, pixel perfect: BAR_W x BAR_H px, acabando en x = 229 (como SAVED); la CPU en
+ * y = CPU_Y y la batería en y = BAT_Y, dentro de la fila del tempo (sus cifras: y 10..19) */
+#define BAR_X0 218
+#define BAR_W 12
+#define BAR_H 2
+#define CPU_Y 12
+#define BAT_Y 16
+#define TRACK_R 140                                  /* la pista: el color apagado de los relojes (tint(.55, 0)) */
+#define TRACK_G 77
+#define TRACK_B 124
 
 /* lo que enseña la tira: si cambia, se vuelven a enviar sus filas */
 typedef struct {
@@ -58,15 +72,57 @@ static uint32_t split_t0;
 
 static float sm(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return x * x * (3.0f - 2.0f * x); }
 
-static void note_name(int n, char *out)              /* 60 -> "Do4" (el Do central: Do4) */
+static void note_name(int n, char *out)              /* 61 -> "C#": en inglés y sin octava */
 {
-    static const char *const NAME[12] = {"Do", "Do#", "Re", "Re#", "Mi", "Fa", "Fa#", "Sol", "Sol#", "La", "La#", "Si"};
+    static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     const char *s = NAME[n % 12];
-    int o = n / 12 - 1, k = 0;
+    int k = 0;
     while (*s) out[k++] = *s++;
-    if (o < 0) { out[k++] = '-'; o = -o; }
-    out[k++] = (char)('0' + o);
     out[k] = 0;
+}
+
+static void bar(int y, int fill, int r, int g, int b)   /* una barra: la pista y, encima, fill píxeles llenos */
+{
+    if (fill < BAR_W)
+        dl_rect((float)(BAR_X0 + fill), (float)y, (float)(BAR_X0 + BAR_W), (float)(y + BAR_H), TRACK_R, TRACK_G, TRACK_B);
+    if (fill > 0)
+        dl_rect((float)BAR_X0, (float)y, (float)(BAR_X0 + fill), (float)(y + BAR_H), r, g, b);
+}
+
+static void usb_icon(int r, int g, int b)            /* el tridente USB, 12 x 5 px, donde va la batería */
+{
+    static const char *const ICON[5] = {
+        "......##....",
+        ".....#....#.",
+        "############",
+        "...#......#.",
+        "....##......",
+    };
+    int x, y;
+    for (y = 0; y < 5; y++)
+        for (x = 0; x < BAR_W; x++)
+            if (ICON[y][x] == '#') {
+                int x1 = x;
+                while (x1 + 1 < BAR_W && ICON[y][x1 + 1] == '#') x1++;   /* un rectángulo por tramo */
+                dl_rect((float)(BAR_X0 + x), (float)(BAT_Y - 1 + y), (float)(BAR_X0 + x1 + 1), (float)(BAT_Y + y), r, g, b);
+                x = x1;
+            }
+}
+
+/* arriba a la derecha: SAVED (DISENO.md 1) o las barras de CPU y batería. Cambian poco y van en filas que se
+ * envían siempre (las del tempo): no son quietas */
+static void hud_draw(void)
+{
+    int cpu = g_cpu_avg, bat = g_battery;
+    if (g_saved_until) {
+        dl_saved();
+        return;
+    }
+    bar(CPU_Y, cpu < 0 ? 0 : (cpu * BAR_W + 500) / 1000 > BAR_W ? BAR_W : (cpu * BAR_W + 500) / 1000, 255, 255, 255);
+    if (bat >= 0 && bat <= 3)
+        bar(BAT_Y, bat * BAR_W / 3, SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
+    else
+        usb_icon(SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
 }
 
 static int same(const shown_t *a, const shown_t *b)
@@ -132,6 +188,7 @@ void strip_draw(uint32_t now)
     for (i = 0; i < n; i++)
         note_name(notes[i], s.notes[i]);
 
+    hud_draw();
     if (!shown_ok || !same(&s, &shown)) {            /* cambió: se envían sus filas (y las de las notas de antes) */
         int top = STRIP_ROW0, k0;
         for (k0 = 0; k0 < 3; k0++)
@@ -162,8 +219,8 @@ void strip_draw(uint32_t now)
         frame(GRID_X0 + GRID_PITCH * col, c >= 16 ? yb : ya, rr, gg, bb);
     }
 
-    /* las notas del paso del cursor, alineadas a la derecha */
+    /* las notas del paso del cursor, centradas encima del 4.º reloj */
     for (k = 0; k < n; k++)
-        dl_text_right(NOTE_X1, NOTE_Y - NOTE_PITCH * k, s.notes[k], 255, 255, 255);
+        dl_text_center(NOTE_CX, NOTE_Y - NOTE_PITCH * k, s.notes[k], 255, 255, 255);
     dl_quiet(0);
 }

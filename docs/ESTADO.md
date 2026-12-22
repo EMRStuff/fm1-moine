@@ -12,6 +12,10 @@
   - En JAM nada escribe y REC no hace nada. El teclado MIDI hace lo mismo que las teclas.
   - Voces: manda el patrón. Sin voz libre, una nota en directo no suena; el patrón nunca se corta por tocar.
   - Al girar las ruedas ya no sale ningún mensaje. La luz de REC ya no se usa.
+- **Arriba a la derecha y notas en inglés (22/12/2026, pedido por Alberto).** Por revisar en la web.
+  - Dos barras enanas (12 × 2 px, sin borde, sobre la pista tenue de los relojes) en la fila del tempo: la CPU del audio en blanco (la media que mide el aparato) y la batería en rosa (4 niveles de fm1-base). Sin dato de batería (enchufado por USB, o en la web) sale un tridente USB enano en rosa. En la web la CPU no se mide: solo la pista. "SAVED" las tapa 1,5 s.
+  - Las notas del paso del cursor, en inglés y sin octava (C, F#...), apiladas encima del 4.º reloj y centradas con él, sin tocarlo. Si el paso tiene la misma nota en dos octavas, sale dos veces.
+  - DISENO.md 4.8 aún dice "a la derecha del grid" y "Do4": falta cambiarlo si Alberto lo pide.
 - **La cuerda crece con Materia (22/12/2026, pedido por Alberto).** De Materia 0 % a 25 % la cuerda va del 70 % al 100 % de su largo, en línea recta con la rueda, encogiéndose hacia el centro; los puntos de los extremos van con ella y la vibración es igual de grande. Al 25 %, sin salto hacia la placa (`STR_LEN_MIN` en `core/scene.c`).
 - **Voces: abre paso lo último que suena (22/12/2026, pedido por Alberto).** Por probar en la web.
   - Fallo arreglado: en JAM, tras 3 notas, la 4.ª no sonaba hasta que callaba alguna cola (varios segundos), aunque las 3 fueran del directo. Parecían teclas rotas.

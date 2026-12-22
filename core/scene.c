@@ -16,6 +16,9 @@
 #define PI M_PI_F
 #define T (2.0f * PI)
 static const float CX = 120.0f, CY = 94.0f;
+/* los relojes de las ruedas: la referencia los pone en y = 213; aquí 6 px más arriba, para que no toquen la tira
+ * de abajo (el recuadro JAM/SEQ y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
+#define CLOCK_Y 207.0f
 static const float C[3] = {255, 140, 226}, HI[3] = {255, 226, 247};
 static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 5}, {1, 5}, {2, 5}, {3, 5}};
 
@@ -477,7 +480,7 @@ static void render(uint32_t now)
      *      g.beginPath();g.arc(x,y,15,an(0)-Math.PI/2,an(1)-Math.PI/2);g.stroke();const h=an(q);g.strokeStyle='#fff';
      *      g.lineWidth=2.6;g.beginPath();g.moveTo(x+Math.sin(h)*4,y-Math.cos(h)*4);g.lineTo(x+Math.sin(h)*14,y-Math.cos(h)*14);g.stroke()}); */
     for (i = 0; i < 4; i++) {
-        float x = 36.0f + (float)i * 56.0f, y = 213.0f, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
+        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
         tint(0.55f, 0.0f, col);
         dl_arc(x, y, 15.0f, -120.0f * PI / 180.0f - PI / 2.0f, 120.0f * PI / 180.0f - PI / 2.0f, 2.6f, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;

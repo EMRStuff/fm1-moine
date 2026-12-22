@@ -18,6 +18,11 @@
   - Abajo a la derecha, las notas del paso del cursor (Do4, Sol#3...), de grave (abajo) a aguda, con la letra del tempo. La de abajo, a la altura del recuadro; las otras dos, encima del 4.º reloj (lo eligió Alberto).
   - Solo se vuelven a enviar las filas de la tira cuando cambia algo (`core/strip.c`).
   - EDIT: 8 → 16 → 32 → 8 (ya estaba).
+  - **Retoques pedidos por Alberto (22/12/2026):**
+    - Grid pixel perfect: casillas cuadradas de 7 × 7 píxeles, con 1 píxel entre cada una (también entre las dos filas). El marco del cursor va por dentro de la casilla. La mitosis se mueve de píxel en píxel.
+    - Los 4 relojes, 6 px más arriba (y = 207 en vez de 213): ya no tocan el recuadro ni el grid.
+    - La web escala la pantalla por un número entero (antes, ×1,31: unos píxeles salían dobles y otros no, y los huecos parecían distintos).
+    - **Al encender: SEQ.** Lo decidió Alberto; DISENO.md (3 y 4.9) aún dice JAM.
 - **Pantalla de animación (ORDEN 1):** la figura y la cámara de la referencia `docs/referencia/pantalla-v16.html`, portadas línea a línea (`core/scene.c`).
   - Materia: cuerda → placa → volumen → metal → cristal, con los saltos animados del 25 % y del 50 %.
   - Debajo, los cuatro relojes de las ruedas. Arriba, el tempo y el swing.
@@ -99,7 +104,7 @@
 
 Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Guardar: el botón SAVE guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Mantener REC 3 s borra el patrón (antes se pensó en 4 s). Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
 
-Ninguna abierta ahora mismo.
+- Al encender, SEQ (Alberto, 22/12/2026): falta cambiarlo en DISENO.md 3 y 4.9, que dicen JAM.
 
 ## 4. Siguiente paso recomendado
 

@@ -36,8 +36,7 @@ int main(void)
     _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
 #endif
     moine_init(44100);
-    moine_button(9, 1);                              /* SEQ */
-    moine_button(9, 0);
+                                                     /* (al encender ya está en SEQ) */
     /* la tira de abajo en su peor caso (DISENO.md 4.8): 32 pasos con 3 notas cada uno (3 puntitos en cada
      * casilla y 3 nombres de nota), y el patrón sonando (el cabezal iluminado) */
     moine_button(4, 1); moine_button(4, 0);          /* EDIT: 16 -> 32 */

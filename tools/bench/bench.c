@@ -37,6 +37,8 @@ static void setup(int inst)
     int k;
     (void)inst;
     moine_init(44100);
+    moine_button(9, 1);                          /* SEQ -> JAM: las teclas solo suenan (al encender, SEQ) */
+    moine_button(9, 0);
     moine_master(MOINE_MASTER_MAX);
     for (k = 0; k < 8; k++)
         moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine (3) */

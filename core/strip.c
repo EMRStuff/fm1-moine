@@ -17,18 +17,17 @@
 #define BOX_Y1 238.5f
 #define BOX_LINE 1.0f
 
-/* el grid: 16 columnas de GRID_PITCH px; cada casilla, GRID_CELL px de ancho. Una fila: de GRID_Y0 a GRID_Y1
- * (centrada con el recuadro). Con 32 pasos, dos filas: la de arriba de SPLIT_A0 a SPLIT_A1 y la de abajo de
- * SPLIT_B0 a SPLIT_B1. Entre medias, la mitosis: SPLIT_MS. */
-#define GRID_X0 53.0f
-#define GRID_PITCH 8.0f
-#define GRID_CELL 7.0f
-#define GRID_Y0 227.0f
-#define GRID_Y1 235.0f
-#define SPLIT_A0 224.0f
-#define SPLIT_A1 230.0f
-#define SPLIT_B0 232.0f
-#define SPLIT_B1 238.0f
+/* el grid, pixel perfect (Alberto, 22/12/2026): casillas cuadradas de GRID_CELL x GRID_CELL píxeles enteros,
+ * con GRID_GAP píxeles entre cada una, en horizontal y entre las dos filas. Una fila, desde GRID_Y (centrada con
+ * el recuadro); con 32 pasos, la de arriba sube a SPLIT_A y la de abajo baja a SPLIT_B, de píxel en píxel
+ * (la mitosis, SPLIT_MS). El cursor es un marco de 1 px por dentro de la casilla: no toca el hueco. */
+#define GRID_CELL 7
+#define GRID_GAP 1
+#define GRID_PITCH (GRID_CELL + GRID_GAP)
+#define GRID_X0 53                                   /* 16 casillas: de 53 a 179 (el centro, 116) */
+#define GRID_Y 228                                   /* una fila: 228..234 (el centro, 231 = el del recuadro) */
+#define SPLIT_A 224                                  /* dos filas: 224..230 y 232..238 */
+#define SPLIT_B (SPLIT_A + GRID_PITCH)
 #define SPLIT_MS 300u
 #define STRIP_ROW0 222                               /* las filas de la tira (el recuadro y el grid) */
 #define STRIP_ROW1 239
@@ -37,7 +36,8 @@
 #define CELL_LIT 225                                 /* casilla del cabezal */
 #define DOT_ON_GREY 255                              /* los puntitos sobre una casilla, y sobre la iluminada */
 #define DOT_ON_LIT 0
-#define DOT_H 2.0f                                   /* cada puntito: 1 px de ancho y DOT_H de alto, nítido */
+#define DOT_W 1                                      /* cada puntito: DOT_W x DOT_H píxeles, nítido */
+#define DOT_H 1
 
 /* las notas: alineadas a la derecha en NOTE_X1, la de abajo con el texto del recuadro (WORD_Y = 225 en
  * tools/screen_ref.mjs) y las demás NOTE_PITCH px más arriba cada una */
@@ -79,25 +79,22 @@ static int same(const shown_t *a, const shown_t *b)
     return 1;
 }
 
-static void cell(float x, float y0, float y1, int count, int lit)
+static void cell(int x, int y, int count, int lit)
 {
-    static const int8_t DX[4][3] = {{0}, {3}, {2, 4}, {1, 3, 5}};   /* el píxel de cada puntito en la casilla */
-    float cy = m_floorf((y0 + y1) * 0.5f - DOT_H * 0.5f + 0.5f);
-    int v = lit ? CELL_LIT : CELL_GREY, d = lit ? DOT_ON_LIT : DOT_ON_GREY, i;
-    dl_rect(x, y0, x + GRID_CELL, y1, v, v, v);
+    static const int8_t DX[4][3] = {{0}, {3}, {2, 4}, {1, 3, 5}};   /* la columna de cada puntito en la casilla */
+    int v = lit ? CELL_LIT : CELL_GREY, d = lit ? DOT_ON_LIT : DOT_ON_GREY, i, dy = (GRID_CELL - DOT_H) / 2;
+    dl_rect((float)x, (float)y, (float)(x + GRID_CELL), (float)(y + GRID_CELL), v, v, v);
     for (i = 0; i < count; i++)
-        dl_rect(x + (float)DX[count][i], cy, x + (float)DX[count][i] + 1.0f, cy + DOT_H, d, d, d);
+        dl_rect((float)(x + DX[count][i]), (float)(y + dy), (float)(x + DX[count][i] + DOT_W), (float)(y + dy + DOT_H), d, d, d);
 }
 
-static void frame(float x, float y0, float y1, int r, int g, int b)   /* el marco del cursor, 1 px por fuera */
+static void frame(int x, int y, int r, int g, int b)   /* el marco del cursor: el borde de 1 px de la casilla */
 {
-    float xy[10];
-    xy[0] = x - 0.5f;             xy[1] = y0 - 0.5f;
-    xy[2] = x + GRID_CELL + 0.5f; xy[3] = y0 - 0.5f;
-    xy[4] = x + GRID_CELL + 0.5f; xy[5] = y1 + 0.5f;
-    xy[6] = x - 0.5f;             xy[7] = y1 + 0.5f;
-    xy[8] = xy[0];                xy[9] = xy[1];
-    dl_poly(xy, 5, 1.0f, r, g, b, 1.0f);
+    float x0 = (float)x, y0 = (float)y, x1 = (float)(x + GRID_CELL), y1 = (float)(y + GRID_CELL);
+    dl_rect(x0, y0, x1, y0 + 1.0f, r, g, b);
+    dl_rect(x0, y1 - 1.0f, x1, y1, r, g, b);
+    dl_rect(x0, y0 + 1.0f, x0 + 1.0f, y1 - 1.0f, r, g, b);
+    dl_rect(x1 - 1.0f, y0 + 1.0f, x1, y1 - 1.0f, r, g, b);
 }
 
 void strip_draw(uint32_t now)
@@ -106,7 +103,8 @@ void strip_draw(uint32_t now)
     int seq = g_mode == MODE_SEQ, rr = seq ? SEQ_PINK_R : 255, gg = seq ? SEQ_PINK_G : 255, bb = seq ? SEQ_PINK_B : 255;
     int len = g_len, head = g_head, i, k, n, notes[3];
     uint32_t w;
-    float split, ya0, ya1, yb0, yb1;
+    float split;
+    int ya, yb;
 
     /* lo que enseña ahora */
     for (i = 0; i < (int)sizeof s; i++)
@@ -151,23 +149,17 @@ void strip_draw(uint32_t now)
         dl_word(seq);
     }
 
-    /* el grid: con 32, la fila de abajo (pasos 17..32) sale de la de arriba */
-    ya0 = GRID_Y0 + (SPLIT_A0 - GRID_Y0) * split; ya1 = GRID_Y1 + (SPLIT_A1 - GRID_Y1) * split;
-    yb0 = GRID_Y0 + (SPLIT_B0 - GRID_Y0) * split; yb1 = GRID_Y1 + (SPLIT_B1 - GRID_Y1) * split;
+    /* el grid: con 32, la fila de abajo (pasos 17..32) sale de la de arriba, de píxel en píxel */
+    ya = GRID_Y + (int)m_floorf((float)(SPLIT_A - GRID_Y) * split + 0.5f);
+    yb = GRID_Y + (int)m_floorf((float)(SPLIT_B - GRID_Y) * split + 0.5f);
     if (len == SEQ_STEPS)
         for (i = 16; i < 32; i++)
-            cell(GRID_X0 + GRID_PITCH * (float)(i - 16), yb0, yb1, s.count[i], i == s.head);
-    for (i = 0; i < (len < 16 ? len : 16); i++) {
-        int col = len == 8 ? 2 * i : i;
-        cell(GRID_X0 + GRID_PITCH * (float)col, ya0, ya1, s.count[i], i == s.head);
-    }
+            cell(GRID_X0 + GRID_PITCH * (i - 16), yb, s.count[i], i == s.head);
+    for (i = 0; i < (len < 16 ? len : 16); i++)
+        cell(GRID_X0 + GRID_PITCH * (len == 8 ? 2 * i : i), ya, s.count[i], i == s.head);
     {                                                /* el cursor */
         int c = g_cursor, col = len == 8 ? 2 * c : c % 16;
-        float x = GRID_X0 + GRID_PITCH * (float)col;
-        if (c >= 16)
-            frame(x, yb0, yb1, rr, gg, bb);
-        else
-            frame(x, ya0, ya1, rr, gg, bb);
+        frame(GRID_X0 + GRID_PITCH * col, c >= 16 ? yb : ya, rr, gg, bb);
     }
 
     /* las notas del paso del cursor, alineadas a la derecha */

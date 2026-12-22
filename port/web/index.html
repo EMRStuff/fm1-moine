@@ -89,6 +89,16 @@ const send = (m) => { if (node) node.port.postMessage(m); };
 
 // ---- la pantalla
 const scr = $("screen").getContext("2d");
+// la pantalla a un número entero de píxeles del aparato por cada uno de los 240: así cada píxel mide lo mismo
+// (pixel perfect). Hasta 400 px de ancho (más los 16 del borde), en píxeles reales de la pantalla del ordenador.
+function fitScreen() {
+  const c = $("screen"), dpr = window.devicePixelRatio || 1;
+  const avail = Math.min(c.parentElement.clientWidth - 16, 400);
+  const k = Math.max(1, Math.floor(avail * dpr / 240));
+  c.style.width = (240 * k / dpr + 16) + "px";
+}
+fitScreen();
+window.addEventListener("resize", fitScreen);
 scr.fillStyle = "#0a0a0e"; scr.fillRect(0, 0, 240, 240);
 
 // ---- las ruedas: arrastrar 12 px = un paso (arriba = horario)

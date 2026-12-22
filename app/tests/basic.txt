@@ -4,6 +4,11 @@
 # Paso 3: la voz de madera, Octava - y +, el volumen MASTER y el modo de depuración.
 wait 600
 shot boot.png
+# al encender, SEQ (Alberto, 22/12/2026); las teclas de las pruebas del sonido, en JAM (no escriben)
+expect mode 1
+tap SEQ
+wait 30
+expect mode 0
 expect volume 50
 # MASTER: el simulador de fm1-base la mueve; la app se la pasa al motor
 master 3277

@@ -12,6 +12,13 @@
   - En JAM nada escribe y REC no hace nada. El teclado MIDI hace lo mismo que las teclas.
   - Voces: manda el patrón. Sin voz libre, una nota en directo no suena; el patrón nunca se corta por tocar.
   - Al girar las ruedas ya no sale ningún mensaje. La luz de REC ya no se usa.
+- **SAVE y REC mantenido (22/12/2026).** Por revisar en la web.
+  - SAVE guarda al momento el patrón (32 pasos), el largo, el sonido (4 ruedas), el tempo y el swing, y arriba a la derecha sale "SAVED" 1,5 s (letra del tempo). Un solo hueco, se sobrescribe siempre.
+  - Al encender se carga lo guardado: parado, cursor en el paso 1, octava 0, SEQ. Si lo guardado no vale (o no hay), lo de partida.
+  - En el FM-1, lo guarda fm1-base en su sitio reservado (`OBJ_STATE`, dos copias: un corte de corriente a medias deja la anterior). Mientras escribe en la flash el sonido puede pararse un instante: lo hace fm1-base, se verá en el aparato.
+  - En la web, en el navegador (localStorage): vuelve al recargar la página.
+  - Mantener REC 3 s borra los 32 pasos, en JAM y en SEQ, sin mensaje. Largo, tempo, swing, sonido y lo guardado no cambian.
+  - Probado en el ordenador (`tests/core.txt` 15 y 16), en el simulador de fm1-base con su flash (apagar y encender) y la web en Node.
 - **ORDEN G2 (22/12/2026): el grid pequeño y las notas.** Por revisar en la web.
   - Abajo en el centro, 16 casillas. Con 8 pasos solo se ven las de los sitios pares (mismo ancho). Con 32, una segunda fila sale de la primera en ~0,3 s (la "mitosis").
   - Cada casilla, de 0 a 3 puntitos. Cursor = marco (blanco en JAM, rosa en SEQ). Cabezal = casilla iluminada.
@@ -78,6 +85,7 @@
   - Optimizada (21/12/2026): de ~0,7-0,8 ms a ~0,3-0,5 ms por fotograma en este PC (~40 % menos). Con 3 notas, a 25 por segundo, es ~1-1,2 veces lo que gasta el audio de h1 (antes ~1,6-1,9).
   - En el FM-1 no se sabe si llega a 25 fps: hay que medirlo en el aparato (modo de depuración).
   - Lo que más gasta siguen siendo las aristas.
+- **Tras SAVE:** flash 128,8 KB (+2,6 %), RAM 220,8 KB (−0,4 %). Sin aviso.
 - **Tras G2:** flash 127,6 KB (+1,6 %; las letras de las notas, 2 KB), RAM 220,6 KB (−0,4 %). Sin aviso.
 - **RAM tras G1:** 220,5 KB de 456 KB (48,4 %); quedan libres unos 235 KB. Flash 122,6 KB (−2,4 %).
   - Quitar la imagen del Grid solo libera ~1 KB: esos 57,6 KB eran compartidos y la animación usa casi todos (lista de trazos ~29 KB, puntos 10 KB, franja de envío y tramos). Se podría recortar si en el aparato se ve que sobran trazos.
@@ -111,6 +119,6 @@ Ninguna abierta ahora mismo.
 1. **Programar lo decidido en DISENO.md v1.5** (aprobada el 22/12/2026; aún no está en el programa):
    - hecho en G1: una sola pantalla, recuadro JAM/SEQ, modos JAM y SEQ, voces, sin nombre de rueda;
    - hecho en G2: el grid pequeño con la mitosis y las notas del paso;
-   - SAVE: guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Al encender se carga;
-   - mantener REC 3 s: borra el patrón entero.
+   - hecho: SAVE (con "SAVED" y carga al encender) y mantener REC 3 s.
+   Con esto está todo lo de DISENO.md v1.5 en el programa.
 2. Después, con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla en el FM-1 (modo de depuración).

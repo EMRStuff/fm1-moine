@@ -41,7 +41,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Hay **una sola pantalla**: ya no existen ni la pantalla de Grid ni la de Instrumento por separado (ver 7).
 - **JAM:** tocar. Las teclas suenan pero no escriben. Una pulsación corta de REC no hace nada; mantenerlo 3 s borra el patrón (ver 4.5).
 - **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
-- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: JAM.
+- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: SEQ (decidido por Alberto el 22/12/2026).
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
 - JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en rosa (#ff8ce2). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
@@ -106,7 +106,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 ### 4.9 Al encender
 - Si hay algo guardado: el patrón, el largo, el sonido, el tempo y el swing tal como se guardaron, y el patrón parado.
 - Si no: patrón vacío, largo 16, tempo 100, swing 0 y el sonido de partida.
-- Siempre: parado, cursor en el paso 1, octava 0, modo JAM.
+- Siempre: parado, cursor en el paso 1, octava 0, modo SEQ.
 
 ### 4.10 Fuera de v1
 - Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, varios patrones o espacios de guardado, escalas, copiar y pegar pasos.

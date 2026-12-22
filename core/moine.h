@@ -78,6 +78,7 @@ int moine_tempo(void);                               /* BPM */
 int moine_swing(void);                               /* % */
 int moine_playing(void);                             /* 1 = Play */
 int moine_head(void);                                /* el paso que suena, 1..32 (0: parado) */
+int moine_sounding(int note);                        /* 1: esa nota (MIDI) suena en alguna voz */
 int moine_voices_active(void);                       /* voces que suenan, 0..3 */
 int moine_sympathetic(void);                         /* 1: las cuerdas simpáticas de Brasa suenan */
 int moine_knob(int k);                               /* ruedas de sonido 0..3 (Materia, Golpe, Mano, Brasa): 0..100 */

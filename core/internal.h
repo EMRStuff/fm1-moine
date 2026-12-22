@@ -105,10 +105,12 @@ const uint8_t *ui_font57(char ch);                   /* la letra 5 x 7 de ui.c (
 /* ---- las voces (voice.c): golpes que hacen sonar el resonador de Rings. Solo desde el audio. ---- */
 #define NVOICES 3                                    /* DISENO.md 2 y 4.7 */
 void voices_init(uint32_t sample_rate);
-int voices_play(int note, int live);                 /* golpear una nota (live 1: directo, 0: patrón): 1 si suena */
+int voices_play(int note, int live);                 /* golpear una nota (live 1: directo, 0: patrón): 1 si suena
+                                                      * (sin voz libre, corta la que empezó a sonar antes) */
 void voices_release(int note);                       /* soltar una nota en directo (el roce se apaga) */
 void voices_silence(void);
 int voices_active(void);
+int voices_sounding(int note);                       /* 1: alguna voz suena con esa nota */
 int voices_sympathetic(void);                         /* 1: las cuerdas simpáticas suenan (gastan) */
 void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n muestras en l y r; tmp: 3n */
 

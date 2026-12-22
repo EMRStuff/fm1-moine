@@ -524,17 +524,13 @@ int voices_play(int note, int live)
             strike(&voice[v], note, live);
             return 1;
         }
-    if (live)
-        return 0;                                    /* manda el patrón: la nota en directo que llega tarde, no */
-    for (v = 0; v < NVOICES; v++)                    /* la más antigua del patrón */
-        if (!voice[v].live && (!best || voice[v].age < best->age))
+    /* sin voz libre: se corta la que empezó a sonar antes, sea del patrón o en directo, y la nueva siempre suena
+     * (Alberto, 22/12/2026: tocar en JAM encima del patrón abre paso, más de directo). El corte, sin clic */
+    for (v = 0; v < NVOICES; v++)
+        if (!best || voice[v].age < best->age)
             best = &voice[v];
-    if (!best)
-        for (v = 0; v < NVOICES; v++)                /* las 3 en directo: la más antigua */
-            if (!best || voice[v].age < best->age)
-                best = &voice[v];
     cut(best);
-    strike(best, note, 0);
+    strike(best, note, live);
     return 1;
 }
 
@@ -564,6 +560,15 @@ void voices_silence(void)
 }
 
 int voices_sympathetic(void) { return symp_on; }
+
+int voices_sounding(int note)                         /* 1: alguna voz suena con esa nota */
+{
+    int v;
+    for (v = 0; v < NVOICES; v++)
+        if (voice[v].awake && voice[v].note == note)
+            return 1;
+    return 0;
+}
 
 int voices_active(void)
 {

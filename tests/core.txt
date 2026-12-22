@@ -318,8 +318,8 @@ expect swing 0
 enc 0 -100
 expect tempo 100
 
-# 11. manda el patrón: un acorde de 3 en el paso 1 ocupa las 3 voces; una nota en directo que llega tarde no
-#     suena (y no corta ninguna del patrón)
+# 11. sin voz libre, la nota nueva corta la que empezó a sonar antes (Alberto, 22/12/2026: abre paso al directo):
+#     el acorde del paso 1 ocupa las 3 voces; una nota en directo suena y corta la primera del acorde (Do4)
 enc 2 -7
 expect cursor 1
 btn 11 1
@@ -339,8 +339,16 @@ btn 10 0
 run 50
 expect voices 3
 key 26 1
-run 100
+run 6
 expect voices 3
+expect sounding79 1
+expect sounding60 0
+expect sounding64 1
+expect sounding67 1
+# (a los 150 ms, el paso 2 trae otras 3 notas: cortan las 3 más antiguas, también la del directo)
+run 94
+expect voices 3
+expect sounding79 0
 key 26 0
 expect notes1 3
 
@@ -471,6 +479,35 @@ expect notes1 0
 reboot
 expect notes1 1
 expect notes2 1
+reset
+btn 9 1
+btn 9 0
+
+# 17. en JAM, tocar seguido nunca deja una tecla muda: 3 notas cuyas colas siguen sonando, y una 4.ª y una 5.ª
+#     suenan, cortando cada vez la más antigua (antes de arreglarlo, la 4.ª no sonaba hasta que callaba una cola)
+key 0 1
+key 0 0
+run 100
+key 2 1
+key 2 0
+run 100
+key 4 1
+key 4 0
+run 100
+expect voices 3
+key 5 1
+key 5 0
+run 50
+expect sounding58 1
+expect sounding53 0
+expect sounding55 1
+expect sounding57 1
+key 7 1
+key 7 0
+run 50
+expect sounding60 1
+expect sounding55 0
+expect voices 3
 reset
 btn 9 1
 btn 9 0

@@ -373,7 +373,7 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             voices_silence();
         else if (ev & Q_OFF)
             voices_release((int)(ev & 0x7Fu));
-        else if (voices_play((int)(ev & 0x7Fu), 1))  /* sin voz libre, una nota en directo no suena */
+        else if (voices_play((int)(ev & 0x7Fu), 1))  /* sin voz libre, corta la que empezó antes */
             anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu));
     }
     /* Play y Stop */
@@ -495,6 +495,7 @@ int moine_swing(void) { return g_swing; }
 int moine_playing(void) { return g_playing; }
 int moine_head(void) { return g_head + 1; }
 int moine_voices_active(void) { return voices_active(); }
+int moine_sounding(int note) { return voices_sounding(note); }
 int moine_sympathetic(void) { return voices_sympathetic(); }
 int moine_step_notes(int step) { return step >= 1 && step <= SEQ_STEPS ? STEP_COUNT(g_step[step - 1]) : 0; }
 int moine_step_note(int step, int i)

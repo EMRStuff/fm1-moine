@@ -23,7 +23,7 @@
  *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I), symp (1: cuerdas simpáticas sonando),
  *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos),
- *                     saved (1: "SAVED" en pantalla)
+ *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas
@@ -155,6 +155,7 @@ static int value_of(const char *w)
     if (!strcmp(w, "playing")) return moine_playing();
     if (!strcmp(w, "head")) return moine_head();
     if (!strcmp(w, "voices")) return moine_voices_active();
+    if (!strncmp(w, "sounding", 8)) return moine_sounding(atoi(w + 8));
     if (!strcmp(w, "symp")) return moine_sympathetic();
     if (!strncmp(w, "knob", 4)) return moine_knob(atoi(w + 4));
     if (!strcmp(w, "leds")) return (int)moine_button_leds();

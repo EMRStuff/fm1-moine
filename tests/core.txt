@@ -848,3 +848,65 @@ run 3000
 wavstop
 run 8000
 expect voices 0
+
+# ==== ORDEN S6: cuerdas simpáticas (DISENO.md 5.1, Brasa) ==========================================
+# 2 cuerdas compartidas, afinadas a la nota más grave que suena y a su quinta. Solo desde Brasa 60 % y con
+# algo sonando; si no, calladas y sin gastar. build/test/simpaticas.wav: un acorde de madera con Brasa 100
+reset
+master 4096
+knob 0 30
+knob 2 50
+knob 3 58
+key 7 1
+key 7 0
+run 300
+expect symp 0
+run 8000
+expect voices 0
+knob 3 100
+run 100
+expect symp 0
+wav simpaticas
+key 4 1
+key 7 1
+key 11 1
+run 300
+expect symp 1
+key 4 0
+key 7 0
+key 11 0
+run 3700
+wavstop
+# cuando todo calla (las notas y su halo), se apagan solas
+run 8000
+expect voices 0
+expect symp 0
+quiet
+# bajar Brasa del 60 % con notas sonando las apaga
+key 7 1
+key 7 0
+run 200
+expect symp 1
+knob 3 40
+run 100
+expect symp 0
+run 8000
+# el peor caso: 3 voces, Brasa al máximo y Mano en redoble (fusas), sin pasarse (build/test/peor_caso.wav)
+knob 3 100
+knob 2 100
+wav peor_caso
+key 4 1
+key 7 1
+key 11 1
+run 3000
+loud
+expect voices 3
+expect symp 1
+key 4 0
+key 7 0
+key 11 0
+run 3000
+wavstop
+run 8000
+expect voices 0
+expect symp 0

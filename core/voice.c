@@ -15,7 +15,8 @@
  * la misma voz se vuelve a golpear sola, flojito, a tempo del Grid (en directo, mientras se mantiene la tecla;
  * en el Grid, hasta REDOBLE_GRID_MS, apagándose como una ola). Sin roce de ruido continuo.
  * Brasa (5.1, KNOB4): de quieto y cerrado (mono, delante) a vivo y abierto. Primero el estéreo se abre y se
- * mueve despacio (la Position de Rings, animada, y el fundamental yendo de un lado a otro); después salen las chispas, solo en las colas. Sin reverb.
+ * mueve despacio (la Position de Rings, animada, y el fundamental yendo de un lado a otro); después salen las chispas, solo en las colas; y desde BRASA_SIMPATICAS, 2 cuerdas simpáticas
+ * compartidas que vibran solas con lo que suena (afinadas a la nota más grave y a su quinta). Sin reverb.
  * Notas vivas (2): mientras una nota suena, su resonador se reajusta cada LIVE_MS con las ruedas de ahora,
  * acercándose a ellas poco a poco (LIVE_SMOOTH_MS), y su brillo cae despacio durante la cola.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
@@ -46,6 +47,18 @@
 #ifndef SPARK_GAIN
 #define SPARK_GAIN 0.2f                              /* su fuerza a Brasa 100, frente al nivel de la cola */
 #endif
+#define BRASA_SIMPATICAS 0.60f                       /* desde aquí, las cuerdas simpáticas; crecen hasta Brasa 100 */
+#ifndef SYMP_IN
+#define SYMP_IN 0.02f                                /* cuánto de lo que suena las hace vibrar */
+#endif
+#ifndef SYMP_T60
+#define SYMP_T60 2.0f                                /* lo que dura su halo en apagarse (-60 dB), en segundos */
+#endif
+#define SYMP_LP 0.45f                                /* el filtro suave del bucle (más bajo, más oscuras) */
+#ifndef SYMP_OUT
+#define SYMP_OUT 1.0f                                /* su volumen a Brasa 100 */
+#endif
+#define SYMP_LEN 1024                                /* a media velocidad (22 050 Hz): notas de hasta ~22 Hz */
 #define LIVE_MS 20.0f                                /* cada cuánto se reajusta el resonador de una nota que suena */
 #ifndef LIVE_SMOOTH_MS
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
@@ -128,6 +141,18 @@ static float live_left;                              /* muestras hasta el próxi
 static float spark_buf[256];
 static float move_phase;                             /* Brasa: el movimiento lento del estéreo (0..1) */
 static float width_now;                              /* la apertura del estéreo de ahora (se acerca bloque a bloque) */
+/* las cuerdas simpáticas (Brasa): un eco corto con realimentación y un filtro suave, a media velocidad */
+typedef struct {
+    float line[SYMP_LEN];
+    float delay, delay_to;                           /* el eco (en muestras a media velocidad), y al que va */
+    float fb;                                        /* la realimentación: dura SYMP_T60, sea cual sea la nota */
+    float lp, prev;                                  /* el filtro del bucle; la muestra anterior (de vuelta a 44,1) */
+    int32_t w;
+} symp_t;
+static symp_t symp[2];
+static int symp_note;                                /* la nota a la que están afinadas (-1: ninguna) */
+static int symp_on;                                  /* 1: suenan (o les queda algo); 0: calladas, sin gastar */
+static float symp_gain;                              /* su volumen de ahora (se acerca bloque a bloque) */
 
 /* Brasa, 0..1, en sus dos primeros tramos: cuánto abierto (y movido) y cuántas chispas */
 static float brasa(void) { return (float)g_knob[K_BRASA] * 0.01f; }
@@ -151,6 +176,94 @@ static float coef(float seconds)                     /* un filtro de un polo que
     return 1.0f - m_expf(-1.0f / (seconds * sample_rate + 1.0f));
 }
 
+static void symp_clear(void)
+{
+    int k, i;
+    for (k = 0; k < 2; k++) {
+        for (i = 0; i < SYMP_LEN; i++)
+            symp[k].line[i] = 0.0f;
+        symp[k].lp = symp[k].prev = 0.0f;
+        symp[k].w = 0;
+        symp[k].delay = symp[k].delay_to = 100.0f;
+        symp[k].fb = 0.0f;
+    }
+    symp_note = -1;
+    symp_on = 0;
+    symp_gain = 0.0f;
+}
+
+/* afinarlas a una nota (la más grave) y a su quinta. El filtro del bucle retrasa (1 - k) / k muestras: se
+ * descuenta, para que suenen afinadas */
+static void symp_tune(int note, int jump)
+{
+    int k;
+    float hz = 440.0f * semitones_to_ratio((float)note - 69.0f);
+    for (k = 0; k < 2; k++) {
+        float d = 0.5f * sample_rate / (k ? hz * 1.4983071f : hz) - (1.0f - SYMP_LP) / SYMP_LP;
+        while (d > (float)(SYMP_LEN - 4))
+            d *= 0.5f;                               /* más grave de lo que cabe: una octava arriba */
+        if (d < 2.0f)
+            d = 2.0f;
+        symp[k].delay_to = d;
+        symp[k].fb = m_exp2f(-9.965784f * (d + (1.0f - SYMP_LP) / SYMP_LP) / (0.5f * sample_rate * SYMP_T60));
+        if (jump)
+            symp[k].delay = d;
+    }
+    symp_note = note;
+}
+
+/* n muestras (par): las cuerdas simpáticas oyen lo que suena (in) y SUMAN su halo en l y r, una a cada lado
+ * con la apertura de Brasa */
+static float symp_process(const float *in, float *l, float *r, uint32_t n, float g0, float g1, float w)
+{
+    float dg = (g1 - g0) / (float)n, g = g0, cross = 1.0f - w, pk = 0.0f;
+    uint32_t i;
+    int k;
+    /* el eco, dentro del bloque, en línea recta hacia donde va (al reafinar, se desliza en unos 10 ms); el
+     * punto de lectura, como un número fijo más un trozo que avanza */
+    float dd[2], dl[2];
+    for (k = 0; k < 2; k++) {
+        float to = symp[k].delay + 0.25f * (symp[k].delay_to - symp[k].delay);
+        dd[k] = (to - symp[k].delay) / (float)(n / 2);
+        dl[k] = symp[k].delay;
+        symp[k].delay = to;
+    }
+    for (i = 0; i < n; i += 2) {
+        float x = SYMP_IN * (in[i] + in[i + 1]), y[2];
+        for (k = 0; k < 2; k++) {
+            symp_t *c = &symp[k];
+            float rp, f, d;
+            int32_t i0, i1;
+            dl[k] += dd[k];
+            rp = (float)c->w - dl[k];
+            if (rp < 0.0f) rp += (float)SYMP_LEN;
+            i0 = (int32_t)rp;
+            f = rp - (float)i0;
+            i1 = i0 + 1 < SYMP_LEN ? i0 + 1 : 0;
+            d = c->line[i0] + f * (c->line[i1] - c->line[i0]);
+            c->lp += SYMP_LP * (d - c->lp);
+            y[k] = x + c->fb * c->lp;
+            c->line[c->w] = y[k];
+            if (++c->w >= SYMP_LEN) c->w = 0;
+        }
+        {                                            /* de vuelta a 44,1 kHz: la de en medio, interpolada */
+            float a0 = 0.5f * (symp[0].prev + y[0]), b0 = 0.5f * (symp[1].prev + y[1]);
+            l[i] += g * (a0 + cross * b0);
+            r[i] += g * (b0 + cross * a0);
+            g += dg;
+            l[i + 1] += g * (y[0] + cross * y[1]);
+            r[i + 1] += g * (y[1] + cross * y[0]);
+            g += dg;
+            symp[0].prev = y[0];
+            symp[1].prev = y[1];
+            for (k = 0; k < 2; k++)
+                if (y[k] > pk) pk = y[k];
+                else if (-y[k] > pk) pk = -y[k];
+        }
+    }
+    return pk;                                       /* lo más fuerte del bloque (sin el volumen) */
+}
+
 void voices_init(uint32_t sr)
 {
     int v;
@@ -160,6 +273,7 @@ void voices_init(uint32_t sr)
     move_phase = 0.0f;
     width_now = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, brasa_open());
     plaits_particle_init(&sparks);
+    symp_clear();
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
         rings_resonator_init(&p->res);
@@ -446,6 +560,8 @@ void voices_silence(void)
         p->note = -1;
     }
 }
+
+int voices_sympathetic(void) { return symp_on; }
 
 int voices_active(void)
 {
@@ -758,6 +874,32 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->awake = 0;
             p->note = -1;
             p->level = 0.0f;
+        }
+    }
+    {                                                /* las cuerdas simpáticas: desde BRASA_SIMPATICAS */
+        float sg = m_clampf((brasa() - BRASA_SIMPATICAS) / (1.0f - BRASA_SIMPATICAS), 0.0f, 1.0f) * SYMP_OUT;
+        int lowest = 128;
+        for (v = 0; v < NVOICES; v++)
+            if (voice[v].awake && voice[v].note >= 0 && voice[v].note < lowest)
+                lowest = voice[v].note;
+        if (sg > 0.0f && lowest < 128) {
+            if (!symp_on)
+                symp_tune(lowest, 1);                /* desde el silencio: ya afinadas */
+            else if (lowest != symp_note)
+                symp_tune(lowest, 0);                /* han cambiado las notas: se reafinan */
+            symp_on = 1;
+        }
+        if (symp_on) {
+            float pk = 0.0f;
+            for (i = 0; i < n; i++)
+                x[i] = odd[i] + even[i];
+            if (lowest == 128 || sg == 0.0f)
+                for (i = 0; i < n; i++)
+                    x[i] = 0.0f;                     /* nada que las haga vibrar: les queda su halo */
+            pk = symp_process(x, l, r, n & ~1u, symp_gain, sg, wn) * sg;
+            symp_gain = sg;
+            if ((lowest == 128 && pk < 3e-4f) || (sg == 0.0f && symp_gain == 0.0f))
+                symp_clear();                        /* calladas (o Brasa por debajo): ya no gastan */
         }
     }
     w = width_now;                                   /* la apertura cambia muestra a muestra, sin escalones */

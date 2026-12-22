@@ -43,6 +43,9 @@ static void setup(int inst)
 #ifdef BENCH_CUERDA
     moine_encoder(MOINE_ENC_K1, -10);            /* KNOB1 en la cuerda (Materia 10 %): las 3 voces, cuerdas */
 #endif
+#ifdef BENCH_MANO_MAX
+    moine_encoder(MOINE_ENC_K3, 1000);           /* KNOB3 al máximo: Mano en redoble (fusas) */
+#endif
 #ifdef BENCH_K4_MAX
     moine_encoder(MOINE_ENC_K4, 1000);           /* KNOB4 al máximo (las chispas a tope): tools/bench_pieces.sh */
 #endif

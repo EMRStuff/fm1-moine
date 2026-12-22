@@ -106,6 +106,7 @@ void voices_play(int note, int live);                /* golpear una nota (live 1
 void voices_release(int note);                       /* soltar una nota en directo (el roce se apaga) */
 void voices_silence(void);
 int voices_active(void);
+int voices_sympathetic(void);                         /* 1: las cuerdas simpáticas suenan (gastan) */
 void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n muestras en l y r; tmp: 3n */
 
 /* ---- el Grid (DISENO.md 4) --------------------------------------------------------------------

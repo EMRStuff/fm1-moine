@@ -541,6 +541,7 @@ int moine_swing(void) { return g_swing; }
 int moine_playing(void) { return g_playing; }
 int moine_head(void) { return g_head + 1; }
 int moine_voices_active(void) { return voices_active(); }
+int moine_sympathetic(void) { return voices_sympathetic(); }
 int moine_step_notes(int step) { return step >= 1 && step <= SEQ_STEPS ? STEP_COUNT(g_step[step - 1]) : 0; }
 int moine_step_note(int step, int i)
 {

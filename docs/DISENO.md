@@ -7,7 +7,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.2: secuenciador Grid detallado (sección 4).
 - v1.3: reparto de ruedas cerrado, qué mueve cada macro (5.1), botones aclarados (6), pantalla alineada con 4.8 (7).
 - v1.4: sonido revisado. Cuerda como cuarto material, KNOB3 pasa a ser Mano y KNOB4 pasa a ser Brasa. Sonido estéreo, sin reverb (se quita el espacio fijo), notas vivas mientras suenan y cortes de voz sin clics.
-- v1.5 (integrada el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; manda el patrón sobre el directo; grid pequeño abajo.
+- v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; manda el patrón sobre el directo; grid pequeño abajo.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 

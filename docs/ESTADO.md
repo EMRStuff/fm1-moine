@@ -36,7 +36,15 @@
     - Cambio en el estéreo de S1: el fundamental ya no va solo a la izquierda. Con el estéreo abierto, la cola (casi solo fundamental) se quedaba colgada a la izquierda (+20 dB).
     - Desde el 30 % (`BRASA_CHISPAS`), las chispas, solo en las colas. Antes casi no sonaban (fallo: su fuerza salía miles de veces pequeña). Ahora duran lo que la nota (`EMBER_MUL`). A Brasa 100 suben la cola unos 5-8 dB (`SPARK_GAIN`, `SPARK_DENSITY`).
     - Las cuerdas simpáticas van en la S6. Todas las constantes, arriba en `core/voice.c`.
-  - Falta de DISENO.md v1.4: la cuerda y las cuerdas simpáticas.
+  - **ORDEN S5 (22/12/2026), por escuchar en la web: la cuerda en Materia** (el modo String de Rings).
+    - Materia 0-25 %: cuerda, de blanda y oscura a fina y brillante. 25 %: madera pura; 62,5 %: metal puro; 100 %: cristal puro. Entre medias cambia poco a poco.
+    - Cada nota elige cuerda u objeto al empezar y lo mantiene. Si la misma nota suena otra vez tras cruzar el 25 %, la vieja se corta y la nueva sale del otro tipo.
+    - Golpe en la cuerda: el punto donde se puntea y la dureza, de yema (sorda) a púa (brillante). Sin el chasquido de los objetos: en la cuerda daba un golpe sordo.
+    - Mano en la cuerda: pizzicato (0,2-0,4 s), libre (la blanda ~1,5 s, la fina ~4 s) o trémolo a tempo.
+    - Brasa mueve el punto de punteo. La nota más grave del FM-1 (Fa1, octava −2) suena afinada; lo más grave por MIDI sube una octava.
+    - Arreglado: la excitación dejaba en la cuerda una parte continua que no suena (la mayor parte de lo que salía).
+    - Todo se ajusta arriba en `core/voice.c`: `MATERIA_CUERDA`, `STR_BRIGHT_*`, `STR_DISP_*`, `STR_DAMP_*`, `STR_EXCITE` y `STR_LEVEL`.
+  - Falta de DISENO.md v1.4: las cuerdas simpáticas (S6).
 - **Medidas del sonido v1.4** (`tools/bench_pieces.sh`): todo junto, en el peor caso, ~79 % de lo que gasta h1 y 46 % de RAM. La reverb se quitó.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ con cada push.
 
@@ -50,10 +58,11 @@
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
   - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
   - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
-  - Cifras aceptadas por Alberto el 22/12/2026 (tras S1): flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1.
+  - Cifras aceptadas por Alberto: tras S1 (flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1) y tras S5 (abajo).
   - Con la ORDEN S2: flash 116,2 KB (20,5 %), RAM 189,0 KB (41,4 %), audio 54 % de h1 (mediana de 9 tandas; el PC mide con mucho ruido, de 47 a 85 %). Las notas vivas suben el audio un 3-4 % (antes/después en la misma tanda).
   - Con la ORDEN S3: flash 116,6 KB (+1,0 % sobre lo aceptado), RAM 189,0 KB (+0,1 %), audio 54 % de h1 (mediana de 7 tandas). El redoble casi no cambia el audio (antes/después: igual dentro del ruido).
   - Con la ORDEN S4: flash 117,5 KB (+1,8 %), RAM 189,0 KB (+0,1 %), audio 56 % de h1 (mediana de 7 tandas). Antes/después en la misma tanda: +1 % con Brasa al 25 %, +7-8 % con Brasa al máximo (las chispas ahora sí hacen sonar los resonadores).
+  - Con la ORDEN S5: flash 123,8 KB, RAM 213,5 KB (46,8 %), audio 49 % de h1 (mediana de 7 tandas). **Aceptadas por Alberto el 22/12/2026** (la RAM subía un 13 %: 4 cuerdas, una por voz y una de repuesto para los cortes). Tres cuerdas gastan lo mismo que tres maderas gracias a un atajo en la rigidez; antes, un 33 % más.
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

@@ -10,7 +10,7 @@ FLAGS="-std=c99 -O2 -fno-fast-math -ffp-contract=off -w"
 ${CC:-cc} $FLAGS core/rings.c core/rings_luts.c core/plaits.c core/rings_string.c \
     tools/bench/pieces.c -o build/bench/pieces
 build/bench/pieces > build/pieces.txt
-# Moine de hoy con KNOB4 (Brasa; hoy Inquietud) al máximo: las chispas a tope
+# Moine de hoy con KNOB4 (Brasa) al máximo: las chispas a tope
 ${CC:-cc} $FLAGS -DBENCH_MOINE -DBENCH_K4_MAX core/*.c tools/bench/bench.c -o build/bench/moine_k4max
 build/bench/moine_k4max > build/bench_k4max.txt
 ${PYTHON:-python3} tools/pieces.py

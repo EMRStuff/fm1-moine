@@ -124,7 +124,7 @@ extern volatile int g_head;                          /* el audio: el paso que su
 extern int g_cursor, g_rec, g_mode, g_octave;        /* el bucle: cursor 0..31, grabando, modo, octava */
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
-enum { K_MATERIA, K_GOLPE, K_MANO, K_INQUIETUD, NKNOBS };
+enum { K_MATERIA, K_GOLPE, K_MANO, K_BRASA, NKNOBS };
 extern volatile int g_knob[NKNOBS];
 enum { MODE_GRID, MODE_INSTRUMENT };
 

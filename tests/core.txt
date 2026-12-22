@@ -364,12 +364,12 @@ btn 10 1
 btn 10 0
 
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
-# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Inquietud (2 por clic).
+# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic).
 run 3000
 expect knob0 30
 expect knob1 45
 expect knob2 40
-expect knob3 20
+expect knob3 25
 enc 3 1
 expect knob0 32
 expect toast 1
@@ -675,3 +675,41 @@ key 7 0
 key 12 0
 run 4000
 wavstop
+
+# ==== ORDEN S4: Brasa (DISENO.md 5.1) ===============================================================
+# a la izquierda, quieto y cerrado: los dos lados iguales (build/test/brasa_0.wav)
+reset
+master 4096
+knob 2 50
+knob 3 0
+run 50
+wav brasa_0
+key 7 1
+key 11 1
+run 300
+loud
+mono
+key 7 0
+key 11 0
+run 3700
+wavstop
+run 8000
+expect voices 0
+# a la derecha, vivo y abierto: los lados distintos, el estéreo moviéndose y chispas en las colas
+# (build/test/brasa_100.wav; tools/estereo.py build/test/brasa_100.wav dice hacia dónde cae el sonido)
+knob 3 100
+wav brasa_100
+key 7 1
+key 11 1
+run 300
+loud
+stereo
+key 7 0
+key 11 0
+run 3700
+wavstop
+# las chispas nunca si no suena nada: con todo callado, silencio
+run 8000
+expect voices 0
+run 2000
+quiet

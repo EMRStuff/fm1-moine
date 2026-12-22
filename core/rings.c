@@ -33,6 +33,7 @@ void rings_resonator_init(rings_resonator_t *r)
     r->brightness = 0.5f;
     r->damping = 0.3f;
     r->position = 0.999f;
+    r->pan = 0.5f;
     rings_resonator_set_resolution(r, RINGS_MAX_MODES);
     rings_resonator_clear(r);
     rings_resonator_update(r);
@@ -98,14 +99,27 @@ void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const floa
     int32_t b;
     for (b = from; b < r->num_modes; b += RINGS_BATCH) {
         uint32_t i;
-        RINGS_BATCH_LOAD(r, b);
-        for (i = 0; i < size; i++) {
-            float o = 0.0f, e = 0.0f;
-            RINGS_BATCH_STEP(in[i], o, e);
-            odd[i] += o;
-            even[i] += e;
+        if (b == 0) {                                /* el fundamental, en el centro */
+            RINGS_BATCH0_LOAD(r);
+            for (i = 0; i < size; i++) {
+                float o = 0.0f, e = 0.0f;
+                RINGS_BATCH0_STEP(in[i], o, e);
+                odd[i] += o;
+                even[i] += e;
+            }
+            RINGS_BATCH_SAVE(r, 0);
+            continue;
         }
-        RINGS_BATCH_SAVE(r, b);
+        {
+            RINGS_BATCH_LOAD(r, b);
+            for (i = 0; i < size; i++) {
+                float o = 0.0f, e = 0.0f;
+                RINGS_BATCH_STEP(in[i], o, e);
+                odd[i] += o;
+                even[i] += e;
+            }
+            RINGS_BATCH_SAVE(r, b);
+        }
     }
 }
 
@@ -119,6 +133,7 @@ void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src)
     int32_t i;                                       /* (a mano: sin memcpy de la libc) */
     dst->num_modes = src->num_modes;
     dst->resolution = src->resolution;
+    dst->pan = src->pan;
     for (i = 0; i < src->num_modes; i++) {
         dst->g2[i] = src->g2[i];
         dst->rg[i] = src->rg[i];

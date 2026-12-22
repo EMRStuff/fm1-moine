@@ -82,6 +82,7 @@ typedef struct {
     float brightness;                                /* 0..1: cuánto suenan los modos altos */
     float damping;                                   /* 0..1: cuánto dura (más = más largo) */
     float position;                                  /* 0..1: dónde se golpea (qué modos se excitan) */
+    float pan;                                       /* 0..1: cuánto del fundamental va a odd (el resto, a even) */
     int32_t resolution;                              /* cuántos modos (múltiplo de 4) */
     /* lo calculado (rings_resonator_update) */
     int32_t num_modes;                               /* los que se calculan: los audibles, redondeado a 4 */
@@ -94,8 +95,8 @@ void rings_resonator_init(rings_resonator_t *r);
 void rings_resonator_set_resolution(rings_resonator_t *r, int32_t resolution);
 void rings_resonator_update(rings_resonator_t *r);   /* tras cambiar frequency, structure, brightness... */
 void rings_resonator_clear(rings_resonator_t *r);    /* silencio: el estado a cero */
-/* in: la excitación; odd y even: el sonido (se SUMA a lo que haya). Como Rings: los modos 1.º, 3.º, 5.º... (el
- * fundamental incluido) van a odd, y 2.º, 4.º... a even; su truco de estéreo es mandar cada uno a un lado */
+/* in: la excitación; odd y even: el sonido (se SUMA a lo que haya). Como Rings: los modos 3.º, 5.º... van a odd, y
+ * 2.º, 4.º... a even; su truco de estéreo es mandar cada uno a un lado. El fundamental, repartido (pan) */
 void rings_resonator_process(rings_resonator_t *r, const float *in, float *odd, float *even, uint32_t size);
 /* lo mismo desde el modo `from` (múltiplo de 4): quien llama ya calculó los modos de antes */
 void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *odd, float *even,
@@ -114,6 +115,13 @@ void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src);
     RINGS_MODE_LOAD(r, b, 3)
 #define RINGS_BATCH_STEP(x, o, e) RINGS_MODE_STEP(x, o, 0); RINGS_MODE_STEP(x, e, 1); RINGS_MODE_STEP(x, o, 2); \
     RINGS_MODE_STEP(x, e, 3)                         /* o: modos impares (1.º y 3.º de la tanda); e: pares */
+/* la primera tanda (b = 0): el fundamental se reparte entre odd (pan) y even (1 - pan); con 0,5, en el centro:
+ * que una nota abierta no se quede colgada de un lado cuando su cola es casi solo el fundamental */
+#define RINGS_MODE_STEP_C(x, o, e, k) do { float u_ = gh_##k * ((x) - rg_##k * p_##k - q_##k), bp_ = u_ + p_##k; \
+    p_##k = u_ + bp_; q_##k += g2_##k * bp_; (o) += c_##k * bp_; (e) += a_##k * bp_; } while (0)
+#define RINGS_BATCH0_LOAD(r) RINGS_BATCH_LOAD(r, 0); float c_0 = a_0 * (r)->pan; a_0 -= c_0
+#define RINGS_BATCH0_STEP(x, o, e) RINGS_MODE_STEP_C(x, o, e, 0); RINGS_MODE_STEP(x, e, 1); \
+    RINGS_MODE_STEP(x, o, 2); RINGS_MODE_STEP(x, e, 3)
 #define RINGS_BATCH_SAVE(r, b) RINGS_MODE_SAVE(r, b, 0); RINGS_MODE_SAVE(r, b, 1); RINGS_MODE_SAVE(r, b, 2); \
     RINGS_MODE_SAVE(r, b, 3)
 

@@ -21,10 +21,11 @@
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
  *                     mode (0 Grid, 1 Instrumento), rec, cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
- *                     knob0..knob3 (Materia, Golpe, Mano, Inquietud: 0..100), leds (los botones encendidos)
+ *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas
+ *   mono              comprobar que en lo último que sonó la izquierda y la derecha son iguales
  *   level NOMBRE      escribir el pico de lo último que sonó, en dB (para medir, no comprueba nada)
  * Sale con 1 si alguna comprobación falla. */
 #include <stdio.h>
@@ -198,6 +199,7 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "loud")) check(n, "suena", peak > 800000, 1);       /* > -20 dB */
         else if (!strcmp(w, "quiet")) check(n, "silencio", peak < 2000, 1);
         else if (!strcmp(w, "stereo")) check(n, "estéreo", side > peak / 10, 1);   /* los lados, distintos */
+        else if (!strcmp(w, "mono")) check(n, "mono", side <= peak / 1000, 1);   /* los lados, iguales */
         else if (!strcmp(w, "level")) {                  /* el pico desde el último run, en dB (0 dB = el máximo) */
             int db = 0;
             float p = (float)peak / 8388607.0f;

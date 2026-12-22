@@ -5,12 +5,14 @@
  * Particle noise de Plaits suelta chispas en las colas, que pasan por los mismos resonadores (afinadas).
  * Las cuatro ruedas de sonido se leen al golpear cada nota: el patrón guarda notas, no el sonido.
  * 3 voces para el patrón y el directo juntos (4.7). Una voz gasta solo mientras suena.
- * Estéreo (2): como Rings, los parciales impares (con el fundamental) a un lado y los pares al otro.
+ * Estéreo (2): como Rings, los parciales impares a un lado y los pares al otro; el fundamental, en el centro (Brasa lo mueve).
  * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
  * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
  * Mano (5.1, KNOB3): de apagado (corta y oscura) a libre (la duración del material) y, a la derecha, redoble:
  * la misma voz se vuelve a golpear sola, flojito, a tempo del Grid (en directo, mientras se mantiene la tecla;
  * en el Grid, hasta REDOBLE_GRID_MS, apagándose como una ola). Sin roce de ruido continuo.
+ * Brasa (5.1, KNOB4): de quieto y cerrado (mono, delante) a vivo y abierto. Primero el estéreo se abre y se
+ * mueve despacio (la Position de Rings, animada, y el fundamental yendo de un lado a otro); después salen las chispas, solo en las colas. Sin reverb.
  * Notas vivas (2): mientras una nota suena, su resonador se reajusta cada LIVE_MS con las ruedas de ahora,
  * acercándose a ellas poco a poco (LIVE_SMOOTH_MS), y su brillo cae despacio durante la cola.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
@@ -22,9 +24,24 @@
 #define VOICE_MODES 16                               /* los de Rings con 3 voces (64 / 3 - 4, en tandas de 4) */
 #define OUT_GAIN 1.6f                                /* el nivel de una voz; los acordes, al limitador */
 #define NOISE_GAIN 0.6f                              /* el ruido de Plaits frente al pulso de Rings */
-#define SPARK_GAIN 0.35f                             /* las chispas, frente al nivel de la cola */
-#define STEREO_WIDTH 0.5f                            /* 0: mono; 1: impares solo a la izquierda, pares solo a la
-                                                      * derecha (el fundamental, solo por un lado) */
+/* Brasa (KNOB4, 0..1): los tramos, para ajustarlos de oído */
+#define BRASA_ABRE 0.40f                             /* de 0 hasta aquí: el estéreo se abre y empieza a moverse */
+#define WIDTH_CERRADO 0.0f                           /* la apertura con Brasa a 0 (0: mono, delante) */
+#define WIDTH_ABIERTO 0.9f                           /* y desde BRASA_ABRE (1: impares solo a la izquierda, pares solo
+                                                      * a la derecha; el fundamental, solo por un lado) */
+#ifndef MOVE_DEPTH
+#define MOVE_DEPTH 0.10f                             /* cuánto se mueve la Position de Rings (abierto del todo) */
+#endif
+#ifndef PAN_MOVE
+#define PAN_MOVE 0.35f                               /* cuánto va y viene el fundamental de un lado a otro (0,5: del todo) */
+#endif
+#define MOVE_HZ 0.17f                                /* a qué velocidad (vueltas por segundo); cada voz, desfasada */
+#define BRASA_CHISPAS 0.30f                          /* desde aquí salen las chispas; crecen hasta Brasa 100 */
+#define EMBER_MUL 3.0f                               /* las chispas duran esto x lo que baja el brillo (~ la nota) */
+#define SPARK_DENSITY 0.0030f                        /* las chispas por muestra y por cola, a Brasa 100 */
+#ifndef SPARK_GAIN
+#define SPARK_GAIN 0.2f                              /* su fuerza a Brasa 100, frente al nivel de la cola */
+#endif
 #define LIVE_MS 20.0f                                /* cada cuánto se reajusta el resonador de una nota que suena */
 #ifndef LIVE_SMOOTH_MS
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
@@ -59,12 +76,12 @@ typedef struct {
     float roll_wait;                                 /* redoble: muestras hasta el próximo golpe */
     float roll_t;                                    /* muestras desde que se golpeó la nota (el redoble del Grid) */
     float level;                                     /* el nivel reciente de la voz */
-    float tail, tail_c;                              /* la cola esperada (1 al golpear, baja sola): las chispas */
+    float tail, tail_c;                              /* la cola esperada (1 al golpear, baja sola): el brillo */
+    float ember, ember_c;                            /* lo mismo, al paso del sonido: las chispas (Brasa) */
     float gain, gain_now;                            /* el volumen de la voz (igualado por material): al que va, y
                                                       * el de ahora (se acerca muestra a muestra) */
-    /* notas vivas: lo que sale de las ruedas, suavizado (sm_*), y el azar de Inquietud de esta nota */
+    /* notas vivas: lo que sale de las ruedas, suavizado (sm_*) */
     float sm_structure, sm_bright, sm_damping, sm_position, sm_level;
-    float rnd_freq, rnd_structure;
     int note;                                        /* la nota MIDI que suena (-1: ninguna) */
     int live;                                        /* 1: la tocas en directo; 0: es del patrón */
     int awake, strike;                               /* suena / golpear en este bloque */
@@ -83,6 +100,13 @@ static float sample_rate = 44100.0f;
 static uint32_t clock_age;
 static float live_left;                              /* muestras hasta el próximo reajuste de las notas vivas */
 static float spark_buf[256];
+static float move_phase;                             /* Brasa: el movimiento lento del estéreo (0..1) */
+static float width_now;                              /* la apertura del estéreo de ahora (se acerca bloque a bloque) */
+
+/* Brasa, 0..1, en sus dos primeros tramos: cuánto abierto (y movido) y cuántas chispas */
+static float brasa(void) { return (float)g_knob[K_BRASA] * 0.01f; }
+static float brasa_open(void) { return m_clampf(brasa() / BRASA_ABRE, 0.0f, 1.0f); }
+static float brasa_sparks(void) { return m_clampf((brasa() - BRASA_CHISPAS) / (1.0f - BRASA_CHISPAS), 0.0f, 1.0f); }
 
 static float semitones_to_ratio(float s) { return m_exp2f(s * (1.0f / 12.0f)); }
 static float lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -107,6 +131,8 @@ void voices_init(uint32_t sr)
     sample_rate = (float)sr;
     clock_age = 0;
     live_left = 0.0f;
+    move_phase = 0.0f;
+    width_now = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, brasa_open());
     plaits_particle_init(&sparks);
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
@@ -152,7 +178,7 @@ typedef struct { float structure, bright, damping, position, level, dur_mul; } t
 static void targets(const voice_t *p, target_t *t)
 {
     float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
-    float h = (float)g_knob[K_MANO] * 0.01f, q = (float)g_knob[K_INQUIETUD] * 0.01f, x;
+    float h = (float)g_knob[K_MANO] * 0.01f, x;
     /* Materia: madera -> metal -> cristal (Structure y Brightness de bajo a alto; la duración, x0,6 / x1,6 / x1,2) */
     if (m < 0.5f) {
         t->structure = lerp(0.18f, 0.58f, 2.0f * m);
@@ -173,26 +199,31 @@ static void targets(const voice_t *p, target_t *t)
     x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
     t->damping = lerp(DAMP_APAGADO, DAMP_LIBRE, m_sqrtf(x)) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
     t->bright -= APAGADO_DARK * (1.0f - x);
-    /* Inquietud: pequeñas variaciones en cada nota (el azar se sortea al golpear; la rueda dice cuánto) */
-    t->structure += p->rnd_structure * q * 0.04f;
+    (void)p;
 }
 
 /* el resonador de la voz con lo suavizado; el brillo cae durante la cola (tail: de 1 al golpear hacia 0) */
 static void apply(voice_t *p)
 {
-    float q = (float)g_knob[K_INQUIETUD] * 0.01f;
     float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
     int32_t i;
-    p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f + p->rnd_freq * q * 0.08f) / sample_rate;
+    p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f) / sample_rate;
     p->res.structure = m_clampf(p->sm_structure, 0.0f, 0.99f);
     p->res.brightness = bright * bright;             /* (Rings le pasa el brillo al cuadrado) */
     p->res.damping = m_clampf(p->sm_damping, 0.0f, 0.995f);
-    p->res.position = p->sm_position;
+    /* Brasa: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
+     * cambia qué parciales suenan, y con ellos el reparto entre izquierda (impares) y derecha (pares) */
+    {
+        float mv = brasa_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
+        p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
+        p->res.pan = 0.5f + PAN_MOVE * mv;           /* y el fundamental (que la Position no mueve) va y viene */
+    }
     rings_resonator_update(&p->res);
     for (i = p->res.num_modes; i < p->res.resolution; i++)
         p->res.s1[i] = p->res.s2[i] = 0.0f;          /* modos que dejan de calcularse: sin restos si vuelven */
     p->gain = OUT_GAIN * p->sm_level;
     p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));   /* lo que tarda la cola, con la duración de ahora */
+    p->ember_c = p->tail_c * (1.0f / EMBER_MUL);
 }
 
 /* golpear la voz con una nota: las cuatro ruedas, ahora, dan el sonido de partida de la nota */
@@ -202,10 +233,6 @@ static void strike(voice_t *p, int note, int live)
     float freq, fc, nf, nq, bright;
     target_t t;
     int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
-    if (fresh) {
-        p->rnd_freq = 2.0f * plaits_random_float() - 1.0f;
-        p->rnd_structure = 2.0f * plaits_random_float() - 1.0f;
-    }
     p->note = note;
     targets(p, &t);
     p->sm_structure = t.structure;                   /* el golpe toma las ruedas tal como están */
@@ -213,7 +240,8 @@ static void strike(voice_t *p, int note, int live)
     p->sm_damping = t.damping;
     p->sm_position = t.position;
     p->sm_level = t.level;
-    p->tail = 1.0f;                                  /* baja algo antes que la cola: las chispas, en la primera parte */
+    p->tail = 1.0f;                                  /* baja algo antes que la cola: el brillo cae pronto */
+    p->ember = 1.0f;
     apply(p);
     if (fresh)
         p->gain_now = p->gain;
@@ -336,7 +364,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
 {
     rings_resonator_t *r = &p->res;
     uint32_t i;
-    RINGS_BATCH_LOAD(r, 0);
+    RINGS_BATCH0_LOAD(r);
     if (p->stage != ENV_OFF) {
         /* todo en variables locales: si no, el compilador vuelve a leer el estado de memoria en cada
          * muestra (podría ser el mismo sitio que x[]) */
@@ -366,7 +394,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
             s2 += g2 * bp;
             w = bp * env + x[i];
             x[i] = w;
-            RINGS_BATCH_STEP(w, o, e);
+            RINGS_BATCH0_STEP(w, o, e);
             ro[i] = o;
             re[i] = e;
         }
@@ -378,7 +406,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
     } else
         for (i = 0; i < n; i++) {                    /* sin ruido: solo la cola (y chasquido o chispas) */
             float o = 0.0f, e = 0.0f;
-            RINGS_BATCH_STEP(x[i], o, e);
+            RINGS_BATCH0_STEP(x[i], o, e);
             ro[i] = o;
             re[i] = e;
         }
@@ -424,20 +452,25 @@ static void roll_hit(voice_t *p, float amp)
     p->strike = 1;
     if (p->tail < amp)
         p->tail = amp;                               /* vuelve a brillar un poco */
+    if (p->ember < amp)
+        p->ember = amp;
 }
 
 /* n muestras (n <= 256): SUMA las voces en l y r (tmp: 3n de trabajo). Primero se juntan los parciales
  * impares y los pares de todas las voces; al final, el estéreo de Rings: los impares a la izquierda y los pares
- * a la derecha, con STEREO_WIDTH (cada lado lleva también un poco del otro: con 0,5, la mitad) */
+ * a la derecha, con la apertura de Brasa (cada lado lleva también un poco del otro: con 0,5, la mitad) */
 void voices_render(float *l, float *r, float *tmp, uint32_t n)
 {
-    float q = (float)g_knob[K_INQUIETUD] * 0.01f;
+    float q = brasa_sparks(), wn = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, brasa_open()), w, dw;
     float *x = tmp, *ro = tmp + n, *re = tmp + 2 * n;
     static float odd[256], even[256];
     int v, tails = 0;
     uint32_t i;
     for (i = 0; i < n; i++)
         odd[i] = even[i] = 0.0f;
+    move_phase += MOVE_HZ * (float)n / sample_rate;
+    if (move_phase >= 1.0f)
+        move_phase -= 1.0f;
     live_left -= (float)n;
     if (live_left <= 0.0f) {                         /* notas vivas: cada LIVE_MS, hacia las ruedas de ahora */
         float k = 1.0f - m_expf(-LIVE_MS / LIVE_SMOOTH_MS);
@@ -456,14 +489,15 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             apply(p);
         }
     }
-    /* Inquietud: un único Particle noise; más chispas cuantas más notas suenan, y solo en las colas */
+    /* Brasa: un único Particle noise; más chispas cuantas más notas suenan, y solo en las colas */
     for (v = 0; v < NVOICES; v++)
-        tails += voice[v].awake && voice[v].stage != ENV_ATTACK && voice[v].tail > 0.05f;
+        tails += voice[v].awake && voice[v].stage != ENV_ATTACK && voice[v].ember > 0.05f;
     if (q > 0.0f && tails) {
+        float d = q * q * SPARK_DENSITY * (float)tails;
         for (i = 0; i < n; i++)
             spark_buf[i] = 0.0f;
-        plaits_particle_render(&sparks, q * q * 0.0015f * (float)tails, 1.0f, 3000.0f / sample_rate, 24.0f, 2.0f,
-                               spark_buf, n);
+        /* (como Plaits: cada chispa, de fuerza 0..1; el número al azar que la suelta es menor que d) */
+        plaits_particle_render(&sparks, d, 1.0f / d, 3000.0f / sample_rate, 24.0f, 2.0f, spark_buf, n);
     }
     for (v = 0; v < NVOICES; v++) {                  /* las voces fantasma: se apagan en línea recta, sin golpe */
         ghost_t *g = &ghost[v];
@@ -489,8 +523,8 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         int busy;
         if (!p->awake)
             continue;                                /* en silencio: no se calcula nada */
-        if (q > 0.0f && tails && p->stage != ENV_ATTACK && p->tail > 0.05f) {
-            float k = SPARK_GAIN * q * p->tail;      /* las chispas, con la cola: si no suena, no hay */
+        if (q > 0.0f && tails && p->stage != ENV_ATTACK && p->ember > 0.05f) {
+            float k = SPARK_GAIN * q * p->ember;     /* las chispas, con la cola: si no suena, no hay */
             for (i = 0; i < n; i++)
                 x[i] = spark_buf[i] * k;
         } else
@@ -538,8 +572,10 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         }
         p->gain_now = p->gain;
         p->level = peak;
-        if (p->stage == ENV_OFF)
-            p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);   /* la cola baja (no mientras excita) */
+        if (p->stage == ENV_OFF) {                   /* la cola baja (no mientras excita) */
+            p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);
+            p->ember *= 1.0f - m_clampf(p->ember_c * (float)n, 0.0f, 1.0f);
+        }
         busy = p->stage != ENV_OFF || p->click_on || (held(p) && roll_every() > 0.0f);
         if (!busy && peak < 3e-4f) {                 /* por debajo de -70 dB: la voz descansa */
             rings_resonator_clear(&p->res);
@@ -548,8 +584,12 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->level = 0.0f;
         }
     }
+    w = width_now;                                   /* la apertura cambia muestra a muestra, sin escalones */
+    dw = (wn - w) / (float)n;
     for (i = 0; i < n; i++) {
-        l[i] += odd[i] + (1.0f - STEREO_WIDTH) * even[i];
-        r[i] += even[i] + (1.0f - STEREO_WIDTH) * odd[i];
+        w += dw;
+        l[i] += odd[i] + (1.0f - w) * even[i];
+        r[i] += even[i] + (1.0f - w) * odd[i];
     }
+    width_now = wn;
 }

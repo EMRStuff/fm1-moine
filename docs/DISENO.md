@@ -1,5 +1,5 @@
-# Moine: diseño v1.4
-    
+# Moine: diseño v1.5
+
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 
@@ -7,6 +7,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.2: secuenciador Grid detallado (sección 4).
 - v1.3: reparto de ruedas cerrado, qué mueve cada macro (5.1), botones aclarados (6), pantalla alineada con 4.8 (7).
 - v1.4: sonido revisado. Cuerda como cuarto material, KNOB3 pasa a ser Mano y KNOB4 pasa a ser Brasa. Sonido estéreo, sin reverb (se quita el espacio fijo), notas vivas mientras suenan y cortes de voz sin clics.
+- v1.5 (integrada el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; manda el patrón sobre el directo; grid pequeño abajo.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 
@@ -27,23 +28,26 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **Estéreo.** El objeto se abre en estéreo con el truco de Rings: la mitad de los parciales va a un lado y la otra mitad al otro.
 - **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se mueve y de las cuerdas simpáticas (ver Brasa).
 - Polifonía: 3 voces. Subir a 4 solo si el chip aguanta.
-- Si faltan voces, manda lo que tocas en directo: se corta la nota más antigua del patrón. **Esa nota se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
-- **Misma nota otra vez:** si suena una nota que ya está sonando, se vuelve a golpear la misma voz sin cortar su resonancia. El golpe nuevo se suma, como en una campana de verdad. Vale en Grid y en directo.
+- Si faltan voces, manda el patrón (ver 4.7): una nota en directo que llega tarde no suena, y nunca se corta una nota del patrón por tocar en directo. **Cuando se corta una nota, se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
+- **Misma nota otra vez:** si suena una nota que ya está sonando, se vuelve a golpear la misma voz sin cortar su resonancia. El golpe nuevo se suma, como en una campana de verdad. Vale en el patrón y en directo.
 - **Notas vivas:** mientras una nota suena, el resonador se reajusta cada ~20 ms. Por eso, girar cualquiera de las cuatro ruedas cambia también las notas que ya suenan, como en un sinte vivo. Los cambios se suavizan para que no se oigan escalones. El brillo cae poco a poco durante la cola, como en un objeto real.
 - El fuego nace del sonido (ver Brasa) y nunca es un sonido de fondo constante.
 
-## 3. Modos
+## 3. Modos: JAM y SEQ
 
-- **Grid:** secuenciador de melodía.
-- **Instrumento:** tocar en directo. Si el patrón estaba sonando, sigue sonando.
-- El botón Modo cambia entre los dos.
+- Hay **una sola pantalla**: ya no existen ni la pantalla de Grid ni la de Instrumento por separado (ver 7).
+- **JAM:** tocar. Las teclas suenan pero no escriben. REC no hace nada.
+- **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
+- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: JAM.
+- El patrón suena igual en los dos modos: cambiar de modo no lo para.
+- JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en rosa (#ff8ce2). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
 - MIDI: recibe notas por USB, cable y Bluetooth (lo que fm1-base ya permita). Escucha todos los canales. Sin seguir reloj MIDI externo en v1.
 - Octava − / +: hasta 2 octavas abajo y 2 arriba.
 
-## 4. Secuenciador Grid
+## 4. Secuenciador
 
-Aprobado por Alberto el 20/12/2026 (v1.2).
+Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.1 Qué guarda
 - Un solo patrón. No se guarda al apagar. Al encender está vacío.
@@ -62,42 +66,40 @@ Aprobado por Alberto el 20/12/2026 (v1.2).
 - El cabezal y el cursor son independientes.
 
 ### 4.3 Largo
-- Botón Largo: 8 → 16 → 32 → 8. Empieza en 16.
+- Botón EDIT (antes "Largo"): 8 → 16 → 32 → 8. Empieza en 16.
 - Al acortar no se borra nada. Si el cabezal queda fuera, salta al paso 1 en el siguiente paso. Si el cursor queda fuera, va al último paso válido.
 
 ### 4.4 Cursor
 - Rueda PRESETS. Un paso por clic; al pasar del último vuelve al 1, y al revés.
-- Solo se mueve si lo mueves tú, también con el patrón sonando. Al encender está en el paso 1.
-- En modo Instrumento no hace nada. Al volver a Grid está donde lo dejaste.
+- Nunca avanza solo: solo lo mueve la rueda PRESETS, con el patrón sonando o parado. Al encender está en el paso 1.
 
-### 4.5 Grabar con REC
-- REC borra el paso del cursor y entra en grabación: se ve "REC" y el marco del cursor cambia de color.
-- Si no tocas nada, el paso queda en silencio.
+### 4.5 Escribir en SEQ
 - Un gesto = desde la primera tecla pulsada hasta soltar todas. Todo lo pulsado en un gesto es un solo acorde.
-- Máximo 3 notas por gesto. Una cuarta tecla se ignora: ni se graba ni suena.
-- El gesto se escribe en el paso al soltar la última tecla.
+- El gesto se escribe en el paso del cursor al soltar la última tecla.
+- Suma sus notas a las que ya hay en el paso, hasta 3. Las que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
-- En el mismo REC, cada gesto nuevo sustituye al anterior.
-- Se sale de REC moviendo el cursor, pulsando REC otra vez o pulsando Modo. Play/Stop no saca de REC.
-- REC funciona igual con el patrón sonando o parado. Si el cabezal pasa por el paso mientras grabas, suena lo que haya escrito en ese momento.
+- REC borra el paso del cursor y nada más. El cursor no se mueve.
+- Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
-### 4.6 Teclas fuera de REC
-- En Grid sin REC, las teclas suenan en directo pero no escriben.
+### 4.6 JAM
+- Las teclas suenan en directo pero no escriben. REC no hace nada.
 
 ### 4.7 Voces
-- 3 voces para patrón y directo juntos. Si faltan, manda el directo: se corta la nota más antigua del patrón.
+- 3 voces para patrón y directo juntos. **Manda el patrón:** si están todas ocupadas, una nota en directo que llega tarde no suena. Nunca se corta una nota del patrón por tocar en directo.
 - Si una nota del patrón es la misma que una que aún suena, se vuelve a golpear esa voz sin cortar su resonancia (ver sección 2).
+- Cuando se corta una nota, se apaga sin clic (ver sección 2).
 
-### 4.8 Pantalla del Grid (funcional; la estética sigue pendiente)
-- Franja superior: "PASO x/y", tempo, swing y octava; "REC" en rojo al grabar.
-- Rejilla: 16 casillas por fila. Con 8 pasos, una fila de 8 más grande; con 32, dos filas de 16.
-- Cada casilla muestra de 1 a 3 puntos según sus notas. Cursor = marco; cabezal = columna iluminada.
-- Abajo: nombres de las notas del paso del cursor (por ejemplo "Do4 Mi4 Sol4").
+### 4.8 El grid pequeño
+- Va en la tira de abajo de la pantalla única (ver 7), en el centro.
+- 8 y 16 pasos ocupan el mismo ancho, en una fila. Con 8 se apagan las casillas intermedias: se ven 8 de las 16 posiciones.
+- 32 pasos: la fila se desdobla y aparece debajo otra de 16, con una animación corta y barata (una "mitosis" de unos 0,3 s). Con 8 o 16 no se ven casillas grises de sobra.
+- Cada casilla muestra de 0 a 3 puntitos según sus notas. Cursor = marco. Cabezal = casilla iluminada.
+- A la derecha del grid, los nombres de las notas del paso del cursor (por ejemplo "Do4"), apiladas de grave (abajo) a aguda (arriba), hasta 3. Con una sola nota, queda alineada con el recuadro JAM/SEQ. Hay sitio reservado para 3.
 - Solo se redibuja lo que cambia.
 
 ### 4.9 Al encender
-- Patrón vacío, largo 16, tempo 100, swing 0, parado, cursor en el paso 1, octava 0, fuera de REC, modo Grid.
+- Patrón vacío, largo 16, tempo 100, swing 0, parado, cursor en el paso 1, octava 0, modo JAM.
 
 ### 4.10 Fuera de v1
 - Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, guardar patrones, escalas, copiar y pegar pasos.
@@ -111,7 +113,7 @@ Decididas. Por su nombre en el aparato:
 | MASTER | arriba izquierda | Volumen (la única con tope) |
 | SELECT | arriba derecha | Tempo (40–200 BPM, arranca en 100) |
 | ALGORITHM | abajo derecha | Swing (0–75 %, arranca en 0) |
-| PRESETS | abajo izquierda | Cursor del Grid (sin función en Instrumento) |
+| PRESETS | abajo izquierda | Cursor del patrón |
 | KNOB1 | derecha, 1.º | Materia: cuerda → madera → metal → cristal |
 | KNOB2 | derecha, 2.º | Golpe: de entrada suave a golpe seco |
 | KNOB3 | derecha, 3.º | Mano: apagar → dejar sonar → redoblar |
@@ -155,9 +157,9 @@ Plaits excita y Rings resuena. Plaits usa dos motores: Filtered noise, que es lo
 - Izquierda, **apagado:** la mano frena el objeto. La resonancia es corta y algo más oscura, como una marimba apagada o un pizzicato.
 - Centro, **libre:** el objeto suena hasta apagarse solo. La duración depende del material.
 - Derecha, **redoble:** el objeto se vuelve a golpear solo, muy rápido y flojito, como un redoble de mazas o un trémolo de mandolina. La velocidad sube al girar a la derecha.
-  - El redoble va **a tempo** del Grid: corcheas → semicorcheas → fusas. Los tramos se ajustan de oído.
-  - En modo Instrumento, el redoble dura lo que mantienes la tecla. Al soltar, la nota se apaga con su cola.
-  - En Grid (cada nota es un disparo), el redoble dura un tiempo máximo y se apaga como una ola. Ese tiempo se ajusta de oído.
+  - El redoble va **a tempo** del patrón: corcheas → semicorcheas → fusas. Los tramos se ajustan de oído.
+  - Tocando en directo, el redoble dura lo que mantienes la tecla. Al soltar, la nota se apaga con su cola.
+  - En las notas del patrón (cada nota es un disparo), el redoble dura un tiempo máximo y se apaga como una ola. Ese tiempo se ajusta de oído.
   - El redoble usa la misma voz: no gasta voces extra.
 - Golpe suave + redoble = pad, una ola continua sin siseo. Golpe seco + apagado = percusión seca.
 
@@ -185,14 +187,14 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC, Modo, Octava −, Octava +, Largo (8 → 16 → 32 → 8).
-- Botones físicos: Modo = SEQ, Largo = EDIT. Play/Stop, REC y Octava −/+ usan sus botones propios del aparato. SEL y HOME quedan reservados (juntos = modo de depuración).
+- Funciones: Play/Stop, REC (en SEQ, borra el paso del cursor), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8).
+- Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"). Play/Stop, REC y Octava −/+ usan sus botones propios del aparato. SEL y HOME quedan reservados (juntos = modo de depuración).
 - El resto de botones, sin uso en v1.
 
 ## 7. Pantalla v1
 
-- Un objeto sencillo que vibra con cada nota, cambia de aspecto con Materia (también la cuerda) y suelta chispas con Brasa.
-- En Grid, la rejilla encima, tal como describe 4.8 (si hay diferencias, manda la 4.8).
+- **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda) y suelta chispas con Brasa.
+- Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ, en el centro el grid pequeño y a la derecha las notas del paso del cursor (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Estética final y "mundo": pendiente de otro brainstorm.
 
 ## 8. Límites del chip

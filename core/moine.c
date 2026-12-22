@@ -304,8 +304,7 @@ int moine_debug(void) { return g_debug; }
 
 void moine_cpu(int avg_tenths, int max_tenths)
 {
-    if (avg_tenths != g_cpu_avg || max_tenths != g_cpu_max)
-        ;                                            /* (la pantalla la vuelve a dibujar cada fotograma) */
+    /* la pantalla la vuelve a dibujar en cada fotograma: no hace falta avisar */
     g_cpu_avg = avg_tenths;
     g_cpu_max = max_tenths;
 }

@@ -44,7 +44,11 @@
     - Brasa mueve el punto de punteo. La nota más grave del FM-1 (Fa1, octava −2) suena afinada; lo más grave por MIDI sube una octava.
     - Arreglado: la excitación dejaba en la cuerda una parte continua que no suena (la mayor parte de lo que salía).
     - Todo se ajusta arriba en `core/voice.c`: `MATERIA_CUERDA`, `STR_BRIGHT_*`, `STR_DISP_*`, `STR_DAMP_*`, `STR_EXCITE` y `STR_LEVEL`.
-  - Falta de DISENO.md v1.4: las cuerdas simpáticas (S6).
+  - **ORDEN S6 (22/12/2026), por escuchar en la web: cuerdas simpáticas en Brasa.**
+    - Son 2 cuerdas compartidas, en la versión barata: un eco corto con realimentación y un filtro suave, a media velocidad. Están afinadas a la nota más grave que suena y a su quinta (medido: 261 Hz con un Do4), y solo se reafinan cuando cambian las notas.
+    - Desde Brasa 60 % (`BRASA_SIMPATICAS`) crecen hasta el 100 %. Con Brasa por debajo, o cuando callan las notas y su halo, se apagan y no gastan.
+    - Su halo dura lo mismo en cualquier nota (`SYMP_T60`, 2 s). Con madera, a los 0,5 s suena tan fuerte como la nota. Lo que las hace vibrar es `SYMP_IN` y su volumen `SYMP_OUT`.
+  - Con esto está todo el sonido de DISENO.md v1.4.
 - **Medidas del sonido v1.4** (`tools/bench_pieces.sh`): todo junto, en el peor caso, ~79 % de lo que gasta h1 y 46 % de RAM. La reverb se quitó.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ con cada push.
 
@@ -63,6 +67,11 @@
   - Con la ORDEN S3: flash 116,6 KB (+1,0 % sobre lo aceptado), RAM 189,0 KB (+0,1 %), audio 54 % de h1 (mediana de 7 tandas). El redoble casi no cambia el audio (antes/después: igual dentro del ruido).
   - Con la ORDEN S4: flash 117,5 KB (+1,8 %), RAM 189,0 KB (+0,1 %), audio 56 % de h1 (mediana de 7 tandas). Antes/después en la misma tanda: +1 % con Brasa al 25 %, +7-8 % con Brasa al máximo (las chispas ahora sí hacen sonar los resonadores).
   - Con la ORDEN S5: flash 123,8 KB, RAM 213,5 KB (46,8 %), audio 49 % de h1 (mediana de 7 tandas). **Aceptadas por Alberto el 22/12/2026** (la RAM subía un 13 %: 4 cuerdas, una por voz y una de repuesto para los cortes). Tres cuerdas gastan lo mismo que tres maderas gracias a un atajo en la rigidez; antes, un 33 % más.
+  - Con la ORDEN S6: flash 125,6 KB (+1,4 %), RAM 221,6 KB (+3,8 %; 8 KB de las 2 cuerdas simpáticas).
+    - Audio: `tools/budget.py` da una mediana de 59-60 % de h1, +22 % sobre lo aceptado. Es ruido de este PC: las tandas salieron de 45 a 118 %. Con Brasa al 25 % (lo que mide) las simpáticas ni se calculan.
+    - Antes/después en la misma tanda, Brasa al 25 %: igual.
+    - Peor caso (3 voces, Brasa 100, redoble en fusas): ~5 % más que antes de S6, ~1,2 veces el caso normal (unos 60 % de h1). Con cuerda: +7 %.
+    - **Sin aceptar:** decide Alberto.
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

@@ -17,12 +17,6 @@
 #define T (2.0f * PI)
 static const float CX = 120.0f, CY = 94.0f;
 static const float C[3] = {255, 140, 226}, HI[3] = {255, 226, 247};
-/* el recuadro JAM/SEQ (la palabra, de core/scene_words.h, va de x 10 a 34,7 y de y 226 a 238) */
-#define BOX_X0 6.5f
-#define BOX_X1 38.5f
-#define BOX_Y0 223.5f
-#define BOX_Y1 238.5f
-#define BOX_LINE 1.0f
 static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 5}, {1, 5}, {2, 5}, {3, 5}};
 
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
@@ -504,15 +498,7 @@ static void render(uint32_t now)
         dl_glyph(5, sw % 10, (int)C[0], (int)C[1], (int)C[2]);
     }
 
-    /* el recuadro JAM/SEQ, abajo a la izquierda (DISENO.md 3 y 7, v1.5; no es de la referencia): "JAM" en blanco
-     * o "SEQ" en rosa, con la letra del tempo, y un marco fino del mismo color */
-    {
-        int seq = g_mode == MODE_SEQ;
-        int rr = seq ? SEQ_PINK_R : 255, gg = seq ? SEQ_PINK_G : 255, bb = seq ? SEQ_PINK_B : 255;
-        float bx[10] = {BOX_X0, BOX_Y0, BOX_X1, BOX_Y0, BOX_X1, BOX_Y1, BOX_X0, BOX_Y1, BOX_X0, BOX_Y0};
-        dl_poly(bx, 5, BOX_LINE, rr, gg, bb, 1.0f);
-        dl_word(seq);
-    }
+    strip_draw(now);                                 /* la tira de abajo (strip.c, DISENO.md 4.8; no es de la referencia) */
 
     if (g_debug) {                                   /* el modo de depuración (no es de la referencia) */
         char t[32];

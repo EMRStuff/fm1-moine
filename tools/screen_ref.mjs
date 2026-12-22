@@ -4,6 +4,8 @@
 //                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
 //   node tools/screen_ref.mjs words      las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo, con la misma
 //                                        letra que el tempo -> core/scene_words.h
+//   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (Do4, Sol#3...) de la tira de
+//                                        abajo (DISENO.md 4.8), con la letra del tempo -> core/scene_letters.h
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
 //                                        fotogramas después de tocar -> build/screen/nota_XX.png. La
 //                                        referencia usa el mismo Math.random con semilla que el motor.
@@ -166,6 +168,56 @@ document.getElementById('out').textContent=JSON.stringify(res);
         `    {${x0}, ${y0}, ${w}, ${h}, &SCENE_WORD_1[0][0][0]},\n};\n#define SCENE_WORD_W ${res.w}f                 /* lo que mide "JAM" (= "SEQ") */\n`;
     fs.writeFileSync(path.join(ROOT, "core", "scene_words.h"), out);
     console.log("core/scene_words.h:", [x0, y0, w, h].join(" "), "ancho", res.w);
+}
+
+// ---- 1c. las letras de las notas (DISENO.md 4.8, v1.5) ---------------------------------------------
+// Cada letra, en blanco, en un sitio entero (x = 10, y = WORD_Y): el motor las pone en su píxel redondeado
+// (la letra es monoespaciada: avance fijo) y en tres filas a 15 px. Una caja común para todas.
+export const LETTERS = "DoReMiFaSolLaSi#-0123456789".split("").filter((c, i, a) => a.indexOf(c) === i).join("");
+function letters() {
+    const page = `<!DOCTYPE html><meta charset="utf-8"><canvas id=c width=240 height=240></canvas><pre id="out"></pre>
+<script>
+const g=document.getElementById('c').getContext('2d');g.font=${JSON.stringify(FONT)};g.textBaseline='top';g.textAlign='left';
+const res={adv:g.measureText('0').width,m:[]};
+for(const t of ${JSON.stringify(LETTERS)}){g.fillStyle='#000';g.fillRect(0,0,240,240);g.fillStyle='#fff';
+ g.fillText(t,${WORD_X},${WORD_Y});const p=g.getImageData(0,0,240,240).data,m=[];for(let i=0;i<240*240;i++)m.push(p[4*i]);res.m.push(m)}
+document.getElementById('out').textContent=JSON.stringify(res);
+</script>`;
+    const res = JSON.parse(chrome(page, "letters.html"));
+    let x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+    res.m.forEach((m) => m.forEach((v, i) => {
+        if (v) {
+            const x = i % 240, y = (i / 240) | 0;
+            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+        }
+    }));
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    let out = `/* Moine: las letras de los nombres de las notas de la tira de abajo (DISENO.md 4.8, v1.5), con la letra del
+ * tempo (${FONT}), tal como la dibuja Chrome en blanco con el texto en (${WORD_X}, ${WORD_Y}).
+ * Generado por tools/screen_ref.mjs letters: no editar a mano. La cobertura (0..255) de cada letra en una caja
+ * común de ${w} x ${h}, que empieza ${x0 - WORD_X} px a la derecha y ${y0 - WORD_Y} px por debajo de donde empieza el texto. */
+#pragma once
+#include <stdint.h>
+#define SCENE_LETTER_CHARS ${JSON.stringify(LETTERS)}
+#define SCENE_LETTER_W ${w}
+#define SCENE_LETTER_H ${h}
+#define SCENE_LETTER_DX ${x0 - WORD_X}
+#define SCENE_LETTER_DY ${y0 - WORD_Y}
+#define SCENE_LETTER_ADV ${res.adv}f                  /* el avance de cada letra */
+static const uint8_t SCENE_LETTER[${LETTERS.length}][${h}][${w}] = {
+`;
+    res.m.forEach((m, k) => {
+        out += "    { /* " + LETTERS[k] + " */\n";
+        for (let y = y0; y <= y1; y++) {
+            const row = [];
+            for (let x = x0; x <= x1; x++) row.push(m[y * 240 + x]);
+            out += "        {" + row.join(",") + "},\n";
+        }
+        out += "    },\n";
+    });
+    out += "};\n";
+    fs.writeFileSync(path.join(ROOT, "core", "scene_letters.h"), out);
+    console.log("core/scene_letters.h:", LETTERS.length, "letras,", [x0, y0, w, h].join(" "), "avance", res.adv);
 }
 
 // ---- 2. la comparación ------------------------------------------------------------------------------
@@ -359,7 +411,8 @@ function compare() {
 if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
 if (process.argv[2] === "font") font();
 else if (process.argv[2] === "words") words();
+else if (process.argv[2] === "letters") letters();
 else if (process.argv[2] === "compare") compare();
 else if (process.argv[2] === "notes") notes();
 else if (process.argv[2] === "hud") hud();
-else console.log("uso: node tools/screen_ref.mjs font | words | compare | notes | hud");
+else console.log("uso: node tools/screen_ref.mjs font | words | letters | compare | notes | hud");

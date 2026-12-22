@@ -1,4 +1,4 @@
-/* Cuánto gasta la pantalla de Instrumento en el PC (tools/bench_screen.sh): un fotograma entero = mover el
+/* Cuánto gasta la pantalla en el PC (tools/bench_screen.sh): un fotograma entero = mover el
  * dibujo (scene_draw: la cámara y la lista de trazos) + dibujar las 12 franjas de 20 filas en RGB565
  * (moine_band), con Materia en varios puntos. Se compara con el audio de Moine en el mismo PC: lo que gasta
  * la pantalla en un segundo (25 fotogramas) frente a lo que gasta el audio en un segundo.
@@ -36,8 +36,20 @@ int main(void)
     _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
 #endif
     moine_init(44100);
-    moine_button(9, 1);                              /* SEQ: Instrumento */
+    moine_button(9, 1);                              /* SEQ */
     moine_button(9, 0);
+    /* la tira de abajo en su peor caso (DISENO.md 4.8): 32 pasos con 3 notas cada uno (3 puntitos en cada
+     * casilla y 3 nombres de nota), y el patrón sonando (el cabezal iluminado) */
+    moine_button(4, 1); moine_button(4, 0);          /* EDIT: 16 -> 32 */
+    for (f = 0; f < 32; f++) {
+        moine_key(7, 1, 127); moine_key(11, 1, 127); moine_key(14, 1, 127);
+        moine_key(7, 0, 0); moine_key(11, 0, 0); moine_key(14, 0, 0);
+        moine_encoder(2, 1);                         /* PRESETS: el cursor, paso a paso (vuelve al 1) */
+    }
+    moine_button(10, 1); moine_button(10, 0);        /* PLAY */
+    for (f = 0; f < 40; f++)
+        moine_render(lr, 256, 4096u);
+    moine_frame(t += 40);                            /* (las notas que han sonado: fuera de la pantalla) */
     for (m = 0; m < 4; m++) {
         double avg[7];
         moine_knob_exact(0, MAT[m]);
@@ -87,6 +99,8 @@ int main(void)
     }
     {                                                /* el audio de Moine: 3 voces sonando, como tools/bench.sh */
         double avg[7];
+        moine_button(10, 1); moine_button(10, 0);    /* STOP y JAM: aquí solo las teclas, sonando */
+        moine_button(9, 1); moine_button(9, 0);
         for (k = 0; k < 8; k++)
             moine_key(k * 3, 1, 127);
         for (r = 0; r < 7; r++) {

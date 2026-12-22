@@ -364,6 +364,24 @@ expect playing 1
 btn 10 1
 btn 10 0
 
+# 14. la tira de abajo (DISENO.md 4.8): el grid pequeño con 16, la mitosis al pasar a 32 (~0,3 s), 32 y 8,
+#     y las notas del paso del cursor (build/test/tira_*.ppm). Al acabar, todo como estaba
+shot tira_16
+btn 4 1
+btn 4 0
+run 150
+shot tira_mitosis
+run 300
+shot tira_32
+btn 4 1
+btn 4 0
+run 100
+shot tira_8
+btn 4 1
+btn 4 0
+expect length 16
+expect cursor 6
+
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
 # Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
 run 3000

@@ -91,6 +91,11 @@ void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alp
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
 void dl_glyph(int slot, int digit, int r, int g, int b);
+void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
+void dl_text_right(float x1, int y, const char *s, int r, int g, int b);   /* letras de las notas, acaba en x1 */
+void dl_quiet(int on);                               /* 1: lo que sigue no cuenta para dl_rows (la tira de abajo) */
+void dl_touch(int y0, int y1);                       /* estas filas cambiaron (lo quieto que cambia) */
+void strip_draw(uint32_t now_ms);                    /* la tira de abajo (strip.c): recuadro, grid pequeño y notas */
 void dl_text57(int x, int y, const char *s, int r, int g, int b);
 void dl_rows(int *y0, int *y1);                      /* las filas que ocupa lo dibujado (y1 < y0: nada) */
 void raster_band(int y0, int rows, uint8_t *rgb);    /* rows <= RASTER_ROWS; RGB de 8 bits, solo de */

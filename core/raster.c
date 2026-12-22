@@ -13,8 +13,9 @@
 #include "internal.h"
 #include "scene_font.h"
 #include "scene_words.h"
+#include "scene_letters.h"
 
-enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57 };
+enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR };
 typedef struct {
     uint8_t type, r, g, b;
     uint8_t alpha;                                   /* globalAlpha, 0..255 */
@@ -47,13 +48,25 @@ static int nprim, npts;
 
 uint8_t *raster_tmp(void) { return SM->tmp; }
 static char text57[32];                              /* el texto del modo de depuración (uno solo) */
-static int dl_ry0, dl_ry1;
+static int dl_ry0, dl_ry1, dl_q;
 
 void dl_begin(void)
 {
     nprim = npts = 0;
     dl_ry0 = MOINE_H;
     dl_ry1 = -1;
+    dl_q = 0;
+}
+
+/* Lo quieto (la tira de abajo, DISENO.md 4.8): sus trazos se dibujan en las franjas que se envían, pero no
+ * cuentan para las filas que cambian (dl_rows). Quien los dibuja avisa con dl_touch cuando cambian. */
+void dl_quiet(int on) { dl_q = on; }
+void dl_touch(int y0, int y1)
+{
+    if (y0 < 0) y0 = 0;
+    if (y1 > MOINE_H - 1) y1 = MOINE_H - 1;
+    if (y0 < dl_ry0) dl_ry0 = y0;
+    if (y1 > dl_ry1) dl_ry1 = y1;
 }
 
 void dl_rows(int *y0, int *y1) { *y0 = dl_ry0; *y1 = dl_ry1; }
@@ -78,8 +91,10 @@ static prim_t *add(int type, float x0, float y0, float x1, float y1, int r, int 
         nprim--;
         return 0;
     }
-    if (p->y0 < dl_ry0) dl_ry0 = p->y0;
-    if (p->y1 > dl_ry1) dl_ry1 = p->y1;
+    if (!dl_q) {
+        if (p->y0 < dl_ry0) dl_ry0 = p->y0;
+        if (p->y1 > dl_ry1) dl_ry1 = p->y1;
+    }
     return p;
 }
 
@@ -113,8 +128,10 @@ static int merge_poly(prim_t *p, const float *xy, int n, float width, int r, int
         npts++;
         p->np++;
     }
-    if (p->y0 < dl_ry0) dl_ry0 = p->y0;
-    if (p->y1 > dl_ry1) dl_ry1 = p->y1;
+    if (!dl_q) {
+        if (p->y0 < dl_ry0) dl_ry0 = p->y0;
+        if (p->y1 > dl_ry1) dl_ry1 = p->y1;
+    }
     return 1;
 }
 
@@ -177,6 +194,44 @@ void dl_glyph(int slot, int digit, int r, int g, int b)
     const scene_font_slot_t *s = slot_of(slot);
     prim_t *p = add(PR_GLYPH, (float)s->x, (float)s->y, (float)(s->x + s->w - 1), (float)(s->y + s->h - 1), r, g, b, 1.0f);
     if (p) { p->slot = (uint8_t)slot; p->digit = (uint8_t)digit; }
+}
+
+/* un rectángulo relleno de x0 a x1 y de y0 a y1 (bordes con decimales: suavizados por el área cubierta) */
+void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b)
+{
+    prim_t *p;
+    if (x1 <= x0 || y1 <= y0)
+        return;
+    p = add(PR_RECT, x0, y0, x1 - 0.001f, y1 - 0.001f, r, g, b, 1.0f);
+    if (p) { p->cx = x0; p->cy = y0; p->rad = x1; p->a0 = y1; }
+}
+
+/* una letra de las notas (scene_letters.h) con su texto empezando en (x, y): devuelve 0 si no la hay */
+static int dl_char(int x, int y, char ch, int r, int g, int b)
+{
+    static const char CH[] = SCENE_LETTER_CHARS;
+    int k;
+    prim_t *p;
+    for (k = 0; CH[k] && CH[k] != ch; k++)
+        ;
+    if (!CH[k])
+        return 0;
+    x += SCENE_LETTER_DX;
+    y += SCENE_LETTER_DY;
+    p = add(PR_CHAR, (float)x, (float)y, (float)(x + SCENE_LETTER_W - 1), (float)(y + SCENE_LETTER_H - 1), r, g, b, 1.0f);
+    if (p) { p->digit = (uint8_t)k; p->cx = (float)x; p->cy = (float)y; }
+    return 1;
+}
+
+/* un texto con las letras de las notas que acaba en x1 (cada letra en su píxel redondeado) */
+void dl_text_right(float x1, int y, const char *s, int r, int g, int b)
+{
+    int n = 0, i;
+    float x0;
+    while (s[n]) n++;
+    x0 = x1 - (float)n * SCENE_LETTER_ADV;
+    for (i = 0; i < n; i++)
+        dl_char((int)m_floorf(x0 + (float)i * SCENE_LETTER_ADV + 0.5f), y, s[i], r, g, b);
 }
 
 void dl_text57(int x, int y, const char *s, int r, int g, int b)
@@ -409,6 +464,43 @@ static void band_glyph(const prim_t *p, int y0, int rows, uint8_t *rgb)
         }
 }
 
+static float overlap(float a0, float a1, float lo)   /* cuánto de [lo, lo + 1] cae en [a0, a1] */
+{
+    float x0 = a0 > lo ? a0 : lo, x1 = a1 < lo + 1.0f ? a1 : lo + 1.0f;
+    return x1 > x0 ? x1 - x0 : 0.0f;
+}
+
+static void band_rect(const prim_t *p, int y0, int rows, uint8_t *rgb)
+{
+    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
+    float ca = overlap(p->cx, p->rad, (float)p->x0), cb = overlap(p->cx, p->rad, (float)p->x1);   /* los bordes */
+    for (y = ya; y <= yb; y++) {
+        float cy = overlap(p->cy, p->a0, (float)y);
+        uint32_t c = (uint32_t)(cy * 255.0f + 0.5f);
+        uint8_t *px = &rgb[((y - y0) * MOINE_W + p->x0) * 3];
+        if (!c)
+            continue;
+        for (x = p->x0; x <= p->x1; x++, px += 3) {   /* por dentro, la cobertura de la fila; en los bordes, menos */
+            uint32_t cx = x == p->x0 ? (uint32_t)(cy * ca * 255.0f + 0.5f) : x == p->x1 ? (uint32_t)(cy * cb * 255.0f + 0.5f) : c;
+            if (cx)
+                blend(px, p, cx);
+        }
+    }
+}
+
+static void band_char(const prim_t *p, int y0, int rows, uint8_t *rgb)
+{
+    const uint8_t *m = &SCENE_LETTER[p->digit][0][0];
+    int ox = (int)p->cx, oy = (int)p->cy, x, y;
+    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1;
+    for (y = ya; y <= yb; y++)
+        for (x = p->x0; x <= p->x1; x++) {
+            uint32_t v = m[(y - oy) * SCENE_LETTER_W + (x - ox)];
+            if (v)
+                blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, v);
+        }
+}
+
 static void band_text57(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     int i, r, b, x0 = (int)p->cx, ty = (int)p->cy;
@@ -468,6 +560,8 @@ void raster_band(int y0, int rows, uint8_t *rgb)
         case PR_DISC: band_disc(p, y0, rows, rgb); break;
         case PR_ARC: band_arc(p, y0, rows, rgb); break;
         case PR_GLYPH: band_glyph(p, y0, rows, rgb); break;
+        case PR_RECT: band_rect(p, y0, rows, rgb); break;
+        case PR_CHAR: band_char(p, y0, rows, rgb); break;
         default: band_text57(p, y0, rows, rgb); break;
         }
     }

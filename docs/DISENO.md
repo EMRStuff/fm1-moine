@@ -7,7 +7,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.2: secuenciador Grid detallado (sección 4).
 - v1.3: reparto de ruedas cerrado, qué mueve cada macro (5.1), botones aclarados (6), pantalla alineada con 4.8 (7).
 - v1.4: sonido revisado. Cuerda como cuarto material, KNOB3 pasa a ser Mano y KNOB4 pasa a ser Brasa. Sonido estéreo, sin reverb (se quita el espacio fijo), notas vivas mientras suenan y cortes de voz sin clics.
-- v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; manda el patrón sobre el directo; grid pequeño abajo.
+- v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 
@@ -31,7 +31,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **Estéreo.** El objeto se abre en estéreo con el truco de Rings: la mitad de los parciales va a un lado y la otra mitad al otro.
 - **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se mueve y de las cuerdas simpáticas (ver Brasa).
 - Polifonía: 3 voces. Subir a 4 solo si el chip aguanta.
-- Si faltan voces, manda el patrón (ver 4.7): una nota en directo que llega tarde no suena, y nunca se corta una nota del patrón por tocar en directo. **Cuando se corta una nota, se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
+- Si faltan voces, abre paso lo último (ver 4.7): se corta la nota que empezó a sonar antes y la nueva siempre suena. **Cuando se corta una nota, se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
 - **Misma nota otra vez:** si suena una nota que ya está sonando, se vuelve a golpear la misma voz sin cortar su resonancia. El golpe nuevo se suma, como en una campana de verdad. Vale en el patrón y en directo.
 - **Notas vivas:** mientras una nota suena, el resonador se reajusta cada ~20 ms. Por eso, girar cualquiera de las cuatro ruedas cambia también las notas que ya suenan, como en un sinte vivo. Los cambios se suavizan para que no se oigan escalones. El brillo cae poco a poco durante la cola, como en un objeto real.
 - El fuego nace del sonido (ver Brasa) y nunca es un sonido de fondo constante.
@@ -91,7 +91,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Las teclas suenan en directo pero no escriben. REC corto no hace nada; mantenerlo 3 s borra el patrón (ver 4.5).
 
 ### 4.7 Voces
-- 3 voces para patrón y directo juntos. **Manda el patrón:** si están todas ocupadas, una nota en directo que llega tarde no suena. Nunca se corta una nota del patrón por tocar en directo.
+- 3 voces para patrón y directo juntos. **Abre paso lo último** (decidido por Alberto el 22/12/2026, en lugar de "manda el patrón"): si están todas ocupadas, se corta la nota que empezó a sonar antes, por orden de sonido (sea del patrón o del directo), y la nueva siempre suena. Así se puede tocar en JAM encima del patrón.
 - Si una nota del patrón es la misma que una que aún suena, se vuelve a golpear esa voz sin cortar su resonancia (ver sección 2).
 - Cuando se corta una nota, se apaga sin clic (ver sección 2).
 

@@ -16,7 +16,7 @@
   - Fallo arreglado: en JAM, tras 3 notas, la 4.ª no sonaba hasta que callaba alguna cola (varios segundos), aunque las 3 fueran del directo. Parecían teclas rotas.
   - Ahora, sin voz libre, se corta la nota que empezó a sonar antes (del patrón o del directo, por orden de sonido) y la nueva siempre suena, sin clic.
   - Prueba nueva en `tests/core.txt` (17): tocar 5 notas seguidas en JAM, todas suenan.
-  - Cambia DISENO.md 4.7 ("manda el patrón"): falta apuntarlo allí si Alberto lo pide.
+  - Apuntado en DISENO.md 2 y 4.7 (antes "manda el patrón").
 - **SAVE y REC mantenido (22/12/2026).** Por revisar en la web.
   - SAVE guarda al momento el patrón (32 pasos), el largo, el sonido (4 ruedas), el tempo y el swing, y arriba a la derecha sale "SAVED" 1,5 s (letra del tempo). Un solo hueco, se sobrescribe siempre.
   - Al encender se carga lo guardado: parado, cursor en el paso 1, octava 0, SEQ. Si lo guardado no vale (o no hay), lo de partida.

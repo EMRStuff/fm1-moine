@@ -40,6 +40,9 @@ static void setup(int inst)
     moine_master(MOINE_MASTER_MAX);
     for (k = 0; k < 8; k++)
         moine_key(k * 3, 1, 127);                /* 8 teclas: todas las voces que tenga Moine (3) */
+#ifdef BENCH_CUERDA
+    moine_encoder(MOINE_ENC_K1, -10);            /* KNOB1 en la cuerda (Materia 10 %): las 3 voces, cuerdas */
+#endif
 #ifdef BENCH_K4_MAX
     moine_encoder(MOINE_ENC_K4, 1000);           /* KNOB4 al máximo (las chispas a tope): tools/bench_pieces.sh */
 #endif

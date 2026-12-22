@@ -713,3 +713,138 @@ run 8000
 expect voices 0
 run 2000
 quiet
+
+# ==== ORDEN S5: la cuerda en Materia (DISENO.md 5.1) ==============================================
+# Materia 0-25 %: cuerda (el modo String de Rings). Libre, la cuerda fina sigue sonando a los 2 s; con la mano
+# apagando (pizzicato), a 1 s ya calla. build/test/cuerda_blanda.wav, cuerda_fina.wav, pizzicato.wav
+reset
+master 4096
+knob 0 0
+knob 1 45
+knob 2 50
+run 50
+wav cuerda_blanda
+key 7 1
+run 100
+loud
+key 7 0
+run 3900
+wavstop
+run 8000
+expect voices 0
+knob 0 24
+run 50
+wav cuerda_fina
+key 7 1
+run 100
+loud
+key 7 0
+run 1900
+expect voices 1
+run 2000
+wavstop
+run 8000
+expect voices 0
+knob 2 0
+run 50
+wav pizzicato
+key 7 1
+run 100
+loud
+key 7 0
+run 900
+expect voices 0
+wavstop
+# Golpe en la cuerda: de yema a púa (build/test/yema.wav, pua.wav)
+knob 0 12
+knob 2 50
+knob 1 0
+run 50
+wav yema
+key 7 1
+run 100
+key 7 0
+run 2900
+wavstop
+run 8000
+knob 1 100
+run 50
+wav pua
+key 7 1
+run 100
+key 7 0
+run 2900
+wavstop
+run 8000
+expect voices 0
+# Mano a la derecha: trémolo a tempo (100 BPM, semicorcheas: tools/redoble.py build/test/tremolo.wav 0 2.1)
+knob 1 80
+knob 2 80
+run 50
+wav tremolo
+key 7 1
+run 2000
+loud
+key 7 0
+run 1000
+wavstop
+run 8000
+expect voices 0
+# la nota más grave (Do1, octava -2) también cabe en la cuerda
+knob 2 50
+btn 12 1
+btn 12 0
+btn 12 1
+btn 12 0
+expect octave -2
+key 0 1
+run 300
+loud
+key 0 0
+btn 13 1
+btn 13 0
+btn 13 1
+btn 13 0
+run 8000
+expect voices 0
+# cada nota elige cuerda u objeto al empezar: una cuerda que suena sigue siendo cuerda al girar Materia
+# al objeto; una nota nueva sale ya de objeto (dos voces); la misma nota otra vez, de objeto (corta la vieja)
+knob 0 10
+key 7 1
+key 7 0
+run 200
+knob 0 60
+run 200
+expect voices 1
+key 11 1
+key 11 0
+run 100
+expect voices 2
+key 7 1
+key 7 0
+run 100
+expect voices 2
+run 8000
+expect voices 0
+# cortes de cuerdas sin clic: tres cuerdas sostenidas (trémolo) y una cuarta que entra despacio
+# (build/test/corte_cuerda.wav: lo que se oye al cortar es el punteo nuevo; con FADE_MS de 300 ms o de 0,05 ms
+# tools/clicks.py build/test/corte_cuerda.wav 1.5 da casi lo mismo: el corte no añade clic)
+knob 0 20
+knob 1 0
+knob 2 100
+wav corte_cuerda
+key 0 1
+key 4 1
+key 7 1
+run 1500
+key 12 1
+run 400
+expect voices 3
+key 0 0
+key 4 0
+key 7 0
+key 12 0
+run 3000
+wavstop
+run 8000
+expect voices 0

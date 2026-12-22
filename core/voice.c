@@ -8,6 +8,9 @@
  * Estéreo (2): como Rings, los parciales impares a un lado y los pares al otro; el fundamental, en el centro (Brasa lo mueve).
  * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
  * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
+ * Materia (5.1, KNOB1): hasta MATERIA_CUERDA, la cuerda (el modo String de Rings), de blanda y oscura a fina y
+ * brillante; después el objeto (el modo Modal): madera, metal (62,5 %) y cristal (100 %). Cada nota elige cuerda u
+ * objeto al empezar, y lo mantiene hasta que se apaga: una voz nunca calcula los dos.
  * Mano (5.1, KNOB3): de apagado (corta y oscura) a libre (la duración del material) y, a la derecha, redoble:
  * la misma voz se vuelve a golpear sola, flojito, a tempo del Grid (en directo, mientras se mantiene la tecla;
  * en el Grid, hasta REDOBLE_GRID_MS, apagándose como una ola). Sin roce de ruido continuo.
@@ -20,6 +23,7 @@
 #include "internal.h"
 #include "rings.h"
 #include "plaits.h"
+#include "rings_string.h"
 
 #define VOICE_MODES 16                               /* los de Rings con 3 voces (64 / 3 - 4, en tandas de 4) */
 #define OUT_GAIN 1.6f                                /* el nivel de una voz; los acordes, al limitador */
@@ -47,6 +51,20 @@
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
 #endif
 #define TAIL_BRIGHT 0.6f                             /* el brillo al final de la cola, frente al del golpe */
+/* Materia (KNOB1, 0..1): la cuerda, para ajustarla de oído */
+#define MATERIA_CUERDA 0.25f                         /* de 0 hasta aquí, cuerda; desde aquí, objeto (madera pura) */
+#define MATERIA_METAL 0.625f                         /* metal puro (y 1: cristal puro) */
+#define STR_BRIGHT_BLANDA 0.35f                      /* el brillo de la cuerda blanda y oscura (Materia 0) */
+#define STR_BRIGHT_FINA 0.70f                        /* y el de la fina y brillante (justo antes del 25 %) */
+#define STR_DISP_BLANDA 0.0f                         /* la rigidez (dispersión de Rings): la blanda, nada */
+#define STR_DISP_FINA 0.20f                          /* la fina, algo (los agudos un poco desafinados, como el metal) */
+#define STR_DAMP_PIZZ 0.36f                          /* el Damping de Rings con la mano apagando: pizzicato (0,2-0,4 s) */
+#define STR_DAMP_LIBRE 0.70f                         /* y suelta (la blanda, ~1,5 s; la fina, ~4 s) */
+#define STR_DAMP_FINA 0.15f                          /* lo que dura de más la fina (su ataque brillante se apaga antes) */
+#ifndef STR_EXCITE
+#define STR_EXCITE 2.5f                              /* la fuerza del punteo */
+#endif
+#define STR_LEVEL 0.45f                              /* el volumen de la cuerda frente al de la madera */
 /* Mano (KNOB3, 0..1): los tramos, para ajustarlos de oído */
 #define MANO_LIBRE 0.50f                             /* de 0 hasta aquí: de apagado a libre */
 #define MANO_REDOBLE_8 0.60f                         /* desde aquí: redoble en corcheas */
@@ -64,7 +82,10 @@
 enum { ENV_OFF, ENV_ATTACK, ENV_DECAY };
 
 typedef struct {
-    rings_resonator_t res;
+    rings_resonator_t res;                           /* el objeto (modal)... */
+    rings_string_t *str;                             /* ...o la cuerda (una del montón de cuerdas, ver cut) */
+    int string;                                      /* 1: esta nota es cuerda */
+    float dc_x, dc_y;                                /* cuerda: lo que quita a la excitación su parte continua */
     plaits_noise_t noise;                            /* Plaits Filtered noise: lo que excita */
     rings_svf_t click;                               /* el pulso de Rings (el chasquido del golpe seco) */
     float pulse;                                     /* su fuerza al golpear (0: sin chasquido) */
@@ -91,10 +112,15 @@ typedef struct {
 static voice_t voice[NVOICES];
 typedef struct {                                     /* lo que sonaba en una voz cortada, mientras se apaga */
     rings_resonator_t res;
+    rings_string_t *str;                             /* si era cuerda: la suya (pasa de la voz a la fantasma) */
+    int string;
     float gain;                                      /* el volumen de la voz */
     int32_t left, total;                             /* muestras que le quedan (0: libre), de cuántas */
 } ghost_t;
 static ghost_t ghost[NVOICES];
+/* las cuerdas: una por voz y una de repuesto. Al cortar una voz de cuerda, su cuerda pasa a la fantasma (sin
+ * copiarla) y la voz se queda con la de repuesto (vacía) */
+static rings_string_t strings[NVOICES + 1];
 static plaits_particle_t sparks;
 static float sample_rate = 44100.0f;
 static uint32_t clock_age;
@@ -138,6 +164,9 @@ void voices_init(uint32_t sr)
         voice_t *p = &voice[v];
         rings_resonator_init(&p->res);
         rings_resonator_set_resolution(&p->res, VOICE_MODES);
+        p->str = &strings[v];
+        rings_string_init(p->str, 1, sample_rate);
+        p->string = 0;
         rings_svf_init(&p->noise.bp);
         p->noise.gain = 0.0f;
         rings_svf_init(&p->click);
@@ -147,7 +176,31 @@ void voices_init(uint32_t sr)
         p->live = p->awake = p->strike = p->click_on = 0;
         p->age = 0;
         ghost[v].left = 0;
+        ghost[v].string = 0;
     }
+    rings_string_init(&strings[NVOICES], 1, sample_rate);
+}
+
+/* una cuerda que no usa nadie (ni una voz ni una fantasma que aún suena); si no la hay, se le quita a la
+ * fantasma que menos le queda (caso raro: tres cortes de cuerda en FADE_MS) */
+static rings_string_t *free_string(void)
+{
+    int k, v, used;
+    ghost_t *least = 0;
+    for (k = 0; k <= NVOICES; k++) {
+        rings_string_t *c = &strings[k];
+        used = 0;
+        for (v = 0; v < NVOICES; v++)
+            used |= voice[v].str == c || (ghost[v].left > 0 && ghost[v].string && ghost[v].str == c);
+        if (!used)
+            return c;
+    }
+    for (v = 0; v < NVOICES; v++)
+        if (ghost[v].left > 0 && ghost[v].string && (!least || ghost[v].left < least->left))
+            least = &ghost[v];
+    least->left = 0;
+    least->string = 0;
+    return least->str;
 }
 
 /* una voz que suena se corta para otra nota: lo que suena pasa a una voz fantasma que se apaga en FADE_MS, y la
@@ -161,10 +214,19 @@ static void cut(voice_t *p)
     for (k = 1; k < NVOICES; k++)
         if (ghost[k].left < g->left)
             g = &ghost[k];
-    rings_resonator_copy(&g->res, &p->res);
+    g->left = 0;                                     /* (la que tenía, si sonaba, se acaba aquí) */
+    g->string = p->string;
+    if (p->string) {
+        g->str = p->str;                             /* la cuerda que suena se va con la fantasma */
+        p->str = free_string();
+        rings_string_clear(p->str);
+    } else {
+        rings_resonator_copy(&g->res, &p->res);
+        rings_resonator_clear(&p->res);
+    }
     g->gain = p->gain;
     g->total = g->left = (int32_t)(FADE_MS * 0.001f * sample_rate);
-    rings_resonator_clear(&p->res);
+    p->awake = 0;                                    /* la voz, vacía: la nota que viene empieza de cero */
     p->click.s1 = p->click.s2 = 0.0f;
     p->env = 0.0f;
 }
@@ -178,7 +240,26 @@ typedef struct { float structure, bright, damping, position, level, dur_mul; } t
 static void targets(const voice_t *p, target_t *t)
 {
     float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
-    float h = (float)g_knob[K_MANO] * 0.01f, x;
+    float h = (float)g_knob[K_MANO] * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
+    if (p->string) {
+        /* la cuerda: de blanda y oscura a fina y brillante (la rigidez, en structure). Si Materia ya está en el
+         * objeto, la nota sigue siendo cuerda: la más fina */
+        float c = m_clampf(m / MATERIA_CUERDA, 0.0f, 1.0f);
+        t->structure = lerp(STR_DISP_BLANDA, STR_DISP_FINA, c);
+        t->bright = lerp(STR_BRIGHT_BLANDA, STR_BRIGHT_FINA, c);
+        t->level = STR_LEVEL;
+        t->dur_mul = 1.0f;
+        /* Golpe: el punto donde se puntea (del centro, redondo, al puente, fino) y la dureza (yema -> púa) */
+        t->position = lerp(0.5f, 0.12f, g);
+        t->bright += (g - 0.5f) * 0.16f;
+        /* Mano: pizzicato -> libre (y el trémolo, libre) */
+        t->damping = lerp(STR_DAMP_PIZZ, STR_DAMP_LIBRE, m_sqrtf(x)) + STR_DAMP_FINA * c;
+        t->bright -= APAGADO_DARK * (1.0f - x);
+        return;
+    }
+    /* el objeto: madera (25 %) -> metal (62,5 %) -> cristal (100 %); si Materia ya está en la cuerda, la nota
+     * sigue siendo objeto: madera pura */
+    m = m_clampf((m - MATERIA_CUERDA) / (1.0f - MATERIA_CUERDA), 0.0f, 1.0f);
     /* Materia: madera -> metal -> cristal (Structure y Brightness de bajo a alto; la duración, x0,6 / x1,6 / x1,2) */
     if (m < 0.5f) {
         t->structure = lerp(0.18f, 0.58f, 2.0f * m);
@@ -196,10 +277,8 @@ static void targets(const voice_t *p, target_t *t)
     t->bright += (g - 0.5f) * 0.16f;
     /* Mano: de apagado (Damping corto, más oscuro) a libre; el redoble, libre. Por la duración del material
      * (4 décadas en 0..1 de Damping) */
-    x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
     t->damping = lerp(DAMP_APAGADO, DAMP_LIBRE, m_sqrtf(x)) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
     t->bright -= APAGADO_DARK * (1.0f - x);
-    (void)p;
 }
 
 /* el resonador de la voz con lo suavizado; el brillo cae durante la cola (tail: de 1 al golpear hacia 0) */
@@ -207,21 +286,34 @@ static void apply(voice_t *p)
 {
     float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
     int32_t i;
+    float mv = brasa_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
     p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f) / sample_rate;
+    p->gain = OUT_GAIN * p->sm_level;
+    if (p->string) {                                 /* la cuerda: Rings la va ajustando en cada bloque */
+        rings_string_t *c = p->str;
+        float lf = m_clampf(p->sm_damping, 0.0f, 0.95f), f = p->res.frequency;
+        while (f * (float)(RINGS_STRING_DELAY - 8) < 1.0f)
+            f *= 2.0f;                               /* más grave de lo que cabe en la cuerda: una octava arriba */
+        c->frequency = f;
+        c->dispersion = p->sm_structure;
+        c->brightness = bright;
+        c->damping = lf;
+        c->position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);   /* Brasa: el punto se mueve */
+        lf *= 2.0f - lf;                             /* lo que dura (el RT60 de Rings): la cola, al mismo paso */
+        p->tail_c = coef(0.07f * semitones_to_ratio(lf * 96.0f) * 0.05f);
+        p->ember_c = p->tail_c * (1.0f / EMBER_MUL);
+        return;
+    }
     p->res.structure = m_clampf(p->sm_structure, 0.0f, 0.99f);
     p->res.brightness = bright * bright;             /* (Rings le pasa el brillo al cuadrado) */
     p->res.damping = m_clampf(p->sm_damping, 0.0f, 0.995f);
     /* Brasa: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
      * cambia qué parciales suenan, y con ellos el reparto entre izquierda (impares) y derecha (pares) */
-    {
-        float mv = brasa_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
-        p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
-        p->res.pan = 0.5f + PAN_MOVE * mv;           /* y el fundamental (que la Position no mueve) va y viene */
-    }
+    p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
+    p->res.pan = 0.5f + PAN_MOVE * mv;               /* y el fundamental (que la Position no mueve) va y viene */
     rings_resonator_update(&p->res);
     for (i = p->res.num_modes; i < p->res.resolution; i++)
         p->res.s1[i] = p->res.s2[i] = 0.0f;          /* modos que dejan de calcularse: sin restos si vuelven */
-    p->gain = OUT_GAIN * p->sm_level;
     p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));   /* lo que tarda la cola, con la duración de ahora */
     p->ember_c = p->tail_c * (1.0f / EMBER_MUL);
 }
@@ -229,10 +321,12 @@ static void apply(voice_t *p)
 /* golpear la voz con una nota: las cuatro ruedas, ahora, dan el sonido de partida de la nota */
 static void strike(voice_t *p, int note, int live)
 {
+    int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
     float g = (float)g_knob[K_GOLPE] * 0.01f;
     float freq, fc, nf, nq, bright;
     target_t t;
-    int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
+    if (fresh)                                       /* cuerda u objeto: lo elige la nota al empezar */
+        p->string = g_knob[K_MATERIA] * 0.01f < MATERIA_CUERDA;
     p->note = note;
     targets(p, &t);
     p->sm_structure = t.structure;                   /* el golpe toma las ruedas tal como están */
@@ -243,19 +337,31 @@ static void strike(voice_t *p, int note, int live)
     p->tail = 1.0f;                                  /* baja algo antes que la cola: el brillo cae pronto */
     p->ember = 1.0f;
     apply(p);
-    if (fresh)
+    if (fresh) {
         p->gain_now = p->gain;
+        p->str->snap = p->string;                    /* la cuerda empieza ya afinada a la nota */
+        p->dc_x = p->dc_y = 0.0f;
+    }
     freq = p->res.frequency;
     bright = m_clampf(t.bright, 0.05f, 0.95f);
 
     /* lo que excita (Plaits Filtered noise, afinado a la nota): de sordo y grave a brillante y agudo */
-    nf = freq * m_exp2f(3.0f * g);
+    nf = freq * m_exp2f((p->string ? 4.0f : 3.0f) * g);
     nq = 0.8f + 1.2f * g;
     if (nf > 0.45f) nf = 0.45f;
     plaits_noise_set(&p->noise, nf, nq, NOISE_GAIN / m_sqrtf((0.5f + nq) * 40.0f * nf));
-    /* su envolvente, una ráfaga. Golpe: la subida, de ola (80 ms) a seco (0,2 ms); la bajada, de 150 ms a 3 ms */
-    p->att_inc = 1.0f / (0.080f * m_exp2f(-8.644f * g) * sample_rate + 1.0f);
-    p->dec_c = coef(0.150f * m_exp2f(-5.644f * g));
+    if (p->string) {
+        /* en la cuerda, un punteo: la ráfaga, siempre corta (una larga la frotaría). Golpe: de yema (sube en
+         * 6 ms, baja en 12 ms, sorda) a púa (0,2 ms y 2 ms, brillante) */
+        float len = 0.006f * m_exp2f(-4.907f * g) + 0.012f * m_exp2f(-2.585f * g);
+        p->att_inc = 1.0f / (0.006f * m_exp2f(-4.907f * g) * sample_rate + 1.0f);
+        p->dec_c = coef(0.012f * m_exp2f(-2.585f * g));
+        p->noise.gain *= STR_EXCITE * m_sqrtf(0.018f / len);   /* la misma energía, corta o larga */
+    } else {
+        /* su envolvente, una ráfaga. Golpe: la subida, de ola (80 ms) a seco (0,2 ms); la bajada, de 150 ms a 3 ms */
+        p->att_inc = 1.0f / (0.080f * m_exp2f(-8.644f * g) * sample_rate + 1.0f);
+        p->dec_c = coef(0.150f * m_exp2f(-5.644f * g));
+    }
     p->peak = 1.0f;
     p->stage = ENV_ATTACK;
     if (p->env > 1.0f) p->env = 1.0f;
@@ -264,6 +370,9 @@ static void strike(voice_t *p, int note, int live)
     if (fc > 0.499f) fc = 0.499f;
     rings_svf_set(&p->click, rings_tan_dirty(fc), 1.5f);
     p->pulse = 0.25f * semitones_to_ratio(fc * fc * 24.0f) / fc * m_clampf((g - 0.35f) / 0.65f, 0.0f, 1.0f);
+    if (p->string)
+        p->pulse = 0.0f;                             /* en la cuerda no: su pulso la deja con un golpe sordo (casi
+                                                      * continua), y la dureza ya la da la ráfaga de ruido */
     p->pulse_now = p->pulse;
     p->click_on = p->pulse > 0.0f;
 
@@ -289,7 +398,10 @@ void voices_play(int note, int live)
         return;
     for (v = 0; v < NVOICES; v++)
         if (voice[v].awake && voice[v].note == note) {
-            strike(&voice[v], note, live || held(&voice[v]));
+            int keep = live || held(&voice[v]);
+            if (voice[v].string != (g_knob[K_MATERIA] * 0.01f < MATERIA_CUERDA))
+                cut(&voice[v]);                      /* ha cruzado el 25 %: la nota vieja se apaga, la nueva es otra */
+            strike(&voice[v], note, keep);
             return;
         }
     for (v = 0; v < NVOICES; v++)
@@ -324,6 +436,8 @@ void voices_silence(void)
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
         rings_resonator_clear(&p->res);
+        if (p->string)
+            rings_string_clear(p->str);
         p->noise.bp.s1 = p->noise.bp.s2 = p->click.s1 = p->click.s2 = 0.0f;
         ghost[v].left = 0;
         p->stage = ENV_OFF;
@@ -360,10 +474,66 @@ static void click(voice_t *p, float *x, uint32_t n)
  * excitación entera; ro y re: lo que suena, parciales impares y pares (se escribe, no se suma).
  * El ruido de Plaits se calcula en el mismo bucle que los 4 primeros modos: cada muestra del ruido
  * espera a la anterior, y así el procesador hace los modos mientras tanto (el resultado es el mismo). */
+/* la cuerda: primero la excitación (el mismo ruido con su envolvente, sumado a x), luego la cuerda de Rings.
+ * Como en Rings, la cuerda sale por un lado (ro) y lo que se oye en el punto de punteo por el otro (re) */
+static void string_process(voice_t *p, float *x, float *ro, float *re, uint32_t n)
+{
+    uint32_t i;
+    if (p->stage != ENV_OFF) {
+        float env = p->env, pk = p->peak, dec_c = p->dec_c, att = p->att_inc * p->peak;
+        float g2 = 2.0f * p->noise.bp.g, rg = p->noise.bp.r + p->noise.bp.g, gh = p->noise.bp.g * p->noise.bp.h;
+        float s1 = p->noise.bp.s1, s2 = p->noise.bp.s2, gain = p->noise.gain * (1.0f / 2147483648.0f);
+        uint32_t rng = plaits_rng;
+        int st = p->stage;
+        for (i = 0; i < n; i++) {
+            float w, u, bp;
+            if (st == ENV_DECAY) {
+                env -= env * dec_c;
+                if (env < 1e-4f)
+                    st = ENV_OFF;
+            } else if (st == ENV_ATTACK) {
+                env += att;
+                if (env >= pk) { env = pk; st = ENV_DECAY; }
+            } else
+                env = 0.0f;
+            rng = rng * 1664525u + 1013904223u;
+            w = (float)(int32_t)rng * gain;
+            u = gh * (w - rg * s1 - s2);
+            bp = u + s1;
+            s1 = u + bp;
+            s2 += g2 * bp;
+            x[i] += bp * env;
+        }
+        plaits_rng = rng;
+        p->noise.bp.s1 = s1;
+        p->noise.bp.s2 = s2;
+        p->stage = st;
+        p->env = st == ENV_OFF ? 0.0f : env;
+    }
+    {                                                /* sin parte continua (una ráfaga corta la tiene): en la
+                                                      * cuerda se quedaría dando vueltas, sin sonar */
+        float dx = p->dc_x, dy = p->dc_y, pole = 1.0f - 2.0f * M_PI_F * 20.0f / sample_rate;
+        for (i = 0; i < n; i++) {
+            dy = dy * pole + x[i] - dx;
+            dx = x[i];
+            x[i] = dy;
+            ro[i] = re[i] = 0.0f;
+        }
+        p->dc_x = dx;
+        p->dc_y = dy;
+    }
+    rings_string_process(p->str, x, ro, re, n);
+}
+
 static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n)
 {
     rings_resonator_t *r = &p->res;
     uint32_t i;
+    if (p->string) {
+        string_process(p, x, ro, re, n);
+        return;
+    }
+    {
     RINGS_BATCH0_LOAD(r);
     if (p->stage != ENV_OFF) {
         /* todo en variables locales: si no, el compilador vuelve a leer el estado de memoria en cada
@@ -412,6 +582,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
         }
     RINGS_BATCH_SAVE(r, 0);
     rings_resonator_process_from(r, RINGS_BATCH, x, ro, re, n);
+    }
 }
 
 /* el redoble (Mano a la derecha): cada cuántas muestras, a tempo del Grid; 0 si Mano no está en el redoble */
@@ -507,7 +678,10 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             continue;
         for (i = 0; i < m; i++)
             x[i] = ro[i] = re[i] = 0.0f;
-        rings_resonator_process(&g->res, x, ro, re, m);
+        if (g->string)
+            rings_string_process(g->str, x, ro, re, m);
+        else
+            rings_resonator_process(&g->res, x, ro, re, m);
         dk = g->gain / (float)g->total;
         k = (float)g->left * dk;
         for (i = 0; i < m; i++) {
@@ -579,6 +753,8 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         busy = p->stage != ENV_OFF || p->click_on || (held(p) && roll_every() > 0.0f);
         if (!busy && peak < 3e-4f) {                 /* por debajo de -70 dB: la voz descansa */
             rings_resonator_clear(&p->res);
+            if (p->string)
+                rings_string_clear(p->str);
             p->awake = 0;
             p->note = -1;
             p->level = 0.0f;

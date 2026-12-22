@@ -29,6 +29,7 @@ void rings_string_init(rings_string_t *s, int enable_dispersion, float sample_ra
 {
     s->sample_rate = sample_rate;
     s->enable_dispersion = enable_dispersion;
+    s->snap = 0;
     s->frequency = 220.0f / sample_rate;
     s->dispersion = 0.25f;
     s->brightness = 0.5f;
@@ -113,7 +114,80 @@ void rings_string_process(rings_string_t *s, const float *in, float *out, float 
     ci = (int32_t)cut_index;
     comp_target = 1.0f - (lut_svf_shift[ci] + (lut_svf_shift[ci + 1] - lut_svf_shift[ci]) * (cut_index - (float)ci));
     d_comp = (comp_target - s->previous_damping_compensation) * step;
+    if (s->snap) {                                   /* una nota nueva: sin deslizarse desde la anterior */
+        s->delay = delay;
+        s->clamped_position = clamped_position;
+        s->previous_dispersion = s->dispersion;
+        s->previous_damping_compensation = comp_target;
+        s->fir_damping = damping_coefficient;
+        s->fir_brightness = brightness;
+        d_delay = d_pos = d_disp = d_comp = d_fir_damping = d_fir_brightness = 0.0f;
+        s->snap = 0;
+    }
 
+    if (s->enable_dispersion && s->previous_dispersion > 0.0f && s->dispersion > 0.0f
+        && s->previous_dispersion <= 0.75f && s->dispersion <= 0.75f) {
+        /* lo de siempre en Moine (rigidez entre 0 y 0,75): Rings no usa aquí ni el ruido de la dispersión
+         * (noise_amount = 0) ni el puente curvo (bridge_curving = 0), así que no se calculan. El punto de
+         * estiramiento y la ganancia del allpass van en línea recta de principio a fin del bloque (en Rings,
+         * muestra a muestra desde la dispersión, que también va en línea recta: casi lo mismo, sin dividir) */
+        float d0 = s->previous_dispersion, d1 = s->dispersion;
+        float sp0 = d0 * (2.0f - d0) * 0.475f, sp1 = d1 * (2.0f - d1) * 0.475f;
+        float g0 = -0.618f * d0 / (0.15f + d0), g1 = -0.618f * d1 / (0.15f + d1);
+        float d_sp = (sp1 - sp0) * step, d_g = (g1 - g0) * step, stp = sp0, apg = g0;
+        float dl = s->delay, pos = s->clamped_position, comp = s->previous_damping_compensation;
+        float fd = s->fir_damping, fb = s->fir_brightness, x1 = s->fir_x1, x2 = s->fir_x2;
+        uint32_t sp = s->string_ptr, ap = s->stretch_ptr;
+        for (i = 0; i < size; i++) {
+            float d, comb_delay, smp, h0, h1, y, ap_delay, main_delay;
+            dl += d_delay;
+            pos += d_pos;
+            comp += d_comp;
+            stp += d_sp;
+            apg += d_g;
+            d = dl;
+            comb_delay = d * pos;
+            d *= comp;
+            d -= 1.0f;
+            ap_delay = d * stp;
+            main_delay = d - ap_delay;
+            if (ap_delay >= 4.0f && main_delay >= 4.0f) {
+                float rd, wr;
+                smp = read_hermite(s->string, sp, main_delay);
+                rd = s->stretch[(ap + (uint32_t)ap_delay) & AMASK];
+                wr = smp + apg * rd;
+                s->stretch[ap] = wr;
+                ap = (ap - 1u) & AMASK;
+                smp = -wr * apg + rd;
+            } else
+                smp = read_hermite(s->string, sp, d);
+            smp += in[i];
+            h0 = (1.0f + fb) * 0.5f;
+            h1 = (1.0f - fb) * 0.25f;
+            y = fd * (h0 * x1 + h1 * (smp + x2));
+            x2 = x1;
+            x1 = smp;
+            fb += d_fir_brightness;
+            fd += d_fir_damping;
+            smp = rings_svf_lp(&s->iir, y);
+            s->string[sp] = smp;
+            sp = (sp - 1u) & SMASK;
+            out[i] += smp;
+            if (aux)
+                aux[i] += read_linear(s->string, sp, comb_delay);
+        }
+        s->delay = dl;
+        s->clamped_position = pos;
+        s->previous_dispersion = d1;
+        s->previous_damping_compensation = comp;
+        s->fir_damping = fd;
+        s->fir_brightness = fb;
+        s->fir_x1 = x1;
+        s->fir_x2 = x2;
+        s->string_ptr = sp;
+        s->stretch_ptr = ap;
+        return;
+    }
     {
         float dl = s->delay, pos = s->clamped_position, disp = s->previous_dispersion, comp = s->previous_damping_compensation;
         float fd = s->fir_damping, fb = s->fir_brightness, x1 = s->fir_x1, x2 = s->fir_x2;

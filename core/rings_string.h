@@ -31,10 +31,10 @@
 #include <stdint.h>
 #include "rings.h"
 
-/* Rings: 2048 muestras (a 48 kHz, hasta ~23 Hz). A 44,1 kHz, 2048 llega a 21,5 Hz: sobra para la nota más
- * grave de Moine (Do1 con la octava -2, 32,7 Hz). Se puede bajar a 1024 (43 Hz) si falta RAM. */
+/* Rings: 2048 muestras (a 48 kHz, hasta ~23 Hz). Moine usa 1024 (a 44,1 kHz, hasta ~43 Hz: Fa1, la tecla más
+ * grave del FM-1 con la octava -2) para que quepan 4 cuerdas en la RAM; lo más grave (por MIDI), una octava arriba. */
 #ifndef RINGS_STRING_DELAY
-#define RINGS_STRING_DELAY 2048
+#define RINGS_STRING_DELAY 1024
 #endif
 #define RINGS_STRING_STRETCH (RINGS_STRING_DELAY / 2)
 
@@ -49,6 +49,7 @@ typedef struct {
     float dc_x, dc_y, dc_pole;                                   /* DCBlocker */
     float sample_rate;
     int enable_dispersion;
+    int snap;                                        /* 1: el próximo bloque empieza ya en los valores (nota nueva) */
     uint32_t string_ptr, stretch_ptr;
     float string[RINGS_STRING_DELAY];
     float stretch[RINGS_STRING_STRETCH];

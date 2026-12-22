@@ -89,6 +89,10 @@ int moine_step_notes(int step);                      /* cuántas notas tiene el 
 int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */
 int moine_saved_now(void);                           /* 1: "SAVED" en pantalla */
+int moine_rec(void);                                 /* 1: grabando en JAM (la luz de REC) */
+int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */
+int moine_cursor_view(void);                         /* el paso que enseña el cursor, 1..32 */
+int moine_step_jam(int step);                        /* cuántas notas del paso (1..32) están grabadas en JAM */
 void moine_knob_exact(int k, float pct);             /* una rueda de sonido a un valor con decimales (capturas) */
 void moine_scene_reset(void);                        /* la pantalla de Instrumento como recién encendida (capturas) */
 void moine_scene_note(int note, int velocity);       /* una nota solo para la pantalla, ya (capturas) */

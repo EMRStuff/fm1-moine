@@ -23,7 +23,9 @@
  *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I), symp (1: cuerdas simpáticas sonando),
  *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos),
- *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz)
+ *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
+ *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
+ *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -168,6 +170,10 @@ static int value_of(const char *w)
     if (!strcmp(w, "debug")) return moine_debug();
     if (!strcmp(w, "toast")) return moine_toast_now()[0] != 0;
     if (!strcmp(w, "saved")) return moine_saved_now();
+    if (!strcmp(w, "rec")) return moine_rec();
+    if (!strcmp(w, "follow")) return moine_follow();
+    if (!strcmp(w, "view")) return moine_cursor_view();
+    if (!strncmp(w, "jam", 3)) return moine_step_jam(atoi(w + 3));
     fprintf(stderr, "expect: no conozco '%s'\n", w);
     exit(2);
 }

@@ -159,21 +159,25 @@ run 50
 expect playing 0
 expect head 0
 
-# 2. en JAM las teclas suenan pero no escriben, y REC no hace nada
+# 2. en JAM las teclas suenan pero no escriben; REC enciende la grabación (v1.6), que sola no escribe nada
 key 7 1
 run 50
 loud
 key 7 0
 expect notes1 0
+expect rec 0
 btn 11 1
 btn 11 0
+expect rec 1
 expect notes1 0
 run 3000
 
-# 3. SEQ: al soltar, Do se escribe en el paso del cursor; con Play suena en el paso 1 cada vuelta
+# 3. SEQ: al soltar, Do se escribe en el paso del cursor; con Play suena en el paso 1 cada vuelta. Pasar a SEQ
+#    apaga la grabación de JAM
 btn 9 1
 btn 9 0
 expect mode 1
+expect rec 0
 key 7 1
 expect notes1 0
 key 7 0
@@ -440,14 +444,24 @@ expect octave 0
 expect playing 0
 expect saved 0
 
-# 16. mantener REC 3 s borra el patrón entero, sin mensaje, en JAM y en SEQ; largo, tempo, swing y sonido igual,
-#     y lo guardado no se toca. Soltarlo antes de 3 s no borra nada más
+# 16. mantener REC 3 s borra una capa entera, sin mensaje (v1.6): en JAM lo grabado en JAM (aquí no hay: lo de SEQ
+#     se queda) y no cambia la grabación; en SEQ lo escrito en SEQ. Largo, tempo, swing y sonido igual, y lo guardado
+#     no se toca. Soltarlo antes de 3 s no borra nada más (en SEQ, al pulsar ya se borró el paso del cursor)
 btn 9 1
 btn 9 0
 expect mode 0
 btn 11 1
-run 2900
+run 3100
+btn 11 0
+expect rec 0
 expect notes1 1
+expect notes2 1
+btn 9 1
+btn 9 0
+expect mode 1
+btn 11 1
+run 2900
+expect notes1 0
 expect notes2 1
 run 200
 expect notes1 0
@@ -459,8 +473,7 @@ expect swing 20
 expect knob0 40
 expect saved 0
 expect toast 0
-btn 9 1
-btn 9 0
+expect mode 1
 key 7 1
 key 7 0
 enc 2 1
@@ -524,6 +537,154 @@ shot arriba_usb
 battery -1
 cpu -1 -1
 
+# 19. v1.6: grabar en JAM (DISENO.md 4.4 y 4.6). Botones: 1 SEL, 6 HOME. A 100 BPM, un paso = 150 ms
+# SEL en JAM: cursor fijo / en marcha; SEL + HOME (depuración) no lo cambia; en marcha, PRESETS no hace nada
+expect mode 0
+expect follow 0
+btn 1 1
+btn 1 0
+expect follow 1
+btn 1 1
+btn 6 1
+btn 6 0
+btn 1 0
+expect debug 1
+expect follow 1
+btn 1 1
+btn 6 1
+btn 6 0
+btn 1 0
+expect debug 0
+enc 2 3
+expect cursor 1
+# en SEQ el cursor siempre es fijo (SEL no hace nada): una nota de SEQ en el paso 3 (Fa3 = 53)
+btn 9 1
+btn 9 0
+btn 1 1
+btn 1 0
+enc 2 2
+expect cursor 3
+key 0 1
+key 0 0
+expect notes3 1
+expect jam3 0
+enc 2 -2
+btn 9 1
+btn 9 0
+expect follow 1
+# la cinta: REC + cursor en marcha + Play. Do a los 30 ms cae en el paso 1; Mi a los 130 ms (más cerca del paso 2)
+# cae en el 2; el cursor sigue al cabezal
+btn 11 1
+btn 11 0
+expect rec 1
+btn 10 1
+btn 10 0
+run 30
+key 7 1
+run 20
+key 7 0
+expect jam1 1
+expect note1.0 60
+expect view 1
+run 80
+key 11 1
+run 10
+key 11 0
+expect jam2 1
+expect note2.0 64
+expect jam1 1
+run 200
+expect view 3
+shot cinta
+# una vuelta entera (16 pasos) sin tocar: la cinta borra lo de JAM y deja lo de SEQ
+run 2400
+expect jam1 0
+expect jam2 0
+expect notes3 1
+expect jam3 0
+# el cursor fijo con REC (también parado): el gesto sustituye lo de JAM del paso del cursor
+btn 10 1
+btn 10 0
+btn 1 1
+btn 1 0
+expect follow 0
+enc 2 4
+expect cursor 5
+key 7 1
+key 11 1
+key 7 0
+key 11 0
+expect jam5 2
+key 14 1
+key 14 0
+expect jam5 1
+expect note5.0 67
+# mandan las de SEQ: 3 de SEQ en el paso 5 echan la de JAM; luego, en JAM, ya no cabe nada
+btn 9 1
+btn 9 0
+expect rec 0
+key 0 1
+key 2 1
+key 4 1
+key 0 0
+key 2 0
+key 4 0
+expect notes5 3
+expect jam5 0
+btn 9 1
+btn 9 0
+expect rec 0
+btn 11 1
+btn 11 0
+key 16 1
+key 16 0
+expect notes5 3
+expect jam5 0
+# en SEQ, REC borra solo lo de SEQ del paso del cursor: una de JAM en el paso 6 se queda
+enc 2 1
+key 7 1
+key 7 0
+expect jam6 1
+btn 9 1
+btn 9 0
+key 0 1
+key 0 0
+expect notes6 2
+btn 11 1
+btn 11 0
+expect notes6 1
+expect jam6 1
+# mantener REC 3 s en JAM borra toda la capa de JAM (la de SEQ, igual) y no cambia la grabación
+btn 9 1
+btn 9 0
+btn 11 1
+btn 11 0
+expect rec 1
+btn 11 1
+run 3100
+btn 11 0
+expect rec 1
+expect jam6 0
+expect notes5 3
+expect notes3 1
+# SAVE guarda las dos capas
+key 7 1
+key 7 0
+expect jam6 1
+btn 7 1
+btn 7 0
+run 100
+reboot
+expect jam6 1
+expect notes6 1
+expect notes5 3
+expect jam5 0
+expect rec 0
+expect follow 0
+reset
+btn 9 1
+btn 9 0
+
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
 # Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
 run 3000
@@ -540,11 +701,14 @@ expect knob3 0
 enc 6 10
 expect knob3 20
 
-# luces: PLAY (botón 10, bit 1024) mientras suena el patrón; REC ya no se enciende
+# luces: PLAY (botón 10, bit 1024) mientras suena el patrón; REC (bit 2048) mientras graba en JAM (v1.6)
 expect leds 0
 btn 10 1
 btn 10 0
 expect leds 1024
+btn 11 1
+btn 11 0
+expect leds 3072
 btn 11 1
 btn 11 0
 expect leds 1024

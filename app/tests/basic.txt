@@ -119,7 +119,7 @@ expect swing 20
 expect mode 1
 expect playing 0
 expect cursor 1
-# mantener REC 3 s: el patrón entero, sin tocar lo guardado
+# mantener REC 3 s en SEQ: todo lo escrito en SEQ, sin tocar lo guardado
 press REC
 wait 3200
 release REC
@@ -129,3 +129,23 @@ expect length 32
 reboot
 wait 600
 expect notes1 1
+# v1.6: en JAM, REC enciende la grabación; con el cursor fijo, la tecla se graba en el paso del cursor al soltarla
+tap SEQ
+wait 30
+expect mode 0
+tap REC
+wait 30
+expect rec 1
+turn PRESET 1
+wait 30
+key 7 down
+wait 30
+key 7 up
+wait 30
+expect notes2 1
+tap SEL
+wait 30
+expect follow 1
+tap SEQ
+wait 30
+expect rec 0

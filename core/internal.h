@@ -92,7 +92,7 @@ void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
-void dl_text_center(float cx, int y, const char *s, int r, int g, int b);   /* letras de las notas, centradas en cx */
+void dl_text_right(float rx, int y, const char *s, int r, int g, int b);    /* letras de las notas, acabando en rx */
 void dl_quiet(int on);                               /* 1: lo que sigue no cuenta para dl_rows (la tira de abajo) */
 void dl_touch(int y0, int y1);                       /* estas filas cambiaron (lo quieto que cambia) */
 void strip_draw(uint32_t now_ms);                    /* la tira de abajo (strip.c): recuadro, grid pequeño y notas */
@@ -120,6 +120,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n mues
 #define SEQ_STEPS 32
 #define STEP_COUNT(w) ((int)((w) >> 24 & 3u))
 #define STEP_NOTE(w, i) ((int)((w) >> (8 * (i)) & 0x7Fu))
+#define STEP_JAM(w, i) ((int)((w) >> (8 * (i) + 7) & 1u))   /* v1.6: 1 = grabada en JAM, 0 = escrita en SEQ */
 extern volatile uint32_t g_step[SEQ_STEPS];
 extern volatile int g_len;                           /* 8, 16 o 32 */
 extern volatile int g_bpm;                           /* 40..200 */
@@ -127,7 +128,9 @@ extern volatile int g_swing;                         /* 0..75 (%) */
 extern volatile int g_playing;                       /* el bucle: 1 = Play */
 extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
 extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
-extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31, modo (JAM/SEQ), octava */
+extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31 (el fijo), modo (JAM/SEQ), octava */
+extern volatile int g_rec, g_follow;                 /* v1.6: grabando en JAM; el cursor de JAM en marcha */
+int cursor_view(void);                               /* el paso que enseña el cursor (en JAM en marcha, el cabezal) */
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
 enum { K_MATERIA, K_GOLPE, K_MANO, K_BRASA, NKNOBS };

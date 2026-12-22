@@ -41,11 +41,11 @@
 #define DOT_W 1                                      /* cada puntito: DOT_W x DOT_H píxeles, nítido */
 #define DOT_H 1
 
-/* las notas: centradas en NOTE_CX (el 4.º reloj, scene.c: x = 36 + 3 · 56), la de abajo con su texto en NOTE_Y
- * (las letras ocupan de NOTE_Y + 1 a NOTE_Y + 10: 4 px por encima del reloj, que empieza en y ~190) y las demás
- * NOTE_PITCH px más arriba cada una */
-#define NOTE_CX 204.0f
-#define NOTE_Y 176
+/* las notas (DISENO.md v1.6, 4.8): alineadas a la derecha en NOTE_RX (el mismo borde que SAVED), la de abajo con
+ * su texto en NOTE_Y (las letras ocupan de NOTE_Y + 1 a NOTE_Y + 10: 12 px por encima del reloj, que empieza en
+ * y ~190) y las demás NOTE_PITCH px más arriba cada una */
+#define NOTE_RX 230.0f
+#define NOTE_Y 168
 #define NOTE_PITCH 13
 
 /* las barras de arriba a la derecha, pixel perfect: BAR_W x BAR_H px, acabando en x = 229 (como SAVED); la CPU en
@@ -160,7 +160,7 @@ void strip_draw(uint32_t now)
     int len = g_len, head = g_head, i, k, n, notes[3];
     uint32_t w;
     float split;
-    int ya, yb;
+    int ya, yb, cur;
 
     /* lo que enseña ahora */
     for (i = 0; i < (int)sizeof s; i++)
@@ -173,12 +173,13 @@ void strip_draw(uint32_t now)
     split = len == SEQ_STEPS ? sm((float)(now - split_t0) / (float)SPLIT_MS) : 0.0f;
     s.mode = (int8_t)seq;
     s.len = (int8_t)len;
-    s.cursor = (int8_t)g_cursor;
+    cur = cursor_view();                             /* en JAM con el cursor en marcha, el cabezal */
+    s.cursor = (int8_t)cur;
     s.head = (int8_t)(head >= 0 && head < len ? head : -1);
     s.split = (uint16_t)(split * 1000.0f + 0.5f);
     for (i = 0; i < len; i++)
         s.count[i] = (uint8_t)STEP_COUNT(g_step[i]);
-    w = g_step[g_cursor];
+    w = g_step[cur];
     n = STEP_COUNT(w);
     for (i = 0; i < n; i++) {                        /* de grave a aguda */
         int v = STEP_NOTE(w, i), j = i;
@@ -215,12 +216,12 @@ void strip_draw(uint32_t now)
     for (i = 0; i < (len < 16 ? len : 16); i++)
         cell(GRID_X0 + GRID_PITCH * (len == 8 ? 2 * i : i), ya, s.count[i], i == s.head);
     {                                                /* el cursor */
-        int c = g_cursor, col = len == 8 ? 2 * c : c % 16;
+        int c = cur, col = len == 8 ? 2 * c : c % 16;
         frame(GRID_X0 + GRID_PITCH * col, c >= 16 ? yb : ya, rr, gg, bb);
     }
 
-    /* las notas del paso del cursor, centradas encima del 4.º reloj */
+    /* las notas del paso del cursor, a la derecha, encima de los relojes */
     for (k = 0; k < n; k++)
-        dl_text_center(NOTE_CX, NOTE_Y - NOTE_PITCH * k, s.notes[k], 255, 255, 255);
+        dl_text_right(NOTE_RX, NOTE_Y - NOTE_PITCH * k, s.notes[k], 255, 255, 255);
     dl_quiet(0);
 }

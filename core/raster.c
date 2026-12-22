@@ -226,12 +226,12 @@ static int dl_char(int x, int y, char ch, int r, int g, int b)
 }
 
 /* un texto con las letras de las notas centrado en cx (cada letra en su píxel redondeado) */
-void dl_text_center(float cx, int y, const char *s, int r, int g, int b)
+void dl_text_right(float rx, int y, const char *s, int r, int g, int b)
 {
     int n = 0, i;
     float x0;
     while (s[n]) n++;
-    x0 = m_floorf(cx - (float)n * SCENE_LETTER_ADV * 0.5f + 0.5f);   /* (empieza en un píxel entero) */
+    x0 = m_floorf(rx - (float)n * SCENE_LETTER_ADV + 0.5f);   /* (empieza en un píxel entero) */
     for (i = 0; i < n; i++)
         dl_char((int)m_floorf(x0 + (float)i * SCENE_LETTER_ADV + 0.5f), y, s[i], r, g, b);
 }

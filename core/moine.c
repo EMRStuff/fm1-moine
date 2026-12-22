@@ -10,6 +10,7 @@ volatile uint32_t g_step[SEQ_STEPS];
 volatile int g_len = 16, g_bpm = 100, g_swing = 0, g_playing, g_head = -1;
 volatile uint32_t g_play_seq;
 int g_cursor, g_mode, g_octave;
+volatile int g_rec, g_follow;
 volatile int g_knob[NKNOBS];
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
@@ -24,7 +25,8 @@ int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 
 static uint32_t btn_held;
 static int save_pending;                             /* SAVE pulsado: el port guarda (moine_save_pending) */
-static int rec_down, rec_fired;                      /* REC mantenido: a los REC_CLEAR_MS borra el patrón */
+static int rec_down, rec_fired;                      /* REC mantenido: a los REC_CLEAR_MS borra una capa */
+static int sel_combo;                                /* SEL mantenido y HOME pulsado: no cambia el cursor */
 static uint32_t rec_t0;
 static int rec_t0_ok;
 #define REC_CLEAR_MS 3000u                           /* DISENO.md 4.5 */
@@ -122,7 +124,8 @@ void moine_init(uint32_t sample_rate)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
     g_cursor = 0; g_mode = MODE_SEQ; g_octave = 0;
-    save_pending = rec_down = rec_fired = 0;
+    save_pending = rec_down = rec_fired = sel_combo = 0;
+    g_rec = g_follow = 0;
     g_saved_until = 0;   /* al encender, SEQ (Alberto, 22/12/2026) */
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
@@ -157,12 +160,53 @@ static int step_has(uint32_t w, int note)
     return 0;
 }
 
-static uint32_t step_add(uint32_t w, int note)       /* una nota más en el paso (si cabe y no está) */
+/* v1.6: cada nota del paso lleva su capa en el bit 7 de su byte (STEP_JAM): escrita en SEQ (0) o grabada en JAM (1) */
+static int step_layer_count(uint32_t w, int jam)
+{
+    int i, n = STEP_COUNT(w), c = 0;
+    for (i = 0; i < n; i++)
+        c += STEP_JAM(w, i) == jam;
+    return c;
+}
+
+static uint32_t step_clear_layer(uint32_t w, int jam)   /* el paso sin las notas de esa capa */
+{
+    uint32_t out = 0u;
+    int i, n = STEP_COUNT(w), k = 0;
+    for (i = 0; i < n; i++)
+        if (STEP_JAM(w, i) != jam)
+            out |= (w >> (8 * i) & 0xFFu) << (8 * k++);
+    return out | (uint32_t)k << 24;
+}
+
+/* una nota más en el paso, de esa capa (si no está ya, en ninguna). 3 en total y mandan las de SEQ: si está lleno,
+ * una de SEQ ocupa el sitio de la última de JAM; una de JAM no entra */
+static uint32_t step_add(uint32_t w, int note, int jam)
 {
     int n = STEP_COUNT(w);
-    if (n >= MAX_GESTURE || step_has(w, note))
+    if (step_has(w, note))
         return w;
-    return (w & ~(3u << 24) & ~(0xFFu << (8 * n))) | (uint32_t)note << (8 * n) | (uint32_t)(n + 1) << 24;
+    if (n >= MAX_GESTURE) {
+        int i, last = -1;
+        if (jam)
+            return w;
+        for (i = 0; i < n; i++)
+            if (STEP_JAM(w, i))
+                last = i;
+        if (last < 0)
+            return w;
+        for (i = last; i < n - 1; i++)           /* quita esa de JAM: las de después, un sitio antes */
+            w = (w & ~(0xFFu << (8 * i))) | (w >> 8 & (0xFFu << (8 * i)));
+        n--;
+    }
+    return (w & ~(3u << 24) & ~(0xFFu << (8 * n))) | ((uint32_t)note | (jam ? 0x80u : 0u)) << (8 * n) |
+           (uint32_t)(n + 1) << 24;
+}
+
+int cursor_view(void)                                /* en JAM con el cursor en marcha, el cabezal (si suena) */
+{
+    int h = g_head;
+    return g_mode == MODE_JAM && g_follow && h >= 0 && h < g_len ? h : g_cursor;
 }
 
 /* src: 0..26 una tecla, 32 + n la nota MIDI n (para saber qué se suelta) */
@@ -181,10 +225,16 @@ static void note_down(int src, int note, int velocity)
         for (i = 0; i < gesture_n; i++)
             in_gesture |= gesture[i] == note;
         if (!in_gesture && !step_has(w, note)) {
-            if (STEP_COUNT(w) + gesture_n >= MAX_GESTURE)
-                return;                              /* pasaría de 3: ni se escribe ni suena */
+            if (step_layer_count(w, 0) + gesture_n >= MAX_GESTURE)
+                return;                              /* pasaría de 3 de SEQ: ni se escribe ni suena */
             gesture[gesture_n++] = note;
         }
+    } else if (g_rec && !g_follow) {                 /* JAM grabando con el cursor fijo: el gesto (suena siempre) */
+        int i, in_gesture = 0;
+        for (i = 0; i < gesture_n; i++)
+            in_gesture |= gesture[i] == note;
+        if (!in_gesture && gesture_n < MAX_GESTURE)
+            gesture[gesture_n++] = note;
     }
     held_note[src] = (uint8_t)note;
     send_live((unsigned)note | (unsigned)velocity << Q_VEL);   /* lo que tocas suena al pulsarlo */
@@ -202,7 +252,13 @@ static void note_up(int src)
         uint32_t w = g_step[g_cursor];               /* al soltar la última: el acorde se suma al paso */
         int i;
         for (i = 0; i < gesture_n; i++)
-            w = step_add(w, gesture[i]);
+            w = step_add(w, gesture[i], 0);
+        g_step[g_cursor] = w;
+    } else if (!held_any() && g_mode == MODE_JAM && g_rec && !g_follow && gesture_n > 0) {
+        uint32_t w = step_clear_layer(g_step[g_cursor], 1);   /* JAM, cursor fijo: el gesto sustituye lo de JAM */
+        int i;
+        for (i = 0; i < gesture_n; i++)
+            w = step_add(w, gesture[i], 1);          /* (en el sitio que dejen las de SEQ) */
         g_step[g_cursor] = w;
     }
     if (!held_any())
@@ -235,15 +291,25 @@ void moine_button(int btn, int down)
     if (btn < 0 || btn >= MOINE_NBTN)
         return;
     if (!down) {
+        if (!(btn_held >> btn & 1u))
+            return;
         btn_held &= ~(1u << btn);
-        if (btn == MOINE_BTN_REC)
+        if (btn == MOINE_BTN_REC) {
+            if (g_mode == MODE_JAM && !rec_fired)
+                g_rec = !g_rec;                      /* JAM: REC corto = grabar sí / no (al soltar: mantenido, borra) */
             rec_down = 0;
+        } else if (btn == MOINE_BTN_SEL) {
+            if (g_mode == MODE_JAM && !sel_combo)
+                g_follow = !g_follow;                /* JAM: SEL = cursor fijo / en marcha (no si fue SEL + HOME) */
+            sel_combo = 0;
+        }
         return;
     }
     btn_held |= 1u << btn;
     switch (btn) {
     case MOINE_BTN_HOME:
         if (btn_held >> MOINE_BTN_SEL & 1u) {
+            sel_combo = 1;
             g_debug = !g_debug;                      /* SEL + HOME: el modo de depuración */
             moine_toast(g_debug ? "DEPURAR SI" : "DEPURAR NO");
         }
@@ -256,9 +322,12 @@ void moine_button(int btn, int down)
             g_playing = 1;
         }
         break;
-    case MOINE_BTN_REC:                              /* en SEQ, borra el paso del cursor y nada más; en JAM, nada */
+    case MOINE_BTN_SEL:
+        sel_combo = 0;                               /* (cambia el cursor al soltarlo) */
+        break;
+    case MOINE_BTN_REC:                              /* en SEQ, borra lo de SEQ del paso del cursor; en JAM, al soltar */
         if (g_mode == MODE_SEQ)
-            g_step[g_cursor] = 0;
+            g_step[g_cursor] = step_clear_layer(g_step[g_cursor], 0);
         rec_down = 1;                                /* mantenido 3 s, en JAM y en SEQ: el patrón entero (moine_frame */
         rec_fired = 0;                               /* cuenta desde su primer fotograma: el reloj del port no se sabe aquí) */
         rec_t0_ok = 0;
@@ -268,6 +337,8 @@ void moine_button(int btn, int down)
         break;
     case MOINE_BTN_SEQ:                              /* JAM <-> SEQ; el patrón sigue */
         g_mode = g_mode == MODE_JAM ? MODE_SEQ : MODE_JAM;
+        if (g_mode == MODE_SEQ)
+            g_rec = 0;                               /* pasar a SEQ apaga la grabación de JAM */
         break;
     case MOINE_BTN_EDIT:                             /* el largo: 8 -> 16 -> 32 -> 8; no se borra nada */
         g_len = g_len == 8 ? 16 : g_len == 16 ? 32 : 8;
@@ -299,8 +370,10 @@ void moine_encoder(int enc, int detents)
     case MOINE_ENC_ALGO:
         g_swing = clampi(g_swing + detents, 0, 75);
         break;
-    case MOINE_ENC_PRESET: {                         /* el cursor: solo lo mueve esta rueda (también en JAM) */
+    case MOINE_ENC_PRESET: {                         /* el cursor fijo: solo lo mueve esta rueda */
         int len = g_len;
+        if (g_mode == MODE_JAM && g_follow)
+            break;                                   /* en JAM con el cursor en marcha, nada */
         g_cursor = ((g_cursor + detents) % len + len) % len;   /* da la vuelta */
         break;
     }
@@ -332,13 +405,58 @@ void moine_cpu(int avg_tenths, int max_tenths)
 static float gain_now, lim_peak, left[CHUNK], right[CHUNK], work[3 * CHUNK];
 static uint32_t play_seen;                           /* el último g_play_seq visto */
 static int running;
-static float step_left;                              /* muestras hasta el siguiente paso */
+static float step_left, step_len;                    /* muestras hasta el siguiente paso; lo que dura el de ahora */
+
+/* ---- v1.6: grabar en JAM con el cursor en marcha, como una cinta (DISENO.md 4.6). En el audio, que sabe en qué
+ * momento del paso suena cada nota. Lo que se toca cae en el paso más cercano: en la primera mitad del paso, en
+ * ese; en la segunda, en el siguiente. Cada paso se limpia de lo grabado en JAM antes de poder recibir nada: a mitad
+ * del paso anterior (o al empezar, si la cinta arranca ahí). Una nota grabada en el paso siguiente ya la estás
+ * tocando: ese paso no la vuelve a golpear en esta pasada. Lo de SEQ, nunca. */
+static int next_clean;                               /* 1: el paso siguiente ya está limpio en esta pasada */
+static int skip_step = -1, skip_n, skip_note[MAX_GESTURE];
+
+static int tape_on(void) { return g_rec && g_follow && g_mode == MODE_JAM && g_playing && running; }
+static int next_of(int h) { return h + 1 >= g_len || h < 0 ? 0 : h + 1; }
+
+static void tape_clean_next(void)
+{
+    int nx = next_of(g_head);
+    if (next_clean)
+        return;
+    g_step[nx] = step_clear_layer(g_step[nx], 1);
+    next_clean = 1;
+}
+
+static void tape_record(int note)
+{
+    int h = g_head, at;
+    uint32_t w, nw;
+    if (h < 0 || h >= g_len)
+        return;
+    at = (step_len - step_left) * 2.0f < step_len ? h : next_of(h);
+    if (at != h)
+        tape_clean_next();
+    w = g_step[at];
+    nw = step_add(w, note, 1);
+    if (nw == w)
+        return;                                      /* ya estaba, o el paso está lleno (mandan las de SEQ) */
+    g_step[at] = nw;
+    if (at != h) {
+        if (skip_step != at)
+            skip_n = 0;
+        skip_step = at;
+        if (skip_n < MAX_GESTURE)
+            skip_note[skip_n++] = note;
+    }
+}
 
 static void seq_audio_reset(void)
 {
     play_seen = g_play_seq;
     running = 0;
-    step_left = 0.0f;
+    step_left = step_len = 0.0f;
+    next_clean = 0;
+    skip_step = -1;
     gain_now = 0.0f;
     lim_peak = 0.5f;
 }
@@ -356,12 +474,23 @@ static void seq_step(void)
         running = 1;
     }
     g_head = head;
+    if (tape_on() && !next_clean)                    /* la cinta: este paso aún no se limpió (arranca aquí) */
+        g_step[head] = step_clear_layer(g_step[head], 1);
+    next_clean = 0;
     w = g_step[head];
     n = STEP_COUNT(w);
-    for (i = 0; i < n; i++)
-        if (voices_play(STEP_NOTE(w, i), 0))
-            anim_push(STEP_NOTE(w, i), 127);         /* el patrón no guarda velocidad (DISENO.md 4.1): k = 1 */
-    step_left += (head & 1) ? t * (1.0f - d) : t * (1.0f + d);
+    for (i = 0; i < n; i++) {
+        int note = STEP_NOTE(w, i), k, skip = 0;
+        if (head == skip_step)
+            for (k = 0; k < skip_n; k++)
+                skip |= skip_note[k] == note;        /* recién grabada: ya la estás tocando */
+        if (!skip && voices_play(note, 0))
+            anim_push(note, 127);                    /* el patrón no guarda velocidad (DISENO.md 4.1): k = 1 */
+    }
+    if (head == skip_step)
+        skip_step = -1;
+    step_len = (head & 1) ? t * (1.0f - d) : t * (1.0f + d);
+    step_left += step_len;
 }
 
 void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
@@ -375,14 +504,20 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             voices_silence();
         else if (ev & Q_OFF)
             voices_release((int)(ev & 0x7Fu));
-        else if (voices_play((int)(ev & 0x7Fu), 1))  /* sin voz libre, corta la que empezó antes */
-            anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu));
+        else {
+            if (tape_on())
+                tape_record((int)(ev & 0x7Fu));      /* JAM grabando con el cursor en marcha */
+            if (voices_play((int)(ev & 0x7Fu), 1))   /* sin voz libre, corta la que empezó antes */
+                anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu));
+        }
     }
     /* Play y Stop */
     if (g_play_seq != play_seen) {                   /* Play: desde el paso 1, ya */
         play_seen = g_play_seq;
         running = 0;
         step_left = 0.0f;
+        next_clean = 0;                              /* (la cinta limpia el paso 1 al empezar) */
+        skip_step = -1;
     }
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
         running = 0;
@@ -398,6 +533,8 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             if (m == 0u)
                 m = 1u;
             step_left -= (float)m;
+            if (tape_on() && step_left * 2.0f <= step_len)
+                tape_clean_next();                   /* a mitad del paso: el siguiente, limpio para grabar */
         }
         for (i = 0; i < m; i++)
             left[i] = right[i] = 0.0f;
@@ -454,7 +591,7 @@ int moine_frame(uint32_t ms)
         int i;                                       /* REC mantenido 3 s: los 32 pasos, sin mensaje (DISENO.md 4.5).
                                                       * Largo, tempo, swing, sonido y lo guardado, igual */
         for (i = 0; i < SEQ_STEPS; i++)
-            g_step[i] = 0;
+            g_step[i] = step_clear_layer(g_step[i], g_mode == MODE_JAM);   /* la capa del modo */
         rec_fired = 1;
     }
     if (g_saved_until && (int32_t)(ms - g_saved_until) >= 0)
@@ -477,10 +614,14 @@ void moine_dirty_rows(int *y0, int *y1) { *y0 = dirty_y0; *y1 = dirty_y1; }
 uint32_t moine_key_leds(void) { return 0; }
 uint32_t moine_button_leds(void)                     /* PLAY mientras suena el patrón */
 {
-    return g_playing ? 1u << MOINE_BTN_PLAY : 0u;
+    return (g_playing ? 1u << MOINE_BTN_PLAY : 0u) | (g_rec ? 1u << MOINE_BTN_REC : 0u);
 }
 const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
 int moine_saved_now(void) { return g_saved_until != 0; }
+int moine_rec(void) { return g_rec; }
+int moine_follow(void) { return g_follow; }
+int moine_cursor_view(void) { return cursor_view() + 1; }
+int moine_step_jam(int step) { return step >= 1 && step <= SEQ_STEPS ? step_layer_count(g_step[step - 1], 1) : 0; }
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
@@ -513,8 +654,9 @@ int moine_step_note(int step, int i)
  * Lo que se guarda: el patrón (32 pasos) y su largo, el sonido (las 4 ruedas), el tempo y el swing. Ni la octava,
  * ni el cursor, ni el modo, ni el volumen. El registro, byte a byte (igual en cualquier máquina):
  *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Brasa (0..100),
- *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). */
-#define SAVE_VERSION 1u
+ *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 (sin capas: todo
+ *   de SEQ) también se carga. */
+#define SAVE_VERSION 2u                              /* v2 (DISENO.md v1.6): cada nota lleva su capa (bit 7) */
 
 int moine_save_pending(void)
 {
@@ -554,7 +696,7 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     uint32_t step[SEQ_STEPS];
     int i, len, bpm, sw;
     if (!src || n < MOINE_SAVE_BYTES || src[0] != 'M' || src[1] != 'O' || src[2] != 'I' || src[3] != 'N' ||
-        src[4] != SAVE_VERSION)
+        (src[4] != 1u && src[4] != SAVE_VERSION))
         return -1;
     len = src[5]; bpm = src[6]; sw = src[7];
     if ((len != 8 && len != 16 && len != 32) || bpm < 40 || bpm > 200 || sw > 75)
@@ -565,7 +707,7 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     for (i = 0; i < SEQ_STEPS; i++) {
         uint32_t w = (uint32_t)src[12 + 4 * i] | (uint32_t)src[13 + 4 * i] << 8 | (uint32_t)src[14 + 4 * i] << 16 |
                      (uint32_t)src[15 + 4 * i] << 24;
-        if (w & ~0x037F7F7Fu)                        /* solo 3 notas de 7 bits y cuántas (0..3) */
+        if (w & ~(src[4] == 1u ? 0x037F7F7Fu : 0x03FFFFFFu))   /* 3 notas (7 bits + su capa) y cuántas (0..3) */
             return -1;
         step[i] = w;
     }

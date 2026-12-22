@@ -4,10 +4,16 @@
 
 ## 1. Hecho y funciona (en el simulador)
 
+- **DISENO v1.7: la cinta ya no borra sola (22/12/2026, pedido por Alberto).** Por probar en la web.
+  - Con el cursor en marcha, grabar solo suma: si no tocas, la vuelta siguiente no cambia nada.
+  - Mantener REC más de 0,3 s con la cinta sonando borra lo de JAM de los pasos por los que pasa el cabezal (también el de ese momento), hasta soltar. Funciona con la grabación apagada; si graba y tocas, lo tocado se queda (sustituye). Mantenido no cambia la grabación; el toque corto sí.
+  - En JAM, mantener REC 3 s ya no borra todo. En SEQ, igual que antes.
+  - El cursor fijo en JAM, como en la v1.6 (el gesto sustituye lo de JAM del paso).
+  - Pruebas: `tests/core.txt` 19 (306 comprobaciones, 0 fallos).
 - **DISENO v1.6: grabar en JAM (22/12/2026, pedido por Alberto).** Por probar en la web.
   - Cada paso guarda de qué capa es cada nota: SEQ (escrita) o JAM (grabada). Suenan y se ven igual. 3 notas en total y mandan las de SEQ.
   - JAM: REC corto = grabar sí / no (luz de REC). SEL = cursor fijo / en marcha (SEL + HOME no lo cambia). Pasar a SEQ apaga la grabación; el cursor de SEQ siempre es fijo.
-  - Cursor en marcha + REC + PLAY = cinta: cada paso que pasa se limpia de lo de JAM y lo que tocas cae en el paso más cercano (no se oye dos veces). Parado queda armado y empieza en el paso 1 al dar PLAY.
+  - Cursor en marcha + REC + PLAY = cinta: lo que tocas cae en el paso más cercano (no se oye dos veces). (Borraba cada paso al pasar: cambiado en la v1.7.)
   - Cursor fijo + REC: al soltar la última tecla, el gesto sustituye lo de JAM del paso del cursor (también parado).
   - REC en SEQ borra solo lo de SEQ del paso del cursor. REC mantenido 3 s borra la capa del modo.
   - SAVE guarda las dos capas (formato 2; lo guardado antes se sigue cargando).

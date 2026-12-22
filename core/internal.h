@@ -129,7 +129,8 @@ extern volatile int g_playing;                       /* el bucle: 1 = Play */
 extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
 extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
 extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31 (el fijo), modo (JAM/SEQ), octava */
-extern volatile int g_rec, g_follow;                 /* v1.6: grabando en JAM; el cursor de JAM en marcha */
+extern volatile int g_rec, g_follow, g_erase;        /* grabando en JAM; el cursor de JAM en marcha; REC mantenido
+                                                      * con la cinta (v1.7: borra al paso) */
 int cursor_view(void);                               /* el paso que enseña el cursor (en JAM en marcha, el cabezal) */
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */

@@ -1,4 +1,4 @@
-# Moine: diseño v1.6
+# Moine: diseño v1.7
 
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
@@ -8,6 +8,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.3: reparto de ruedas cerrado, qué mueve cada macro (5.1), botones aclarados (6), pantalla alineada con 4.8 (7).
 - v1.4: sonido revisado. Cuerda como cuarto material, KNOB3 pasa a ser Mano y KNOB4 pasa a ser Brasa. Sonido estéreo, sin reverb (se quita el espacio fijo), notas vivas mientras suenan y cortes de voz sin clics.
 - v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
+- v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -88,15 +89,15 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Suma sus notas a las que ya hay en el paso, hasta 3 en total. **Mandan las de SEQ:** si el paso está lleno con notas de JAM, una de SEQ ocupa el sitio de una de JAM. Las de SEQ que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
 - REC borra las notas de SEQ del paso del cursor y nada más (las grabadas en JAM se quedan). El cursor no se mueve.
-- **Mantener REC 3 segundos borra una capa entera** (los 32 pasos), sin preguntar y sin mensaje: en SEQ, todo lo escrito en SEQ; en JAM, todo lo grabado en JAM. No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
+- **Mantener REC 3 segundos borra una capa entera** (los 32 pasos), sin preguntar y sin mensaje: solo en SEQ: todo lo escrito en SEQ (en JAM ya no: ver 4.6, v1.7). No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
 - Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
 ### 4.6 JAM (v1.6: grabar al vuelo)
 - Las teclas suenan en directo. Sin REC, no escriben.
-- **REC (pulsación corta) enciende o apaga la grabación.** La luz de REC está encendida mientras graba. Pasar a SEQ la apaga. Mantener REC 3 s borra lo grabado en JAM (ver 4.5) y no cambia la grabación.
+- **REC (toque corto, menos de 0,3 s) enciende o apaga la grabación.** La luz de REC está encendida mientras graba. Pasar a SEQ la apaga. Mantener REC más tiempo no la cambia (v1.7), y mantenerlo 3 s ya no borra todo lo de JAM: para vaciarlo, se mantiene REC una vuelta entera con la cinta sonando.
 - Lo grabado en JAM cabe en el sitio que dejen las notas de SEQ (3 por paso en total). Si el paso está lleno, la nota suena pero no se graba.
-- **Con el cursor en marcha (como una cinta):** en cada paso por el que pasa el cabezal se borra lo grabado antes en JAM, y lo que tocas se graba en el paso más cercano al momento en que lo tocas. Si no tocas, esos pasos se quedan sin notas de JAM. Lo de SEQ no se toca. Con el patrón parado, REC queda armado y empieza a grabar al darle a PLAY (desde el paso 1).
+- **Con el cursor en marcha (como una cinta, v1.7):** grabar solo suma: lo que tocas se graba en el paso más cercano al momento en que lo tocas, y si no tocas no cambia nada. Si el paso ya tiene 3 notas, lo tocado suena pero no se graba. **Mantener REC más de 0,3 s borra:** desde ese momento, los pasos por los que pasa el cabezal (también el de ese momento) se quedan sin lo grabado en JAM, hasta soltar REC; si se suelta antes de llegar a un paso, ese paso se queda. Borra aunque la grabación esté apagada. Si mientras borras tocas y la grabación está encendida, lo que tocas se graba (borrar y grabar a la vez = sustituir). Lo de SEQ nunca se toca. Con el patrón parado, REC queda armado y empieza a grabar al darle a PLAY (desde el paso 1).
 - **Con el cursor fijo:** al soltar la última tecla, el gesto sustituye las notas de JAM del paso del cursor (las de SEQ se quedan). Funciona con el patrón sonando o parado.
 - Se graba con la octava activa.
 
@@ -204,7 +205,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, graba sí / no; mantenido 3 s, borra la capa del modo), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
+- Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido 3 s borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración (pulsar HOME con SEL mantenido no cambia el cursor).
 - El resto de botones, sin uso en v1.
 

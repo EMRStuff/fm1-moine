@@ -596,12 +596,61 @@ expect jam1 1
 run 200
 expect view 3
 shot cinta
-# una vuelta entera (16 pasos) sin tocar: la cinta borra lo de JAM y deja lo de SEQ
+# v1.7: una vuelta entera (16 pasos) sin tocar no cambia nada (grabar solo suma)
 run 2400
+expect jam1 1
+expect jam2 1
+# mantener REC (más de 0,3 s) borra al paso. Se mantiene con el patrón parado (no borra nada) y se da PLAY: borra
+# el paso 1 al llegar y se suelta antes del 2 (150 ms): el 1 se queda sin lo de JAM, el 2 no. No cambia la grabación
+btn 10 1
+btn 10 0
+btn 11 1
+run 400
+expect jam1 1
+btn 10 1
+btn 10 0
+run 100
+btn 11 0
 expect jam1 0
+expect jam2 1
+expect rec 1
+# también con la grabación apagada (REC corto): mantenido hasta el paso 2, lo borra
+btn 11 1
+btn 11 0
+expect rec 0
+btn 10 1
+btn 10 0
+btn 11 1
+run 400
+btn 10 1
+btn 10 0
+run 100
+expect jam2 1
+run 100
+btn 11 0
 expect jam2 0
+expect rec 0
 expect notes3 1
 expect jam3 0
+# borrar y grabar a la vez: sustituye (lo tocado en el paso 1 mientras borra, se queda)
+btn 11 1
+btn 11 0
+expect rec 1
+btn 10 1
+btn 10 0
+btn 11 1
+run 400
+btn 10 1
+btn 10 0
+run 30
+key 7 1
+run 20
+key 7 0
+btn 11 0
+expect jam1 1
+expect note1.0 60
+run 200
+expect jam1 1
 # el cursor fijo con REC (también parado): el gesto sustituye lo de JAM del paso del cursor
 btn 10 1
 btn 10 0
@@ -654,7 +703,7 @@ btn 11 1
 btn 11 0
 expect notes6 1
 expect jam6 1
-# mantener REC 3 s en JAM borra toda la capa de JAM (la de SEQ, igual) y no cambia la grabación
+# v1.7: mantener REC 3 s en JAM (parado) ya no borra nada, ni cambia la grabación
 btn 9 1
 btn 9 0
 btn 11 1
@@ -664,12 +713,10 @@ btn 11 1
 run 3100
 btn 11 0
 expect rec 1
-expect jam6 0
+expect jam6 1
 expect notes5 3
 expect notes3 1
 # SAVE guarda las dos capas
-key 7 1
-key 7 0
 expect jam6 1
 btn 7 1
 btn 7 0

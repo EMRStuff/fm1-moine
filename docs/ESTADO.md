@@ -4,7 +4,15 @@
 
 ## 1. Hecho y funciona (en el simulador)
 
-- **Pantalla de Instrumento (ORDEN 1):** la figura y la cámara de la referencia `docs/referencia/pantalla-v16.html`, portadas línea a línea (`core/scene.c`).
+- **ORDEN G1 (22/12/2026): una sola pantalla y los modos JAM/SEQ.** Por revisar en la web.
+  - Ya no hay pantalla de Grid: la animación es la única, igual en JAM y en SEQ.
+  - Abajo a la izquierda, un recuadro con "JAM" en blanco o "SEQ" en rosa (#ff8ce2), con la letra del tempo.
+  - El botón SEQ cambia de modo. Al encender, JAM.
+  - En SEQ, lo que se toca se suma al paso del cursor al soltar la última tecla (hasta 3 notas, sin repetir; la que sobra ni se escribe ni suena). REC borra solo ese paso. El cursor no avanza solo (lo mueve la rueda PRESETS).
+  - En JAM nada escribe y REC no hace nada. El teclado MIDI hace lo mismo que las teclas.
+  - Voces: manda el patrón. Sin voz libre, una nota en directo no suena; el patrón nunca se corta por tocar.
+  - Al girar las ruedas ya no sale ningún mensaje. La luz de REC ya no se usa.
+- **Pantalla de animación (ORDEN 1):** la figura y la cámara de la referencia `docs/referencia/pantalla-v16.html`, portadas línea a línea (`core/scene.c`).
   - Materia: cuerda → placa → volumen → metal → cristal, con los saltos animados del 25 % y del 50 %.
   - Debajo, los cuatro relojes de las ruedas. Arriba, el tempo y el swing.
   - Las líneas son gruesas, con bordes suavizados y puntas redondas (`core/raster.c`).
@@ -14,7 +22,7 @@
     - Como mucho 4 notas animadas a la vez.
   - **Marcador y relojes (ORDEN 3):** ya estaban desde la ORDEN 1. Comprobados con 6 tempos y swings (`node tools/screen_ref.mjs hud`): las cifras salen idénticas a la referencia. En los relojes solo cambia el suavizado del borde (unos 100 píxeles).
   - Comparada con la referencia (`compare`, `notes`, `hud`): coinciden ~98,6-99,7 % de los píxeles. Las aristas salen ~2 % más apagadas: la referencia pinta dos veces el borde de cada unión entre trozos y Moine una (por la optimización).
-- **Grid:** como antes. Patrón de 8, 16 o 32 pasos, REC, PLAY, tempo, swing, cursor y largo.
+- **Patrón:** 8, 16 o 32 pasos (EDIT cambia el largo), PLAY, tempo, swing y cursor.
 - **Sonido:** 3 voces de "objeto golpeado" (madera, metal, cristal), con las ruedas Materia, Golpe, Mano y Brasa.
   - **ORDEN S1 (22/12/2026), por escuchar en la web:**
     - **Estéreo:** el truco de Rings, con los parciales impares a la izquierda y los pares a la derecha. Desde S4 el fundamental va al centro y Brasa lo abre y lo mueve.
@@ -58,7 +66,8 @@
   - Optimizada (21/12/2026): de ~0,7-0,8 ms a ~0,3-0,5 ms por fotograma en este PC (~40 % menos). Con 3 notas, a 25 por segundo, es ~1-1,2 veces lo que gasta el audio de h1 (antes ~1,6-1,9).
   - En el FM-1 no se sabe si llega a 25 fps: hay que medirlo en el aparato (modo de depuración).
   - Lo que más gasta siguen siendo las aristas.
-- **RAM de la pantalla nueva:** casi nada de más. Usa la memoria de la imagen del Grid (57,6 KB), que en Instrumento no hace falta.
+- **RAM tras G1:** 220,5 KB de 456 KB (48,4 %); quedan libres unos 235 KB. Flash 122,6 KB (−2,4 %).
+  - Quitar la imagen del Grid solo libera ~1 KB: esos 57,6 KB eran compartidos y la animación usa casi todos (lista de trazos ~29 KB, puntos 10 KB, franja de envío y tramos). Se podría recortar si en el aparato se ve que sobran trazos.
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
   - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
   - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
@@ -72,7 +81,7 @@
     - Antes/después en la misma tanda, Brasa al 25 %: igual.
     - Peor caso (3 voces, Brasa 100, redoble en fusas): ~5 % más que antes de S6, ~1,2 veces el caso normal (unos 60 % de h1). Con cuerda: +7 %.
     - **Aceptadas por Alberto el 22/12/2026**, con una medida más tranquila: mediana de 9 tandas, 54 % de h1 (de 48 a 60 %).
-  - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
+  - `app/tests/basic.txt` pasa en el simulador de fm1-base, con capturas de JAM y de SEQ.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.
 - **Probado solo en el ordenador:** la web no se ha probado en un navegador de verdad, y nada se ha probado en el FM-1.
@@ -87,11 +96,9 @@ Ninguna abierta ahora mismo.
 ## 4. Siguiente paso recomendado
 
 1. **Programar lo decidido en DISENO.md v1.5** (aprobada el 22/12/2026; aún no está en el programa):
-   - una sola pantalla: la animación, con la tira de abajo (recuadro JAM/SEQ, grid pequeño, notas del paso);
-   - modos JAM y SEQ: SEQ suma notas al paso del cursor, hasta 3; REC borra el paso; el teclado MIDI escribe igual;
-   - voces: manda el patrón (una nota en directo que llega tarde no suena);
+   - hecho en G1: una sola pantalla, recuadro JAM/SEQ, modos JAM y SEQ, voces, sin nombre de rueda;
+   - falta: las notas del paso a la derecha de la tira de abajo;
    - grid pequeño: 8 y 16 en una fila, y 32 en dos con la "mitosis";
-   - sin nombre de la rueda en pantalla;
    - SAVE: guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Al encender se carga;
    - mantener REC 3 s: borra el patrón entero.
 2. Después, con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla en el FM-1 (modo de depuración).

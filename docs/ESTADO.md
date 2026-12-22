@@ -4,6 +4,15 @@
 
 ## 1. Hecho y funciona (en el simulador)
 
+- **DISENO v1.6: grabar en JAM (22/12/2026, pedido por Alberto).** Por probar en la web.
+  - Cada paso guarda de qué capa es cada nota: SEQ (escrita) o JAM (grabada). Suenan y se ven igual. 3 notas en total y mandan las de SEQ.
+  - JAM: REC corto = grabar sí / no (luz de REC). SEL = cursor fijo / en marcha (SEL + HOME no lo cambia). Pasar a SEQ apaga la grabación; el cursor de SEQ siempre es fijo.
+  - Cursor en marcha + REC + PLAY = cinta: cada paso que pasa se limpia de lo de JAM y lo que tocas cae en el paso más cercano (no se oye dos veces). Parado queda armado y empieza en el paso 1 al dar PLAY.
+  - Cursor fijo + REC: al soltar la última tecla, el gesto sustituye lo de JAM del paso del cursor (también parado).
+  - REC en SEQ borra solo lo de SEQ del paso del cursor. REC mantenido 3 s borra la capa del modo.
+  - SAVE guarda las dos capas (formato 2; lo guardado antes se sigue cargando).
+  - Las notas, a la derecha (el mismo borde que SAVED y las barras) y 8 px más arriba; en marcha cambian con el cabezal.
+  - Pruebas: `tests/core.txt` 19 (294 comprobaciones, 0 fallos) y `app/tests/basic.txt`. Firmware: flash 129,7 KB (+3,3 %), RAM 220,8 KB (−0,3 %), audio −6,7 %: sin aviso.
 - **ORDEN G1 (22/12/2026): una sola pantalla y los modos JAM/SEQ.** Por revisar en la web.
   - Ya no hay pantalla de Grid: la animación es la única, igual en JAM y en SEQ.
   - Abajo a la izquierda, un recuadro con "JAM" en blanco o "SEQ" en rosa (#ff8ce2), con la letra del tempo.
@@ -15,7 +24,7 @@
 - **Arriba a la derecha y notas en inglés (22/12/2026, pedido por Alberto).** Por revisar en la web.
   - Dos barras enanas (12 × 2 px, sin borde, sobre la pista tenue de los relojes) en la fila del tempo: la CPU del audio en blanco (la media que mide el aparato) y la batería en rosa (4 niveles de fm1-base). Sin dato de batería (enchufado por USB, o en la web) sale un tridente USB enano en rosa. En la web la CPU no se mide: solo la pista. "SAVED" las tapa 1,5 s.
   - Las notas del paso del cursor, en inglés y sin octava (C, F#...), apiladas encima del 4.º reloj y centradas con él, sin tocarlo. Si el paso tiene la misma nota en dos octavas, sale dos veces.
-  - DISENO.md 4.8 aún dice "a la derecha del grid" y "Do4": falta cambiarlo si Alberto lo pide.
+  - (Las notas pasaron a la derecha de la pantalla con la v1.6.)
 - **La cuerda crece con Materia (22/12/2026, pedido por Alberto).** De Materia 0 % a 25 % la cuerda va del 70 % al 100 % de su largo, en línea recta con la rueda, encogiéndose hacia el centro; los puntos de los extremos van con ella y la vibración es igual de grande. Al 25 %, sin salto hacia la placa (`STR_LEN_MIN` en `core/scene.c`).
 - **Voces: abre paso lo último que suena (22/12/2026, pedido por Alberto).** Por probar en la web.
   - Fallo arreglado: en JAM, tras 3 notas, la 4.ª no sonaba hasta que callaba alguna cola (varios segundos), aunque las 3 fueran del directo. Parecían teclas rotas.

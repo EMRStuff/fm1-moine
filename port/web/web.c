@@ -29,6 +29,16 @@ EXPORT float *web_render(int n)                      /* n <= 256 frames; devuelv
     return out;
 }
 
+/* SAVE (DISENO.md 1): en la web, lo guardado va al almacenamiento del navegador (la página, localStorage) */
+static uint8_t save_buf[MOINE_SAVE_BYTES];
+EXPORT uint8_t *web_save_buf(void) { return save_buf; }
+EXPORT int web_save_take(void)                       /* SAVE pulsado: los bytes en web_save_buf; si no, 0 */
+{
+    return moine_save_pending() ? (int)moine_save_get(save_buf) : 0;
+}
+EXPORT int web_load(int n) { return moine_load(save_buf, (uint32_t)n); }   /* al encender: lo de web_save_buf */
+EXPORT void web_saved(int ok) { moine_saved(ok); }
+
 EXPORT uint8_t *web_rgba(void)                       /* la pantalla, 240 x 240 RGBA para un canvas: los */
 {                                                    /* colores que verá el FM-1 (RGB565), como en el aparato */
     static uint16_t px[MOINE_W * MOINE_H];

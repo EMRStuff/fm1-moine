@@ -12,6 +12,11 @@ class MoineProcessor extends AudioWorkletProcessor {
     this.x = new WebAssembly.Instance(mod, imports).exports;
     if (this.x._initialize) this.x._initialize();
     this.x.moine_init(sampleRate);
+    const saved = options.processorOptions.saved;    // SAVE: lo guardado en el navegador, al encender
+    if (saved && saved.length) {
+      new Uint8Array(this.x.memory.buffer, this.x.web_save_buf(), saved.length).set(saved);
+      this.x.web_load(saved.length);
+    }
     this.frames = 0;
     this.nextFrame = 0;
     this.port.onmessage = (e) => this.message(e.data);
@@ -24,6 +29,7 @@ class MoineProcessor extends AudioWorkletProcessor {
     else if (m.t === 'enc') x.moine_encoder(m.e, m.d);
     else if (m.t === 'master') x.web_master(m.v);
     else if (m.t === 'panic') x.moine_panic();
+    else if (m.t === 'saved') x.web_saved(m.ok ? 1 : 0);   // la página ya lo guardó: "SAVED"
   }
 
   process(inputs, outputs) {
@@ -33,6 +39,8 @@ class MoineProcessor extends AudioWorkletProcessor {
     out[0].set(lr.subarray(0, n));
     if (out[1]) out[1].set(lr.subarray(n, 2 * n));
     this.frames += n;
+    const ns = x.web_save_take();                   // SAVE: a la página, que lo guarda en el navegador
+    if (ns > 0) this.port.postMessage({ t: 'save', bytes: Array.from(new Uint8Array(x.memory.buffer, x.web_save_buf(), ns)) });
     if (this.frames >= this.nextFrame) {
       this.nextFrame = this.frames + sampleRate / 60;
       if (x.moine_frame(Math.floor(this.frames * 1000 / sampleRate))) {

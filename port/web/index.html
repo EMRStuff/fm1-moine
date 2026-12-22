@@ -63,7 +63,7 @@ input[type=range]{width:110px;accent-color:var(--led);height:44px}
     <div class="btns" id="btns"></div>
     <div class="keys" id="keys" aria-label="Teclado"></div>
   </section>
-  <p class="hint">PLAY: arranca y para el patrón. SEQ: JAM (solo tocar) / SEQ (tocar y escribir: la nota o el acorde se suma al paso del cursor al soltar). REC: en SEQ, borra el paso del cursor. EDIT: largo 8, 16 o 32. Ruedas: SELECT = tempo, ALGO = swing, PRESET = cursor, K1 = materia, K2 = golpe, K3 = mano, K4 = brasa. MASTER (arriba) es el volumen.
+  <p class="hint">PLAY: arranca y para el patrón. SEQ: SEQ (tocar y escribir: la nota o el acorde se suma al paso del cursor al soltar; así empieza) / JAM (solo tocar). REC: en SEQ, borra el paso del cursor; mantenido 3 s, el patrón entero. SAVE: guarda patrón, largo, sonido, tempo y swing en este navegador (vuelven al recargar). EDIT: largo 8, 16 o 32. Ruedas: SELECT = tempo, ALGO = swing, PRESET = cursor, K1 = materia, K2 = golpe, K3 = mano, K4 = brasa. MASTER (arriba) es el volumen.
     SEL + HOME enciende el modo de depuración. Ruedas: arrastra arriba o abajo (o la rueda del ratón).</p>
 </main>
 <div id="cover">
@@ -168,7 +168,18 @@ addEventListener("keyup", (ev) => { const k = PC_KEYS.indexOf(ev.key.toLowerCase
 addEventListener("blur", () => send({ t: "panic" }));
 
 // ---- lo que llega del motor: la pantalla y las luces
+// SAVE (DISENO.md 1): en el navegador (localStorage), un solo hueco; al arrancar se le da al motor
+const SAVE_KEY = "moine.save.v1";
+function loadSaved() {
+  try { const a = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return Array.isArray(a) ? a : null; } catch (e) { return null; }
+}
 function onMotor(m) {
+  if (m.t === "save") {
+    let ok = 1;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(m.bytes)); } catch (e) { ok = 0; }
+    send({ t: "saved", ok });
+    return;
+  }
   if (m.t !== "fb") return;
   scr.putImageData(new ImageData(m.px, 240, 240), 0, 0);
   btnEls.forEach((el, i) => el.classList.toggle("on", (m.btns >>> i & 1) === 1));
@@ -190,7 +201,7 @@ async function start() {
     await ctx.audioWorklet.addModule(url);
     const bin = atob(WASM_B64), wasm = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) wasm[i] = bin.charCodeAt(i);
-    node = new AudioWorkletNode(ctx, "moine", { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm: wasm.buffer } });
+    node = new AudioWorkletNode(ctx, "moine", { numberOfInputs: 0, outputChannelCount: [2], processorOptions: { wasm: wasm.buffer, saved: loadSaved() } });
     node.port.onmessage = (e) => onMotor(e.data);
     node.onprocessorerror = () => { $("msg").textContent = "El motor se paró por un error."; $("cover").style.display = "flex"; };
     setVol();

@@ -80,10 +80,9 @@
 
 ## 3. Dudas de diseño para Alberto
 
-Resuelto (21/12/2026): en Instrumento no se enseña el nombre de la rueda al girarla. La línea de CPU del modo de depuración se queda arriba a la derecha.
+Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
 
-1. **Teclado MIDI y REC:** ahora el teclado MIDI también graba en el Grid. ¿Lo dejamos así?
-2. **Guardar:** ¿qué se guarda al apagar, y con qué botón?
+1. **Guardar:** ¿qué se guarda al apagar, y con qué botón?
 
 ## 4. Siguiente paso recomendado
 

@@ -43,6 +43,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en rosa (#ff8ce2). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
 - MIDI: recibe notas por USB, cable y Bluetooth (lo que fm1-base ya permita). Escucha todos los canales. Sin seguir reloj MIDI externo en v1.
+- Las notas MIDI funcionan igual que las teclas: en JAM suenan y en SEQ también escriben en el patrón (decidido por Alberto el 22/12/2026).
 - Octava − / +: hasta 2 octavas abajo y 2 arriba.
 
 ## 4. Secuenciador
@@ -120,7 +121,7 @@ Decididas. Por su nombre en el aparato:
 | KNOB4 | derecha, 4.º | Brasa: quieto y cerrado → vivo, abierto, con fuego |
 
 - KNOB1–4 son macros: cada uno mueve varias cosas a la vez (ver 5.1).
-- Al girar cualquier rueda, la pantalla muestra su nombre y valor un momento.
+- Al girar una rueda, la pantalla no muestra su nombre ni su valor (decidido por Alberto el 22/12/2026).
 
 ### 5.1 Qué mueve cada macro por dentro
 

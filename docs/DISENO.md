@@ -17,8 +17,11 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
-- Al apagar se pierde el patrón. Al encender: patrón vacío y un sonido de partida ya bonito.
-- Los knobs de sonido también vuelven siempre al sonido de partida al encender (no se recuerda su posición).
+- **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Brasa), el tempo y el swing.
+  - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
+  - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
+  - Si el aparato se apaga sin guardar, se pierde lo hecho desde el último SAVE.
 
 ## 2. Sonido
 
@@ -36,7 +39,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 ## 3. Modos: JAM y SEQ
 
 - Hay **una sola pantalla**: ya no existen ni la pantalla de Grid ni la de Instrumento por separado (ver 7).
-- **JAM:** tocar. Las teclas suenan pero no escriben. REC no hace nada.
+- **JAM:** tocar. Las teclas suenan pero no escriben. Una pulsación corta de REC no hace nada; mantenerlo 4 s borra el patrón (ver 4.5).
 - **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
 - El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: JAM.
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
@@ -51,7 +54,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.1 Qué guarda
-- Un solo patrón. No se guarda al apagar. Al encender está vacío.
+- Un solo patrón. Se guarda solo con SAVE (ver sección 1). Al encender está como se guardó, o vacío si nunca se ha guardado.
 - Siempre hay 32 pasos guardados, aunque el largo elegido sea 8 o 16.
 - Cada paso está vacío (silencio) o tiene de 1 a 3 notas, cada una con su altura exacta (incluida la octava).
 - Sin duración de nota, sin ligaduras, sin velocidad: cada nota es un disparo con la envolvente del sonido actual.
@@ -80,11 +83,12 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Suma sus notas a las que ya hay en el paso, hasta 3. Las que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
 - REC borra el paso del cursor y nada más. El cursor no se mueve.
+- **Mantener REC 4 segundos borra el patrón entero** (los 32 pasos), sin preguntar y sin mensaje: el grid vacío ya se ve. Funciona en JAM y en SEQ. No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
 - Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
 ### 4.6 JAM
-- Las teclas suenan en directo pero no escriben. REC no hace nada.
+- Las teclas suenan en directo pero no escriben. REC corto no hace nada; mantenerlo 4 s borra el patrón (ver 4.5).
 
 ### 4.7 Voces
 - 3 voces para patrón y directo juntos. **Manda el patrón:** si están todas ocupadas, una nota en directo que llega tarde no suena. Nunca se corta una nota del patrón por tocar en directo.
@@ -100,10 +104,12 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Solo se redibuja lo que cambia.
 
 ### 4.9 Al encender
-- Patrón vacío, largo 16, tempo 100, swing 0, parado, cursor en el paso 1, octava 0, modo JAM.
+- Si hay algo guardado: el patrón, el largo, el sonido, el tempo y el swing tal como se guardaron, y el patrón parado.
+- Si no: patrón vacío, largo 16, tempo 100, swing 0 y el sonido de partida.
+- Siempre: parado, cursor en el paso 1, octava 0, modo JAM.
 
 ### 4.10 Fuera de v1
-- Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, guardar patrones, escalas, copiar y pegar pasos.
+- Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, varios patrones o espacios de guardado, escalas, copiar y pegar pasos.
 
 ## 5. Ruedas (knobs)
 
@@ -188,8 +194,8 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC (en SEQ, borra el paso del cursor), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8).
-- Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"). Play/Stop, REC y Octava −/+ usan sus botones propios del aparato. SEL y HOME quedan reservados (juntos = modo de depuración).
+- Funciones: Play/Stop, REC (en SEQ, borra el paso del cursor; mantenido 4 s, borra el patrón), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8).
+- Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"). Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL y HOME quedan reservados (juntos = modo de depuración).
 - El resto de botones, sin uso en v1.
 
 ## 7. Pantalla v1

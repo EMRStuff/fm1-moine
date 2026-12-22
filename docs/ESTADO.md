@@ -80,9 +80,9 @@
 
 ## 3. Dudas de diseño para Alberto
 
-Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
+Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Guardar: el botón SAVE guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Mantener REC 4 s borra el patrón. Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
 
-1. **Guardar:** ¿qué se guarda al apagar, y con qué botón?
+Ninguna abierta ahora mismo.
 
 ## 4. Siguiente paso recomendado
 

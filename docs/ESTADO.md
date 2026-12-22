@@ -15,9 +15,9 @@
   - **Marcador y relojes (ORDEN 3):** ya estaban desde la ORDEN 1. Comprobados con 6 tempos y swings (`node tools/screen_ref.mjs hud`): las cifras salen idénticas a la referencia. En los relojes solo cambia el suavizado del borde (unos 100 píxeles).
   - Comparada con la referencia (`compare`, `notes`, `hud`): coinciden ~98,6-99,7 % de los píxeles. Las aristas salen ~2 % más apagadas: la referencia pinta dos veces el borde de cada unión entre trozos y Moine una (por la optimización).
 - **Grid:** como antes. Patrón de 8, 16 o 32 pasos, REC, PLAY, tempo, swing, cursor y largo.
-- **Sonido:** 3 voces de "objeto golpeado" (madera, metal, cristal), con las ruedas Materia, Golpe, Mano e Inquietud.
+- **Sonido:** 3 voces de "objeto golpeado" (madera, metal, cristal), con las ruedas Materia, Golpe, Mano y Brasa.
   - **ORDEN S1 (22/12/2026), por escuchar en la web:**
-    - **Estéreo:** el truco de Rings, con los parciales impares (y el fundamental) a la izquierda y los pares a la derecha. La apertura es del 50 % (`STEREO_WIDTH` en `core/voice.c`). Brasa la moverá en una orden posterior.
+    - **Estéreo:** el truco de Rings, con los parciales impares a la izquierda y los pares a la derecha. Desde S4 el fundamental va al centro y Brasa lo abre y lo mueve.
     - **Corte sin clic:** una voz cortada para otra nota se apaga en 4 ms (`FADE_MS`). Medido con `tools/clicks.py`: antes el corte daba un golpe de agudos 5 veces más fuerte; ahora nada (0,9).
     - **Misma nota:** en el patrón o en directo, vuelve a golpear su voz sin cortar la resonancia.
   - **ORDEN S2 (22/12/2026), por escuchar en la web: notas vivas.**
@@ -30,7 +30,13 @@
     - Derecha, **redoble**: la misma voz se vuelve a golpear sola, flojito, al tempo del Grid. Corcheas, semicorcheas y fusas al girar; a 100 BPM, un golpe cada 301, 150 y 75 ms (medido con `tools/redoble.py`).
       - En Instrumento, mientras se mantiene la tecla. En el Grid, durante 1,5 s, cada vez más flojo, como una ola.
     - Los tramos se ajustan de oído arriba del todo en `core/voice.c`: `MANO_LIBRE` (50 %), `MANO_REDOBLE_8/16/32` (60, 75 y 90 %), `DAMP_APAGADO`, `DAMP_LIBRE`, `APAGADO_DARK`, `REDOBLE_LEVEL` (40 %) y `REDOBLE_GRID_MS`.
-  - Falta de DISENO.md v1.4: la cuerda y Brasa (chispas y cuerdas simpáticas).
+  - **ORDEN S4 (22/12/2026), por escuchar en la web: KNOB4 = Brasa** (sustituye a Inquietud; en pantalla, BRASA; al encender, 25 %). Ya no hay variaciones al azar de afinación ni de Structure.
+    - Izquierda: quieto y cerrado. Los dos lados salen idénticos (mono, delante).
+    - Hasta el 40 % (`BRASA_ABRE`) el estéreo se abre (`WIDTH_ABIERTO`) y se mueve despacio, una vuelta cada ~6 s (`MOVE_HZ`). Se mueven la Position de Rings (`MOVE_DEPTH`) y el fundamental, que va de un lado a otro (`PAN_MOVE`). Medido con `tools/estereo.py`: el sonido va de +10 dB a un lado a −8 dB al otro.
+    - Cambio en el estéreo de S1: el fundamental ya no va solo a la izquierda. Con el estéreo abierto, la cola (casi solo fundamental) se quedaba colgada a la izquierda (+20 dB).
+    - Desde el 30 % (`BRASA_CHISPAS`), las chispas, solo en las colas. Antes casi no sonaban (fallo: su fuerza salía miles de veces pequeña). Ahora duran lo que la nota (`EMBER_MUL`). A Brasa 100 suben la cola unos 5-8 dB (`SPARK_GAIN`, `SPARK_DENSITY`).
+    - Las cuerdas simpáticas van en la S6. Todas las constantes, arriba en `core/voice.c`.
+  - Falta de DISENO.md v1.4: la cuerda y las cuerdas simpáticas.
 - **Medidas del sonido v1.4** (`tools/bench_pieces.sh`): todo junto, en el peor caso, ~79 % de lo que gasta h1 y 46 % de RAM. La reverb se quitó.
 - **Web:** se publica sola en https://emrstuff.github.io/fm1-moine/ con cada push.
 
@@ -47,6 +53,7 @@
   - Cifras aceptadas por Alberto el 22/12/2026 (tras S1): flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1.
   - Con la ORDEN S2: flash 116,2 KB (20,5 %), RAM 189,0 KB (41,4 %), audio 54 % de h1 (mediana de 9 tandas; el PC mide con mucho ruido, de 47 a 85 %). Las notas vivas suben el audio un 3-4 % (antes/después en la misma tanda).
   - Con la ORDEN S3: flash 116,6 KB (+1,0 % sobre lo aceptado), RAM 189,0 KB (+0,1 %), audio 54 % de h1 (mediana de 7 tandas). El redoble casi no cambia el audio (antes/después: igual dentro del ruido).
+  - Con la ORDEN S4: flash 117,5 KB (+1,8 %), RAM 189,0 KB (+0,1 %), audio 56 % de h1 (mediana de 7 tandas). Antes/después en la misma tanda: +1 % con Brasa al 25 %, +7-8 % con Brasa al máximo (las chispas ahora sí hacen sonar los resonadores).
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

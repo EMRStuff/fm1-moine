@@ -62,7 +62,7 @@
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
   - Se compila en una copia limpia dentro de Ubuntu (`~/fm1-moine-build`): los archivos de esta carpeta tienen finales de línea de Windows.
   - El compilador de JieLi (lo descargó Grok) está comprobado por su huella.
-  - Cifras aceptadas por Alberto: tras S1 (flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1) y tras S5 (abajo).
+  - Cifras aceptadas por Alberto: tras S1 (flash 115,5 KB, RAM 188,9 KB, audio 57 % de h1), tras S5 y tras S6 (abajo).
   - Con la ORDEN S2: flash 116,2 KB (20,5 %), RAM 189,0 KB (41,4 %), audio 54 % de h1 (mediana de 9 tandas; el PC mide con mucho ruido, de 47 a 85 %). Las notas vivas suben el audio un 3-4 % (antes/después en la misma tanda).
   - Con la ORDEN S3: flash 116,6 KB (+1,0 % sobre lo aceptado), RAM 189,0 KB (+0,1 %), audio 54 % de h1 (mediana de 7 tandas). El redoble casi no cambia el audio (antes/después: igual dentro del ruido).
   - Con la ORDEN S4: flash 117,5 KB (+1,8 %), RAM 189,0 KB (+0,1 %), audio 56 % de h1 (mediana de 7 tandas). Antes/después en la misma tanda: +1 % con Brasa al 25 %, +7-8 % con Brasa al máximo (las chispas ahora sí hacen sonar los resonadores).
@@ -71,7 +71,7 @@
     - Audio: `tools/budget.py` da una mediana de 59-60 % de h1, +22 % sobre lo aceptado. Es ruido de este PC: las tandas salieron de 45 a 118 %. Con Brasa al 25 % (lo que mide) las simpáticas ni se calculan.
     - Antes/después en la misma tanda, Brasa al 25 %: igual.
     - Peor caso (3 voces, Brasa 100, redoble en fusas): ~5 % más que antes de S6, ~1,2 veces el caso normal (unos 60 % de h1). Con cuerda: +7 %.
-    - **Sin aceptar:** decide Alberto.
+    - **Aceptadas por Alberto el 22/12/2026**, con una medida más tranquila: mediana de 9 tandas, 54 % de h1 (de 48 a 60 %).
   - `app/tests/basic.txt` pasa en el simulador de fm1-base, ahora con capturas de Instrumento y de la vuelta al Grid.
 - **Instalación preparada, NO hecha:** ver `docs/INSTALAR.md`. El instalador y los firmwares de fábrica V15 y V16 (comprobados) están en `build/instalador/`.
 - **Las cifras de tempo y swing** son una copia de cómo las dibuja Chrome en Windows (letra Consolas, negrita, 15 px), sacada con `node tools/screen_ref.mjs font`.

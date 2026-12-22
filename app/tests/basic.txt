@@ -104,3 +104,28 @@ wait 30
 tap PLAY
 wait 30
 expect playing 0
+# SAVE con la memoria flash de verdad del simulador (DISENO.md 1): "SAVED"; al volver a encender (reboot: la flash
+# se queda) vuelven el patrón, el largo, el tempo y el swing, en SEQ y parado
+tap SAVE
+wait 100
+expect saved 1
+shot saved.png
+reboot
+wait 600
+expect notes1 1
+expect length 32
+expect tempo 110
+expect swing 20
+expect mode 1
+expect playing 0
+expect cursor 1
+# mantener REC 3 s: el patrón entero, sin tocar lo guardado
+press REC
+wait 3200
+release REC
+wait 30
+expect notes1 0
+expect length 32
+reboot
+wait 600
+expect notes1 1

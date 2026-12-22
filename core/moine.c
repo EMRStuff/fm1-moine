@@ -16,13 +16,19 @@ volatile int g_knob[NKNOBS];
 static const int KNOB_START[NKNOBS] = {30, 45, 40, 25};
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
-uint32_t g_toast_until;
+uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
 int g_debug, g_cpu_avg = -1, g_cpu_max = -1;
 
 #define NOTE_F3 53                                   /* la primera tecla del FM-1 */
 #define MAX_GESTURE 3                                /* notas por paso (DISENO.md 4.1 y 4.5) */
 
 static uint32_t btn_held;
+static int save_pending;                             /* SAVE pulsado: el port guarda (moine_save_pending) */
+static int rec_down, rec_fired;                      /* REC mantenido: a los REC_CLEAR_MS borra el patrón */
+static uint32_t rec_t0;
+static int rec_t0_ok;
+#define REC_CLEAR_MS 3000u                           /* DISENO.md 4.5 */
+#define SAVED_MS 1500u                               /* lo que dura "SAVED" en pantalla */
 static uint32_t now_ms;
 static int drawn;                                    /* 0: hay que enviar la pantalla entera */
 static uint32_t held[5];                             /* qué está pulsado: bit k de [0] = tecla k; [1..4] = notas MIDI */
@@ -115,7 +121,9 @@ void moine_init(uint32_t sample_rate)
     for (i = 0; i < SEQ_STEPS; i++)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
-    g_cursor = 0; g_mode = MODE_SEQ; g_octave = 0;   /* al encender, SEQ (Alberto, 22/12/2026) */
+    g_cursor = 0; g_mode = MODE_SEQ; g_octave = 0;
+    save_pending = rec_down = rec_fired = 0;
+    g_saved_until = 0;   /* al encender, SEQ (Alberto, 22/12/2026) */
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
     q_write = q_read = 0;
@@ -228,6 +236,8 @@ void moine_button(int btn, int down)
         return;
     if (!down) {
         btn_held &= ~(1u << btn);
+        if (btn == MOINE_BTN_REC)
+            rec_down = 0;
         return;
     }
     btn_held |= 1u << btn;
@@ -249,6 +259,12 @@ void moine_button(int btn, int down)
     case MOINE_BTN_REC:                              /* en SEQ, borra el paso del cursor y nada más; en JAM, nada */
         if (g_mode == MODE_SEQ)
             g_step[g_cursor] = 0;
+        rec_down = 1;                                /* mantenido 3 s, en JAM y en SEQ: el patrón entero (moine_frame */
+        rec_fired = 0;                               /* cuenta desde su primer fotograma: el reloj del port no se sabe aquí) */
+        rec_t0_ok = 0;
+        break;
+    case MOINE_BTN_SAVE:                             /* guarda al momento, sin preguntar (DISENO.md 1): lo hace el port */
+        save_pending = 1;
         break;
     case MOINE_BTN_SEQ:                              /* JAM <-> SEQ; el patrón sigue */
         g_mode = g_mode == MODE_JAM ? MODE_SEQ : MODE_JAM;
@@ -428,6 +444,19 @@ int moine_frame(uint32_t ms)
         scene_play((int)(ev & 0x7Fu), (int)(ev >> 7 & 0x7Fu), ms);
     }
     now_ms = ms;
+    if (rec_down && !rec_t0_ok) {
+        rec_t0 = ms;
+        rec_t0_ok = 1;
+    }
+    if (rec_down && !rec_fired && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
+        int i;                                       /* REC mantenido 3 s: los 32 pasos, sin mensaje (DISENO.md 4.5).
+                                                      * Largo, tempo, swing, sonido y lo guardado, igual */
+        for (i = 0; i < SEQ_STEPS; i++)
+            g_step[i] = 0;
+        rec_fired = 1;
+    }
+    if (g_saved_until && (int32_t)(ms - g_saved_until) >= 0)
+        g_saved_until = 0;
     if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0)
         g_toast_until = 0;
     if (!drawn) {                                    /* la primera vez: la pantalla entera */
@@ -449,6 +478,7 @@ uint32_t moine_button_leds(void)                     /* PLAY mientras suena el p
     return g_playing ? 1u << MOINE_BTN_PLAY : 0u;
 }
 const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
+int moine_saved_now(void) { return g_saved_until != 0; }
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
@@ -474,4 +504,74 @@ int moine_step_note(int step, int i)
         return -1;
     w = g_step[step - 1];
     return i >= 0 && i < STEP_COUNT(w) ? STEP_NOTE(w, i) : -1;
+}
+
+/* ---- SAVE (DISENO.md 1 y 4.9): un solo hueco, se sobrescribe siempre -------------------------------
+ * Lo que se guarda: el patrón (32 pasos) y su largo, el sonido (las 4 ruedas), el tempo y el swing. Ni la octava,
+ * ni el cursor, ni el modo, ni el volumen. El registro, byte a byte (igual en cualquier máquina):
+ *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Brasa (0..100),
+ *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). */
+#define SAVE_VERSION 1u
+
+int moine_save_pending(void)
+{
+    int p = save_pending;
+    save_pending = 0;
+    return p;
+}
+
+uint32_t moine_save_get(uint8_t *dst)
+{
+    int i;
+    dst[0] = 'M'; dst[1] = 'O'; dst[2] = 'I'; dst[3] = 'N';
+    dst[4] = SAVE_VERSION;
+    dst[5] = (uint8_t)g_len;
+    dst[6] = (uint8_t)g_bpm;
+    dst[7] = (uint8_t)g_swing;
+    for (i = 0; i < NKNOBS; i++)
+        dst[8 + i] = (uint8_t)g_knob[i];
+    for (i = 0; i < SEQ_STEPS; i++) {
+        uint32_t w = g_step[i];
+        dst[12 + 4 * i] = (uint8_t)w;
+        dst[13 + 4 * i] = (uint8_t)(w >> 8);
+        dst[14 + 4 * i] = (uint8_t)(w >> 16);
+        dst[15 + 4 * i] = (uint8_t)(w >> 24);
+    }
+    return MOINE_SAVE_BYTES;
+}
+
+void moine_saved(int ok)                             /* el port ya lo guardó (ok = 1): "SAVED" */
+{
+    if (ok)
+        g_saved_until = (now_ms + SAVED_MS) | 1u;    /* (nunca 0) */
+}
+
+int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale (todo sigue como al encender) */
+{
+    uint32_t step[SEQ_STEPS];
+    int i, len, bpm, sw;
+    if (!src || n < MOINE_SAVE_BYTES || src[0] != 'M' || src[1] != 'O' || src[2] != 'I' || src[3] != 'N' ||
+        src[4] != SAVE_VERSION)
+        return -1;
+    len = src[5]; bpm = src[6]; sw = src[7];
+    if ((len != 8 && len != 16 && len != 32) || bpm < 40 || bpm > 200 || sw > 75)
+        return -1;
+    for (i = 0; i < NKNOBS; i++)
+        if (src[8 + i] > 100)
+            return -1;
+    for (i = 0; i < SEQ_STEPS; i++) {
+        uint32_t w = (uint32_t)src[12 + 4 * i] | (uint32_t)src[13 + 4 * i] << 8 | (uint32_t)src[14 + 4 * i] << 16 |
+                     (uint32_t)src[15 + 4 * i] << 24;
+        if (w & ~0x037F7F7Fu)                        /* solo 3 notas de 7 bits y cuántas (0..3) */
+            return -1;
+        step[i] = w;
+    }
+    for (i = 0; i < SEQ_STEPS; i++)
+        g_step[i] = step[i];
+    g_len = len; g_bpm = bpm; g_swing = sw;
+    for (i = 0; i < NKNOBS; i++)
+        g_knob[i] = src[8 + i];
+    scene_init(now_ms);                              /* la animación, con el sonido cargado desde el principio */
+    drawn = 0;
+    return 0;
 }

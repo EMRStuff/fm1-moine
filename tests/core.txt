@@ -388,6 +388,93 @@ btn 4 0
 expect length 16
 expect cursor 6
 
+# 15. SAVE (DISENO.md 1 y 4.9): guarda al momento y dice "SAVED"; al volver a encender se carga el patrón, el
+#     largo, el sonido, el tempo y el swing; la octava, el cursor y el modo, como al encender. Botón 7 = SAVE
+reset
+expect mode 1
+key 7 1
+key 7 0
+enc 2 1
+key 11 1
+key 11 0
+btn 4 1
+btn 4 0
+enc 0 10
+enc 1 20
+enc 3 5
+btn 13 1
+btn 13 0
+btn 7 1
+btn 7 0
+run 100
+expect saved 1
+shot saved
+run 1600
+expect saved 0
+key 14 1
+key 14 0
+expect notes2 2
+btn 4 1
+btn 4 0
+expect length 8
+reboot
+expect notes1 1
+expect note1.0 60
+expect notes2 1
+expect note2.0 64
+expect length 32
+expect tempo 110
+expect swing 20
+expect knob0 40
+expect mode 1
+expect cursor 1
+expect octave 0
+expect playing 0
+expect saved 0
+
+# 16. mantener REC 3 s borra el patrón entero, sin mensaje, en JAM y en SEQ; largo, tempo, swing y sonido igual,
+#     y lo guardado no se toca. Soltarlo antes de 3 s no borra nada más
+btn 9 1
+btn 9 0
+expect mode 0
+btn 11 1
+run 2900
+expect notes1 1
+expect notes2 1
+run 200
+expect notes1 0
+expect notes2 0
+btn 11 0
+expect length 32
+expect tempo 110
+expect swing 20
+expect knob0 40
+expect saved 0
+expect toast 0
+btn 9 1
+btn 9 0
+key 7 1
+key 7 0
+enc 2 1
+key 11 1
+key 11 0
+btn 11 1
+run 1500
+btn 11 0
+run 2000
+expect notes1 1
+expect notes2 0
+btn 11 1
+run 3100
+btn 11 0
+expect notes1 0
+reboot
+expect notes1 1
+expect notes2 1
+reset
+btn 9 1
+btn 9 0
+
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
 # Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
 run 3000

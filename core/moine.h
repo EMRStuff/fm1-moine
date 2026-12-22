@@ -35,6 +35,16 @@ void moine_midi(uint8_t status, uint8_t d1, uint8_t d2);
 void moine_panic(void);                              /* todo en silencio ya */
 void moine_toast(const char *text);                  /* un mensaje corto del port en pantalla (mayúsculas) */
 
+/* SAVE (DISENO.md 1): un solo hueco. Al pulsar SAVE, moine_save_pending da 1 (una vez); el port guarda los
+ * MOINE_SAVE_BYTES de moine_save_get donde pueda (el FM-1, en su memoria flash) y llama a moine_saved(1): la
+ * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
+ * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y SEQ. */
+#define MOINE_SAVE_BYTES 140u
+int moine_save_pending(void);
+uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
+void moine_saved(int ok);
+int moine_load(const uint8_t *src, uint32_t n);      /* 0: cargado; -1: no vale (se queda lo de partida) */
+
 /* lado del audio: n frames estéreo, con signo, 24 bits dentro de int32 (el formato de fm1-base).
  * gain_q12: el volumen que pone el port, 4096 = 1 (fm1-base lo calcula desde MASTER: APP_GAIN). El motor
  * lo suaviza para que girar MASTER no haga clic. */
@@ -74,6 +84,7 @@ int moine_knob(int k);                               /* ruedas de sonido 0..3 (M
 int moine_step_notes(int step);                      /* cuántas notas tiene el paso (1..32) */
 int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */
+int moine_saved_now(void);                           /* 1: "SAVED" en pantalla */
 void moine_knob_exact(int k, float pct);             /* una rueda de sonido a un valor con decimales (capturas) */
 void moine_scene_reset(void);                        /* la pantalla de Instrumento como recién encendida (capturas) */
 void moine_scene_note(int note, int velocity);       /* una nota solo para la pantalla, ya (capturas) */

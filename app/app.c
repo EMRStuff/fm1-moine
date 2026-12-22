@@ -56,7 +56,27 @@ static void input(void)
 }
 
 /* ---- las llamadas de fm1-base ---------------------------------------------------------------------- */
-void app_init(void) { moine_init(44100); }         /* nada guardado: al encender, siempre lo de partida */
+/* SAVE (DISENO.md 1): un solo hueco, OBJ_STATE (app.h). Al encender, lo de partida y encima lo guardado, si lo hay y
+ * vale (moine_load lo comprueba: si no, se queda lo de partida) */
+static uint8_t save_buf[MOINE_SAVE_BYTES];
+
+void app_init(void)
+{
+    int n;
+    moine_init(44100);
+    n = plat_store_load(OBJ_STATE, save_buf, sizeof save_buf);
+    if (n > 0)
+        moine_load(save_buf, (uint32_t)n);
+}
+
+static void save_if_asked(void)                      /* SAVE pulsado: lo guarda fm1-base (dos copias: un corte de */
+{                                                    /* corriente a medias deja la anterior), y "SAVED" si salió bien */
+    uint32_t n;
+    if (!moine_save_pending())
+        return;
+    n = moine_save_get(save_buf);
+    moine_saved(plat_store_save(OBJ_STATE, save_buf, n) == 0);
+}
 
 /* ---- la CPU del audio: cuánto del tiempo de cada bloque se gasta en calcularlo ------------------ */
 static volatile uint32_t cpu_sum, cpu_max, cpu_blocks;   /* décimas de %; el audio escribe, el bucle lee */
@@ -96,6 +116,7 @@ void app_frame(void)
 {
     input();
     cpu_report();
+    save_if_asked();
     if (moine_frame(plat_ms()))
         screen_send();
     plat_glow(1);                                     /* los botones apagados brillan un poco: se ven a oscuras */
@@ -119,6 +140,7 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "volume")) *got = moine_volume();
     else if (!strcmp(what, "octave")) *got = moine_octave();
     else if (!strcmp(what, "mode")) *got = moine_mode();
+    else if (!strcmp(what, "saved")) *got = moine_saved_now();
     else if (!strcmp(what, "cursor")) *got = moine_cursor();
     else if (!strcmp(what, "length")) *got = moine_length();
     else if (!strcmp(what, "tempo")) *got = moine_tempo();

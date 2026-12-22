@@ -178,8 +178,10 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
     }
 }
 
-/* las 6 cifras del marcador (0..5) y las 2 palabras del recuadro (6 JAM, 7 SEQ): la misma letra */
+/* las 6 cifras del marcador (0..5), las 2 palabras del recuadro (6 JAM, 7 SEQ) y SAVED (8): la misma letra */
 static const scene_font_slot_t *slot_of(int slot) { return slot < 6 ? &SCENE_FONT[slot] : &SCENE_WORD[slot - 6]; }
+
+void dl_saved(void) { dl_glyph(8, 0, 255, 255, 255); }
 
 void dl_word(int seq)
 {

@@ -138,5 +138,6 @@ enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; S
 /* ---- la pantalla (ui.c): de la lista de trazos a lo que se envía --------------------------------- */
 void ui_init(void);
 extern char g_toast[20];
-extern uint32_t g_toast_until;
+extern uint32_t g_toast_until, g_saved_until;       /* g_saved_until: "SAVED" en pantalla (0: no) */
+void dl_saved(void);                                 /* la palabra SAVED, arriba a la derecha */
 extern int g_debug, g_cpu_avg, g_cpu_max;            /* modo de depuración; CPU del audio en décimas de % */

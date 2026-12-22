@@ -2,8 +2,8 @@
 //
 //   node tools/screen_ref.mjs font       saca las cifras de tempo y swing tal como las dibuja Chrome
 //                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
-//   node tools/screen_ref.mjs words      las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo, con la misma
-//                                        letra que el tempo -> core/scene_words.h
+//   node tools/screen_ref.mjs words      las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo, y SAVED, con la
+//                                        misma letra que el tempo -> core/scene_words.h
 //   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (Do4, Sol#3...) de la tira de
 //                                        abajo (DISENO.md 4.8), con la letra del tempo -> core/scene_letters.h
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
@@ -125,49 +125,52 @@ document.getElementById('out').textContent=JSON.stringify(res);
     console.log("core/scene_font.h: 6 sitios", boxes.map((b) => b.join("x")).join(" "), "ancho del tempo", res.w);
 }
 
-// ---- 1b. las palabras JAM y SEQ (DISENO.md 3, v1.5) -----------------------------------------------
+// ---- 1b. las palabras: JAM (blanco) y SEQ (rosa) del recuadro (DISENO.md 3, v1.5) y SAVED (DISENO.md 1) -------
 export const WORD_X = 10, WORD_Y = 225;              // dónde empieza el texto (como el tempo: x = 10, textBaseline top)
+export const SAVED_X1 = 230, SAVED_Y = 9;            // SAVED: arriba a la derecha, en la fila del tempo, acabando en x = 230
 function words() {
     const page = `<!DOCTYPE html><meta charset="utf-8"><canvas id=c width=240 height=240></canvas><pre id="out"></pre>
 <script>
 const g=document.getElementById('c').getContext('2d');g.font=${JSON.stringify(FONT)};g.textBaseline='top';g.textAlign='left';
 const res={w:g.measureText('JAM').width,m:[]};
-for(const [t,col] of [['JAM','#fff'],['SEQ','rgb(${C.join(",")})']]){g.fillStyle='#000';g.fillRect(0,0,240,240);g.fillStyle=col;
- g.fillText(t,${WORD_X},${WORD_Y});const p=g.getImageData(0,0,240,240).data,m=[];for(let i=0;i<240*240;i++)m.push(p[4*i]);res.m.push(m)}
+for(const [t,col,x,y] of [['JAM','#fff',${WORD_X},${WORD_Y}],['SEQ','rgb(${C.join(",")})',${WORD_X},${WORD_Y}],
+  ['SAVED','#fff',${SAVED_X1}-g.measureText('SAVED').width,${SAVED_Y}]]){g.fillStyle='#000';g.fillRect(0,0,240,240);g.fillStyle=col;
+ g.fillText(t,x,y);const p=g.getImageData(0,0,240,240).data,m=[];for(let i=0;i<240*240;i++)m.push(p[4*i]);res.m.push(m)}
 document.getElementById('out').textContent=JSON.stringify(res);
 </script>`;
     const res = JSON.parse(chrome(page, "words.html"));
-    let x0 = 240, y0 = 240, x1 = -1, y1 = -1;
-    res.m.forEach((m) => m.forEach((v, i) => {
-        if (v) {
-            const x = i % 240, y = (i / 240) | 0;
-            x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
-        }
-    }));
-    const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    let out = `/* Moine: las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo a la izquierda (DISENO.md 3, v1.5), con la
- * letra del tempo (${FONT}), tal como la dibuja Chrome, en su sitio (${WORD_X}, ${WORD_Y}).
+    let out = `/* Moine: las palabras de la pantalla, con la letra del tempo (${FONT}), tal como las dibuja Chrome:
+ * JAM (blanco) y SEQ (rosa) en el recuadro de abajo a la izquierda (DISENO.md 3, v1.5; el texto en ${WORD_X}, ${WORD_Y}) y
+ * SAVED (blanco, DISENO.md 1) arriba a la derecha, acabando en x = ${SAVED_X1}, en la fila del tempo (y = ${SAVED_Y}).
  * Generado por tools/screen_ref.mjs words: no editar a mano. La cobertura (0..255) de cada palabra; el color lo
  * pone quien dibuja (la de SEQ se mide sobre el rosa, por su rojo, que es 255: Chrome suaviza distinto según el color). */
 #pragma once
 #include "scene_font.h"
 `;
+    const boxes = [];
     res.m.forEach((m, k) => {
+        let x0 = 240, y0 = 240, x1 = -1, y1 = -1;
+        m.forEach((v, i) => {
+            if (v) {
+                const x = i % 240, y = (i / 240) | 0;
+                x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+            }
+        });
+        const w = x1 - x0 + 1, h = y1 - y0 + 1;
+        boxes.push([x0, y0, w, h]);
         out += `static const uint8_t SCENE_WORD_${k}[1][${h}][${w}] = {{\n`;
         for (let y = y0; y <= y1; y++) {
             const row = [];
-            for (let x = x0; x <= x1; x++) {
-                const v = m[y * 240 + x];
-                row.push(v);                         // el rojo: blanco y rosa tienen 255 de rojo = la cobertura
-            }
+            for (let x = x0; x <= x1; x++) row.push(m[y * 240 + x]);   // el rojo: blanco y rosa tienen 255 de rojo
             out += "    {" + row.join(",") + "},\n";
         }
         out += "}};\n";
     });
-    out += `static const scene_font_slot_t SCENE_WORD[2] = {\n    {${x0}, ${y0}, ${w}, ${h}, &SCENE_WORD_0[0][0][0]},\n` +
-        `    {${x0}, ${y0}, ${w}, ${h}, &SCENE_WORD_1[0][0][0]},\n};\n#define SCENE_WORD_W ${res.w}f                 /* lo que mide "JAM" (= "SEQ") */\n`;
+    out += "static const scene_font_slot_t SCENE_WORD[3] = {\n" + boxes.map(([x, y, w, h], k) =>
+        `    {${x}, ${y}, ${w}, ${h}, &SCENE_WORD_${k}[0][0][0]},`).join("\n") +
+        `\n};\n#define SCENE_WORD_W ${res.w}f                 /* lo que mide "JAM" (= "SEQ") */\n`;
     fs.writeFileSync(path.join(ROOT, "core", "scene_words.h"), out);
-    console.log("core/scene_words.h:", [x0, y0, w, h].join(" "), "ancho", res.w);
+    console.log("core/scene_words.h:", boxes.map((b) => b.join(" ")).join(" | "), "ancho", res.w);
 }
 
 // ---- 1c. las letras de las notas (DISENO.md 4.8, v1.5) ---------------------------------------------

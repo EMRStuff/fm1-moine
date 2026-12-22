@@ -13,7 +13,8 @@
  *   shot888 NOMBRE    lo mismo en 24 bits (para compararla con la referencia)
  *   frames N          N fotogramas de pantalla de 40 ms, sin sonido
  *   knob K PCT        la rueda de sonido K (0..3) a PCT %, con decimales
- *   reset             el motor como recién encendido: patrón vacío, ruedas de partida
+ *   reset             el motor como recién encendido: patrón vacío, ruedas de partida (sin cargar nada)
+ *   reboot            apagar y encender: lo de partida y después lo guardado con SAVE (si se guardó)
  *   scenereset        la pantalla de Instrumento como recién encendida (con las ruedas de ahora)
  *   scenenote N V     la nota N con velocidad V, solo para la pantalla (play() de la referencia), ya
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
@@ -21,7 +22,8 @@
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
  *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I), symp (1: cuerdas simpáticas sonando),
- *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos)
+ *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos),
+ *                     saved (1: "SAVED" en pantalla)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
  *   stereo            comprobar que en lo último que sonó la izquierda y la derecha son distintas
@@ -62,6 +64,20 @@ static void wav_close(void)
     wav = NULL;
 }
 
+/* SAVE: lo guardado vive en la memoria del programa mientras dura el guion (reboot lo carga, como el FM-1 al
+ * encender) */
+static uint8_t saved[MOINE_SAVE_BYTES];
+static int have_saved;
+static void frame(uint32_t ms)
+{
+    moine_frame(ms);
+    if (moine_save_pending()) {
+        moine_save_get(saved);
+        have_saved = 1;
+        moine_saved(1);
+    }
+}
+
 static void run(uint32_t ms)
 {
     static int32_t buf[256 * 2];
@@ -82,7 +98,7 @@ static void run(uint32_t ms)
         }
         if (wav) wav_frames += 256;
         now_ms = (uint32_t)((uint64_t)made * 1000u / SR) + (target - ms);
-        moine_frame(now_ms);
+        frame(now_ms);
     }
 }
 
@@ -115,7 +131,7 @@ static void frames(int n)                            /* n fotogramas de 40 ms, s
 {
     while (n-- > 0) {
         now_ms += 40u;
-        moine_frame(now_ms);
+        frame(now_ms);
     }
 }
 
@@ -149,6 +165,7 @@ static int value_of(const char *w)
     }
     if (!strcmp(w, "debug")) return moine_debug();
     if (!strcmp(w, "toast")) return moine_toast_now()[0] != 0;
+    if (!strcmp(w, "saved")) return moine_saved_now();
     fprintf(stderr, "expect: no conozco '%s'\n", w);
     exit(2);
 }
@@ -182,6 +199,10 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "frames")) frames(atoi(a));
         else if (!strcmp(w, "scenereset")) moine_scene_reset();
         else if (!strcmp(w, "reset")) moine_init(SR);    /* como recién encendido (el reloj sigue) */
+        else if (!strcmp(w, "reboot")) {                  /* apagar y encender: carga lo guardado con SAVE */
+            moine_init(SR);
+            if (have_saved) moine_load(saved, sizeof saved);
+        }
         else if (!strcmp(w, "scenenote")) moine_scene_note(atoi(a), b);
         else if (!strcmp(w, "knob")) {
             float pct = 0.0f;

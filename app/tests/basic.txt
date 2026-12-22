@@ -37,6 +37,10 @@ reboot
 wait 600
 expect debug 0
 expect octave 0
+expect mode 1
+tap SEQ
+wait 30
+expect mode 0
 # SEL + HOME: el modo de depuración, con la CPU del audio medida por app.c
 press SEL
 tap HOME

@@ -39,7 +39,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 ## 3. Modos: JAM y SEQ
 
 - Hay **una sola pantalla**: ya no existen ni la pantalla de Grid ni la de Instrumento por separado (ver 7).
-- **JAM:** tocar. Las teclas suenan pero no escriben. Una pulsación corta de REC no hace nada; mantenerlo 4 s borra el patrón (ver 4.5).
+- **JAM:** tocar. Las teclas suenan pero no escriben. Una pulsación corta de REC no hace nada; mantenerlo 3 s borra el patrón (ver 4.5).
 - **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
 - El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: JAM.
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
@@ -83,12 +83,12 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Suma sus notas a las que ya hay en el paso, hasta 3. Las que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
 - REC borra el paso del cursor y nada más. El cursor no se mueve.
-- **Mantener REC 4 segundos borra el patrón entero** (los 32 pasos), sin preguntar y sin mensaje: el grid vacío ya se ve. Funciona en JAM y en SEQ. No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
+- **Mantener REC 3 segundos borra el patrón entero** (los 32 pasos), sin preguntar y sin mensaje: el grid vacío ya se ve. Funciona en JAM y en SEQ. No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
 - Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
 ### 4.6 JAM
-- Las teclas suenan en directo pero no escriben. REC corto no hace nada; mantenerlo 4 s borra el patrón (ver 4.5).
+- Las teclas suenan en directo pero no escriben. REC corto no hace nada; mantenerlo 3 s borra el patrón (ver 4.5).
 
 ### 4.7 Voces
 - 3 voces para patrón y directo juntos. **Manda el patrón:** si están todas ocupadas, una nota en directo que llega tarde no suena. Nunca se corta una nota del patrón por tocar en directo.
@@ -194,7 +194,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC (en SEQ, borra el paso del cursor; mantenido 4 s, borra el patrón), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8).
+- Funciones: Play/Stop, REC (en SEQ, borra el paso del cursor; mantenido 3 s, borra el patrón), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8).
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"). Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL y HOME quedan reservados (juntos = modo de depuración).
 - El resto de botones, sin uso en v1.
 

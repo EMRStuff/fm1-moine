@@ -80,10 +80,18 @@
 
 ## 3. Dudas de diseño para Alberto
 
-Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Guardar: el botón SAVE guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Mantener REC 4 s borra el patrón. Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
+Resuelto (22/12/2026): DISENO.md v1.5 aprobada (JAM y SEQ, una sola pantalla). Al girar una rueda no se enseña su nombre. El teclado MIDI escribe en SEQ igual que las teclas. Guardar: el botón SAVE guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Mantener REC 3 s borra el patrón (antes se pensó en 4 s). Antes (21/12/2026): La línea de CPU del modo de depuración se queda arriba a la derecha.
 
 Ninguna abierta ahora mismo.
 
 ## 4. Siguiente paso recomendado
 
-Con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir en el FM-1 la pantalla de Instrumento (modo de depuración).
+1. **Programar lo decidido en DISENO.md v1.5** (aprobada el 22/12/2026; aún no está en el programa):
+   - una sola pantalla: la animación, con la tira de abajo (recuadro JAM/SEQ, grid pequeño, notas del paso);
+   - modos JAM y SEQ: SEQ suma notas al paso del cursor, hasta 3; REC borra el paso; el teclado MIDI escribe igual;
+   - voces: manda el patrón (una nota en directo que llega tarde no suena);
+   - grid pequeño: 8 y 16 en una fila, y 32 en dos con la "mitosis";
+   - sin nombre de la rueda en pantalla;
+   - SAVE: guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Al encender se carga;
+   - mantener REC 3 s: borra el patrón entero.
+2. Después, con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla en el FM-1 (modo de depuración).

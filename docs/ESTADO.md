@@ -12,6 +12,12 @@
   - En JAM nada escribe y REC no hace nada. El teclado MIDI hace lo mismo que las teclas.
   - Voces: manda el patrón. Sin voz libre, una nota en directo no suena; el patrón nunca se corta por tocar.
   - Al girar las ruedas ya no sale ningún mensaje. La luz de REC ya no se usa.
+- **ORDEN G2 (22/12/2026): el grid pequeño y las notas.** Por revisar en la web.
+  - Abajo en el centro, 16 casillas. Con 8 pasos solo se ven las de los sitios pares (mismo ancho). Con 32, una segunda fila sale de la primera en ~0,3 s (la "mitosis").
+  - Cada casilla, de 0 a 3 puntitos. Cursor = marco (blanco en JAM, rosa en SEQ). Cabezal = casilla iluminada.
+  - Abajo a la derecha, las notas del paso del cursor (Do4, Sol#3...), de grave (abajo) a aguda, con la letra del tempo. La de abajo, a la altura del recuadro; las otras dos, encima del 4.º reloj (lo eligió Alberto).
+  - Solo se vuelven a enviar las filas de la tira cuando cambia algo (`core/strip.c`).
+  - EDIT: 8 → 16 → 32 → 8 (ya estaba).
 - **Pantalla de animación (ORDEN 1):** la figura y la cámara de la referencia `docs/referencia/pantalla-v16.html`, portadas línea a línea (`core/scene.c`).
   - Materia: cuerda → placa → volumen → metal → cristal, con los saltos animados del 25 % y del 50 %.
   - Debajo, los cuatro relojes de las ruedas. Arriba, el tempo y el swing.
@@ -62,10 +68,12 @@
 
 ## 2. A medias o falla
 
-- **La pantalla de Instrumento gasta mucho procesador** (`tools/bench_screen.sh`).
+- **Lo que gasta la tira (G2):** dibujar un fotograma entero cuesta unos 25-35 µs más en este PC (+7-10 % con el objeto a la vista; +25 % con Materia a 0, donde el objeto casi no gasta). Medido antes/después en la misma tanda (mediana de 9) con el peor caso de la tira: 32 pasos con 3 notas, el patrón sonando. Ejemplo: Materia 55 %, de 390 a 423 µs. En el aparato casi siempre se envían menos filas: la tira solo cuando cambia.
+- **La pantalla gasta mucho procesador** (`tools/bench_screen.sh`).
   - Optimizada (21/12/2026): de ~0,7-0,8 ms a ~0,3-0,5 ms por fotograma en este PC (~40 % menos). Con 3 notas, a 25 por segundo, es ~1-1,2 veces lo que gasta el audio de h1 (antes ~1,6-1,9).
   - En el FM-1 no se sabe si llega a 25 fps: hay que medirlo en el aparato (modo de depuración).
   - Lo que más gasta siguen siendo las aristas.
+- **Tras G2:** flash 127,6 KB (+1,6 %; las letras de las notas, 2 KB), RAM 220,6 KB (−0,4 %). Sin aviso.
 - **RAM tras G1:** 220,5 KB de 456 KB (48,4 %); quedan libres unos 235 KB. Flash 122,6 KB (−2,4 %).
   - Quitar la imagen del Grid solo libera ~1 KB: esos 57,6 KB eran compartidos y la animación usa casi todos (lista de trazos ~29 KB, puntos 10 KB, franja de envío y tramos). Se podría recortar si en el aparato se ve que sobran trazos.
 - **Firmware compilado (21/12/2026):** `app/build/moine.fwsc` (617 KB, identidad `FM-1_7300`).
@@ -97,8 +105,7 @@ Ninguna abierta ahora mismo.
 
 1. **Programar lo decidido en DISENO.md v1.5** (aprobada el 22/12/2026; aún no está en el programa):
    - hecho en G1: una sola pantalla, recuadro JAM/SEQ, modos JAM y SEQ, voces, sin nombre de rueda;
-   - falta: las notas del paso a la derecha de la tira de abajo;
-   - grid pequeño: 8 y 16 en una fila, y 32 en dos con la "mitosis";
+   - hecho en G2: el grid pequeño con la mitosis y las notas del paso;
    - SAVE: guarda patrón, largo, sonido, tempo y swing, y dice "SAVED". Al encender se carga;
    - mantener REC 3 s: borra el patrón entero.
 2. Después, con el visto bueno de Alberto: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla en el FM-1 (modo de depuración).

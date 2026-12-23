@@ -21,8 +21,8 @@
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
  *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
- *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I), symp (1: cuerdas simpáticas sonando),
- *                     knob0..knob3 (Materia, Golpe, Mano, Brasa: 0..100), leds (los botones encendidos),
+ *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
+ *                     knob0..knob3 (Materia, Golpe, Mano, Espacio: 0..100), leds (los botones encendidos),
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
  *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
  *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM)
@@ -159,7 +159,6 @@ static int value_of(const char *w)
     if (!strcmp(w, "head")) return moine_head();
     if (!strcmp(w, "voices")) return moine_voices_active();
     if (!strncmp(w, "sounding", 8)) return moine_sounding(atoi(w + 8));
-    if (!strcmp(w, "symp")) return moine_sympathetic();
     if (!strncmp(w, "knob", 4)) return moine_knob(atoi(w + 4));
     if (!strcmp(w, "leds")) return (int)moine_button_leds();
     if (!strncmp(w, "notes", 5)) return moine_step_notes(atoi(w + 5));

@@ -111,7 +111,6 @@ void voices_release(int note);                       /* soltar una nota en direc
 void voices_silence(void);
 int voices_active(void);
 int voices_sounding(int note);                       /* 1: alguna voz suena con esa nota */
-int voices_sympathetic(void);                         /* 1: las cuerdas simpáticas suenan (gastan) */
 void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n muestras en l y r; tmp: 3n */
 
 /* ---- el Grid (DISENO.md 4) --------------------------------------------------------------------
@@ -134,7 +133,7 @@ extern volatile int g_rec, g_follow, g_erase;        /* grabando en JAM; el curs
 int cursor_view(void);                               /* el paso que enseña el cursor (en JAM en marcha, el cabezal) */
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
-enum { K_MATERIA, K_GOLPE, K_MANO, K_BRASA, NKNOBS };
+enum { K_MATERIA, K_GOLPE, K_MANO, K_ESPACIO, NKNOBS };
 extern volatile int g_knob[NKNOBS];
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
 #define SEQ_PINK_R 255                               /* el rosa de SEQ (#ff8ce2), el mismo que el swing */

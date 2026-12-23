@@ -1,4 +1,4 @@
-# Moine: diseño v1.7
+# Moine: diseño v1.8
 
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
@@ -9,6 +9,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.4: sonido revisado. Cuerda como cuarto material, KNOB3 pasa a ser Mano y KNOB4 pasa a ser Brasa. Sonido estéreo, sin reverb (se quita el espacio fijo), notas vivas mientras suenan y cortes de voz sin clics.
 - v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
 - v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
+- v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -20,7 +21,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
-  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Brasa), el tempo y el swing.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio), el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
   - Si el aparato se apaga sin guardar, se pierde lo hecho desde el último SAVE.
@@ -29,14 +30,15 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 
 - Concepto: "objetos junto al fuego". Tocar es golpear, puntear o redoblar un objeto que resuena.
 - Motor: un excitador (golpe, pulso y ruido, basado en Plaits) que hace sonar un resonador (basado en Rings). Hay dos tipos de resonador: **cuerda** (modo String de Rings) y **objeto** (modo Modal de Rings: madera, metal o cristal). Código de Mutable Instruments, licencia MIT.
-- Digital, cálido y limpio. Sin FM, sin filtro analógico clásico, sin granular, sin saturación ni lo-fi.
+- Digital, cálido y limpio. Sin FM, sin filtro analógico clásico, sin granular ni lo-fi. La única saturación es el **Calor** de Espacio (ver 5.1): cálida y gorda, sin que se note la distorsión (decidido por Alberto el 23/12/2026).
+- **Todo con curvas** (decidido por Alberto el 23/12/2026): ningún mando enciende ni apaga nada de golpe. Cada cosa que mueve una rueda entra y sale siguiendo una curva suave, sin tramos que se oigan.
 - **Estéreo.** El objeto se abre en estéreo con el truco de Rings: la mitad de los parciales va a un lado y la otra mitad al otro.
-- **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se mueve y de las cuerdas simpáticas (ver Brasa).
+- **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se abre y se mueve (ver Espacio).
 - Polifonía: 3 voces. Subir a 4 solo si el chip aguanta.
 - Si faltan voces, abre paso lo último (ver 4.7): se corta la nota que empezó a sonar antes y la nueva siempre suena. **Cuando se corta una nota, se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
 - **Misma nota otra vez:** si suena una nota que ya está sonando, se vuelve a golpear la misma voz sin cortar su resonancia. El golpe nuevo se suma, como en una campana de verdad. Vale en el patrón y en directo.
 - **Notas vivas:** mientras una nota suena, el resonador se reajusta cada ~20 ms. Por eso, girar cualquiera de las cuatro ruedas cambia también las notas que ya suenan, como en un sinte vivo. Los cambios se suavizan para que no se oigan escalones. El brillo cae poco a poco durante la cola, como en un objeto real.
-- El fuego nace del sonido (ver Brasa) y nunca es un sonido de fondo constante.
+- El calor nace del sonido (ver Espacio): colorea lo que suena y nunca es un sonido de fondo.
 
 ## 3. Modos: JAM y SEQ
 
@@ -135,7 +137,7 @@ Decididas. Por su nombre en el aparato:
 | KNOB1 | derecha, 1.º | Materia: cuerda → madera → metal → cristal |
 | KNOB2 | derecha, 2.º | Golpe: de entrada suave a golpe seco |
 | KNOB3 | derecha, 3.º | Mano: apagar → dejar sonar → redoblar |
-| KNOB4 | derecha, 4.º | Brasa: quieto y cerrado → vivo, abierto, con fuego |
+| KNOB4 | derecha, 4.º | Espacio: cerca y caliente → lejos, abierto y limpio |
 
 - KNOB1–4 son macros: cada uno mueve varias cosas a la vez (ver 5.1).
 - Al girar una rueda, la pantalla no muestra su nombre ni su valor (decidido por Alberto el 22/12/2026).
@@ -146,9 +148,9 @@ Cada rueda responde a una pregunta:
 - **Materia:** ¿qué objeto es?
 - **Golpe:** ¿con qué lo tocas?
 - **Mano:** ¿qué haces con él después del golpe?
-- **Brasa:** ¿dónde está y qué le rodea?
+- **Espacio:** ¿dónde está?
 
-Plaits excita y Rings resuena. Plaits usa dos motores: Filtered noise, que es lo que excita cada voz y va afinado a la nota, y Particle noise, que son las chispas (uno solo para todas las voces). Las chispas pasan por el resonador, así que suenan afinadas a las notas.
+Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es lo que excita cada voz y va afinado a la nota. (Particle noise, las chispas de Brasa, se quita en la v1.8.)
 
 **Materia (KNOB1): cuerda → madera → metal → cristal.**
 - Tramo de cuerda, a la izquierda: modo String de Rings. Suena a arpa, koto o cuerda punteada.
@@ -163,6 +165,7 @@ Plaits excita y Rings resuena. Plaits usa dos motores: Filtered noise, que es lo
   - 62,5–100 %: de metal a cristal, poco a poco (punto medio hacia el 81 %).
   - 100 %: cristal puro.
   - Entre esos puntos el sonido cambia poco a poco. La pantalla muestra el nombre de la zona.
+- **Cristal sin chirrido** (decidido por Alberto el 23/12/2026): del metal (62,5 %) al cristal (100 %), un filtro suave sin resonancia se va cerrando solo, con una curva, y el cristal pierde algo de brillo. El usuario no toca el filtro. El corte sigue a la nota (las graves y las agudas se suavizan igual), y el golpe seco lo abre un poco en el ataque para no perder el "tic". Madera, metal y cuerda no cambian.
 
 **Golpe (KNOB2): con qué lo tocas.** De entrada suave a golpe seco.
 - Izquierda: yema o mazo blando. El ruido de Plaits entra poco a poco, sordo y grave. Rings Position en el centro (redondo). Brightness baja un poco.
@@ -180,25 +183,24 @@ Plaits excita y Rings resuena. Plaits usa dos motores: Filtered noise, que es lo
   - En las notas del patrón (cada nota es un disparo), el redoble dura un tiempo máximo y se apaga como una ola. Ese tiempo se ajusta de oído.
   - El redoble usa la misma voz: no gasta voces extra.
 - Golpe suave + redoble = pad, una ola continua sin siseo. Golpe seco + apagado = percusión seca.
+- **Caída de tono** (decidido por Alberto el 23/12/2026): como en una percusión de verdad, al golpear la nota empieza un poco más aguda y baja a su sitio al apagarse, siguiendo la fuerza con la que vibra el objeto. No es un mando aparte: sale sola de Mano.
+  - Apagado: cae rápido (golpe corto con "bup"). Libre: cae despacio con la cola. Redoble: el tono se queda un poco arriba mientras dura y cae al parar.
+  - Cuánto cae lo marca **Golpe**: golpe seco = más caída; golpe suave, casi nada.
+  - Cuánto le afecta a cada material, una **curva interna de Materia**, sin saltos: mucho en cuerda y metal, poco en madera, casi nada en cristal.
 
-**Brasa (KNOB4): dónde está y qué le rodea.** Sustituye a Inquietud.
-- Izquierda: un objeto quieto, cerrado y delante de ti.
-- Al subir, en este orden:
-  1. el estéreo se abre y se mueve despacio (Position de Rings animada lentamente);
-  2. aparecen las chispas. Su densidad crece con Brasa y con el número de notas que suenan. Salen en las colas, nunca en el ataque y nunca si no suena nada;
-  3. a partir de Brasa ~60 %, **cuerdas simpáticas:** 2 cuerdas compartidas que nadie toca y que vibran solas con lo que suena, como en un sitar o una zanfona. Forman un halo alrededor de cada nota, con cualquier material.
-     - Versión barata (aprobada 21/12/2026): cada cuerda es un eco corto con realimentación y un filtro suave, sin la dispersión de Rings, a media velocidad.
-     - Afinadas a la nota más grave que suena y a su quinta. Solo se reafinan cuando cambian las notas.
-     - Por debajo del 60 % de Brasa, o si no suena nada, están apagadas y no gastan.
-- Derecha: un objeto vivo, abierto, con fuego y con cuerdas que le responden.
-- No hay reverb: el estéreo que se mueve y el halo de las cuerdas simpáticas son los que dan la sensación de espacio.
+**Espacio (KNOB4): dónde está.** Sustituye a Brasa (decidido por Alberto el 23/12/2026). Se quitan las chispas y las cuerdas simpáticas.
+- Izquierda: **cerca y caliente.** Mono y delante, con el máximo de **Calor**: el sonido cálido y gordo, sin que se note la distorsión.
+- Al subir, a la vez y con curvas: el estéreo se abre y se mueve despacio (la Position de Rings animada lentamente y el fundamental yendo de un lado a otro), y el Calor baja.
+- Derecha: **lejos, abierto y limpio.** El estéreo, abierto del todo; sin Calor.
+- Así, en los momentos de más espacio el sonido es el menos caliente.
+- El final del recorrido queda libre: más adelante se decide si se añade algo más (ver 9).
+- No hay reverb: el estéreo que se mueve es lo que da la sensación de espacio.
 
-**Sonido de partida (provisional, se ajusta de oído en el simulador):** Materia hacia el 30 % (madera), Golpe 45 %, Mano entre apagado y libre, Brasa 25 %.
+**Sonido de partida (provisional, se ajusta de oído en el simulador):** Materia hacia el 30 % (madera), Golpe 45 %, Mano entre apagado y libre, Espacio 50 % (decidido por Alberto el 23/12/2026).
 
-**Límites del chip:** las piezas nuevas (cuerdas simpáticas, notas vivas, estéreo) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
-1. cuerdas simpáticas de 2 a 1, o se quitan;
-2. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
-3. más tarde, el plan B: el resonador de objeto pasa al Modal de Plaits, que es más ligero.
+**Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
+1. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
+2. más tarde, el plan B: el resonador de objeto pasa al Modal de Plaits, que es más ligero.
 
 Antes de quitar voces, se simplifica todo lo anterior.
 
@@ -211,7 +213,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 
 ## 7. Pantalla v1
 
-- **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda) y suelta chispas con Brasa.
+- **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
 - Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ y en el centro el grid pequeño. Las notas del paso del cursor, a la derecha, por encima de los relojes (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Arriba, a la izquierda el tempo (blanco) y el swing (rosa); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (rosa). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
 - Estética final y "mundo": pendiente de otro brainstorm.
@@ -226,4 +228,5 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 9. Pendiente para después de v1
 
 - Del secuenciador: lo que dice 4.10.
+- El final del recorrido de Espacio (KNOB4): qué añadir en lugar de las cuerdas simpáticas (Alberto, 23/12/2026: "ya pensamos qué meter").
 - Del resto: otros usos de los botones libres, otros modos de Rings (aparte de Modal y String) y otros motores de Plaits, estética final y "mundo", nombre definitivo.

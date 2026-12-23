@@ -14,7 +14,7 @@ volatile int g_rec, g_follow, g_erase;
 volatile int g_knob[NKNOBS];
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
-static const int KNOB_START[NKNOBS] = {30, 45, 40, 25};
+static const int KNOB_START[NKNOBS] = {30, 45, 40, 50};   /* Espacio al 50 % (v1.8) */
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
@@ -381,7 +381,7 @@ void moine_encoder(int enc, int detents)
         break;
     }
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4: {
-        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Mano, Brasa */
+        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Mano, Espacio */
         g_knob[k] = clampi(g_knob[k] + KNOB_STEP * detents, 0, 100);
         break;
     }
@@ -650,7 +650,6 @@ int moine_playing(void) { return g_playing; }
 int moine_head(void) { return g_head + 1; }
 int moine_voices_active(void) { return voices_active(); }
 int moine_sounding(int note) { return voices_sounding(note); }
-int moine_sympathetic(void) { return voices_sympathetic(); }
 int moine_step_notes(int step) { return step >= 1 && step <= SEQ_STEPS ? STEP_COUNT(g_step[step - 1]) : 0; }
 int moine_step_note(int step, int i)
 {
@@ -664,7 +663,7 @@ int moine_step_note(int step, int i)
 /* ---- SAVE (DISENO.md 1 y 4.9): un solo hueco, se sobrescribe siempre -------------------------------
  * Lo que se guarda: el patrón (32 pasos) y su largo, el sonido (las 4 ruedas), el tempo y el swing. Ni la octava,
  * ni el cursor, ni el modo, ni el volumen. El registro, byte a byte (igual en cualquier máquina):
- *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Brasa (0..100),
+ *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Espacio (0..100),
  *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 (sin capas: todo
  *   de SEQ) también se carga. */
 #define SAVE_VERSION 2u                              /* v2 (DISENO.md v1.6): cada nota lleva su capa (bit 7) */

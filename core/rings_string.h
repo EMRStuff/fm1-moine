@@ -1,5 +1,5 @@
 /* Moine: la cuerda de Rings (Mutable Instruments), pasada de C++ a C99 (DISENO.md v1.4: el material
- * "cuerda" y las cuerdas simpáticas de Brasa).
+ * "cuerda").
  *
  * Origen: https://github.com/pichenettes/eurorack, rings/dsp/string.{h,cc} (y de stmlib: DelayLine con su
  * lectura Hermite y Allpass, DCBlocker, Svf). Una línea de retardo que se realimenta (Karplus-Strong) con

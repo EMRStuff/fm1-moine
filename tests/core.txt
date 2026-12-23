@@ -733,12 +733,12 @@ btn 9 1
 btn 9 0
 
 # ==== las ruedas de sonido (DISENO.md 5.1) y las luces ===========================================
-# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Brasa (2 por clic). Sin mensaje.
+# Ruedas: 3 KNOB1 = Materia, 4 KNOB2 = Golpe, 5 KNOB3 = Mano, 6 KNOB4 = Espacio (2 por clic). Sin mensaje.
 run 3000
 expect knob0 30
 expect knob1 45
 expect knob2 40
-expect knob3 25
+expect knob3 50
 enc 3 1
 expect knob0 32
 expect toast 0
@@ -1069,8 +1069,8 @@ key 12 0
 run 4000
 wavstop
 
-# ==== ORDEN S4: Brasa (DISENO.md 5.1) ===============================================================
-# a la izquierda, quieto y cerrado: los dos lados iguales (build/test/brasa_0.wav)
+# ==== Espacio (DISENO.md 5.1, v1.8; antes S4, Brasa) =============================================================
+# a la izquierda, cerca y caliente: los dos lados iguales, también con el Calor (build/test/brasa_0.wav)
 reset
 btn 9 1
 btn 9 0
@@ -1090,7 +1090,7 @@ run 3700
 wavstop
 run 8000
 expect voices 0
-# a la derecha, vivo y abierto: los lados distintos, el estéreo moviéndose y chispas en las colas
+# a la derecha, lejos, abierto y limpio: los lados distintos y el estéreo moviéndose
 # (build/test/brasa_100.wav; tools/estereo.py build/test/brasa_100.wav dice hacia dónde cae el sonido)
 knob 3 100
 wav brasa_100
@@ -1103,7 +1103,7 @@ key 7 0
 key 11 0
 run 3700
 wavstop
-# las chispas nunca si no suena nada: con todo callado, silencio
+# con todo callado, silencio
 run 8000
 expect voices 0
 run 2000
@@ -1258,52 +1258,69 @@ wavstop
 run 8000
 expect voices 0
 
-# ==== ORDEN S6: cuerdas simpáticas (DISENO.md 5.1, Brasa) ==========================================
-# 2 cuerdas compartidas, afinadas a la nota más grave que suena y a su quinta. Solo desde Brasa 60 % y con
-# algo sonando; si no, calladas y sin gastar. build/test/simpaticas.wav: un acorde de madera con Brasa 100
+# ==== Mano: la caída de tono (DISENO.md 5.1, v1.8) ==================================================
+# la nota empieza más aguda y baja a su sitio; cuánto, Golpe por una curva de Materia (para escuchar:
+# build/test/caida_metal.wav, metal con golpe seco: libre, apagado y redoble; caida_madera.wav, igual en madera;
+# tools/caida.py WAV mide el tono a lo largo de la nota)
 reset
 btn 9 1
 btn 9 0
 master 4096
-knob 0 30
+knob 3 50
+knob 0 62.5
+knob 1 100
 knob 2 50
-knob 3 58
-key 7 1
-key 7 0
-run 300
-expect symp 0
+run 50
+wav caida_metal
+key 0 1
+run 100
+key 0 0
+run 2900
+loud
+knob 2 0
+key 0 1
+run 100
+key 0 0
+run 1900
+knob 2 100
+key 0 1
+run 2000
+key 0 0
+run 3000
+wavstop
 run 8000
 expect voices 0
-knob 3 100
+knob 0 25
+knob 2 50
+wav caida_madera
+key 0 1
 run 100
-expect symp 0
-wav simpaticas
+key 0 0
+run 2900
+loud
+wavstop
+run 8000
+expect voices 0
+# el Calor (Espacio a la izquierda) no deja de sonar ni cambia el mono: un acorde fuerte, con todo el Calor
+knob 3 0
+knob 0 62.5
+run 50
+wav calor_0
 key 4 1
 key 7 1
 key 11 1
 run 300
-expect symp 1
+loud
+mono
 key 4 0
 key 7 0
 key 11 0
-run 3700
+run 2700
 wavstop
-# cuando todo calla (las notas y su halo), se apagan solas
 run 8000
 expect voices 0
-expect symp 0
-quiet
-# bajar Brasa del 60 % con notas sonando las apaga
-key 7 1
-key 7 0
-run 200
-expect symp 1
-knob 3 40
-run 100
-expect symp 0
-run 8000
-# el peor caso: 3 voces, Brasa al máximo y Mano en redoble (fusas), sin pasarse (build/test/peor_caso.wav)
-knob 3 100
+# el peor caso: 3 voces, Espacio a 0 (todo el Calor) y Mano en redoble (fusas), sin pasarse (build/test/peor_caso.wav)
+knob 3 0
 knob 2 100
 wav peor_caso
 key 4 1
@@ -1312,7 +1329,6 @@ key 11 1
 run 3000
 loud
 expect voices 3
-expect symp 1
 key 4 0
 key 7 0
 key 11 0
@@ -1320,4 +1336,3 @@ run 3000
 wavstop
 run 8000
 expect voices 0
-expect symp 0

@@ -52,7 +52,7 @@ static void setup(int inst)
     moine_encoder(MOINE_ENC_K3, 1000);           /* KNOB3 al máximo: Mano en redoble (fusas) */
 #endif
 #ifdef BENCH_K4_MAX
-    moine_encoder(MOINE_ENC_K4, 1000);           /* KNOB4 al máximo (las chispas a tope): tools/bench_pieces.sh */
+    moine_encoder(MOINE_ENC_K4, 1000);           /* KNOB4 al máximo (Espacio abierto del todo, sin Calor) */
 #endif
 }
 static void render(int *lr)                      /* el peor caso: las voces siempre sonando (descansan en */

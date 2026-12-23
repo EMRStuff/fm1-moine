@@ -1,11 +1,10 @@
 /* Moine: las voces (docs/DISENO.md 2, 4.7 y 5.1). Plaits excita; Rings es el objeto que resuena.
  *
  * Cada voz: lo que excita (el ruido filtrado de Plaits, afinado a la nota, con su envolvente: golpe o roce,
- * más el pulso de Rings para el chasquido del golpe seco) hace sonar su resonador modal de Rings. Un único
- * Particle noise de Plaits suelta chispas en las colas, que pasan por los mismos resonadores (afinadas).
+ * más el pulso de Rings para el chasquido del golpe seco) hace sonar su resonador modal de Rings.
  * Las cuatro ruedas de sonido se leen al golpear cada nota: el patrón guarda notas, no el sonido.
  * 3 voces para el patrón y el directo juntos (4.7). Una voz gasta solo mientras suena.
- * Estéreo (2): como Rings, los parciales impares a un lado y los pares al otro; el fundamental, en el centro (Brasa lo mueve).
+ * Estéreo (2): como Rings, los parciales impares a un lado y los pares al otro; el fundamental, en el centro (Espacio lo mueve).
  * Una voz que se corta para otra nota no se calla de golpe: lo que sonaba pasa a una voz fantasma que se
  * apaga en FADE_MS (2 y 4.7). La misma nota otra vez vuelve a golpear su voz, sin cortar la resonancia.
  * Materia (5.1, KNOB1): hasta MATERIA_CUERDA, la cuerda (el modo String de Rings), de blanda y oscura a fina y
@@ -14,9 +13,12 @@
  * Mano (5.1, KNOB3): de apagado (corta y oscura) a libre (la duración del material) y, a la derecha, redoble:
  * la misma voz se vuelve a golpear sola, flojito, a tempo del Grid (en directo, mientras se mantiene la tecla;
  * en el Grid, hasta REDOBLE_GRID_MS, apagándose como una ola). Sin roce de ruido continuo.
- * Brasa (5.1, KNOB4): de quieto y cerrado (mono, delante) a vivo y abierto. Primero el estéreo se abre y se
- * mueve despacio (la Position de Rings, animada, y el fundamental yendo de un lado a otro); después salen las chispas, solo en las colas; y desde BRASA_SIMPATICAS, 2 cuerdas simpáticas
- * compartidas que vibran solas con lo que suena (afinadas a la nota más grave y a su quinta). Sin reverb.
+ * Caída de tono (5.1, v1.8): la nota empieza más aguda y baja a su sitio con la fuerza de la vibración (la cola
+ * al cuadrado): con Mano apagando cae rápido, libre despacio, y en redoble se queda algo arriba. Cuánto, Golpe
+ * (al cuadrado) por una curva de Materia (mucho en cuerda y metal, poco en madera, casi nada en cristal).
+ * Espacio (5.1, KNOB4, v1.8): de cerca y caliente (mono, delante, con todo el Calor) a lejos, abierto y limpio.
+ * Con curvas: el estéreo se abre y se mueve despacio (la Position de Rings, animada, y el fundamental yendo de
+ * un lado a otro) mientras el Calor (una saturación suave, como de válvula) baja. Sin reverb.
  * Notas vivas (2): mientras una nota suena, su resonador se reajusta cada LIVE_MS con las ruedas de ahora,
  * acercándose a ellas poco a poco (LIVE_SMOOTH_MS), y su brillo cae despacio durante la cola.
  * Todo esto corre en el audio: el bucle principal le habla por la cola de moine.c.
@@ -29,11 +31,10 @@
 #define VOICE_MODES 16                               /* los de Rings con 3 voces (64 / 3 - 4, en tandas de 4) */
 #define OUT_GAIN 1.6f                                /* el nivel de una voz; los acordes, al limitador */
 #define NOISE_GAIN 0.6f                              /* el ruido de Plaits frente al pulso de Rings */
-/* Brasa (KNOB4, 0..1): los tramos, para ajustarlos de oído */
-#define BRASA_ABRE 0.40f                             /* de 0 hasta aquí: el estéreo se abre y empieza a moverse */
-#define WIDTH_CERRADO 0.0f                           /* la apertura con Brasa a 0 (0: mono, delante) */
-#define WIDTH_ABIERTO 0.9f                           /* y desde BRASA_ABRE (1: impares solo a la izquierda, pares solo
-                                                      * a la derecha; el fundamental, solo por un lado) */
+/* Espacio (KNOB4, 0..1): todo con curvas, para ajustarlo de oído */
+#define WIDTH_CERRADO 0.0f                           /* la apertura con Espacio a 0 (0: mono, delante) */
+#define WIDTH_ABIERTO 0.9f                           /* y a 100 (1: impares solo a la izquierda, pares solo a la
+                                                      * derecha; el fundamental, solo por un lado) */
 #ifndef MOVE_DEPTH
 #define MOVE_DEPTH 0.10f                             /* cuánto se mueve la Position de Rings (abierto del todo) */
 #endif
@@ -41,24 +42,28 @@
 #define PAN_MOVE 0.35f                               /* cuánto va y viene el fundamental de un lado a otro (0,5: del todo) */
 #endif
 #define MOVE_HZ 0.17f                                /* a qué velocidad (vueltas por segundo); cada voz, desfasada */
-#define BRASA_CHISPAS 0.30f                          /* desde aquí salen las chispas; crecen hasta Brasa 100 */
-#define EMBER_MUL 3.0f                               /* las chispas duran esto x lo que baja el brillo (~ la nota) */
-#define SPARK_DENSITY 0.0030f                        /* las chispas por muestra y por cola, a Brasa 100 */
-#ifndef SPARK_GAIN
-#define SPARK_GAIN 0.2f                              /* su fuerza a Brasa 100, frente al nivel de la cola */
+#ifndef CALOR_DRIVE
+#define CALOR_DRIVE 1.5f                             /* el Calor a tope: la señal entra x(1 + esto) en la curva suave
+                                                      * (los picos, ~-3 dB, se redondean; lo flojo, igual) */
 #endif
-#define BRASA_SIMPATICAS 0.60f                       /* desde aquí, las cuerdas simpáticas; crecen hasta Brasa 100 */
-#ifndef SYMP_IN
-#define SYMP_IN 0.02f                                /* cuánto de lo que suena las hace vibrar */
+#ifndef CALOR_BIAS
+#define CALOR_BIAS 0.10f                             /* su asimetría a tope (los armónicos pares, de válvula) */
 #endif
-#ifndef SYMP_T60
-#define SYMP_T60 2.0f                                /* lo que dura su halo en apagarse (-60 dB), en segundos */
+/* La caída de tono (Mano, v1.8): semitonos con Golpe y Materia a tope, por la cola al cuadrado */
+#ifndef DROP_ST
+#define DROP_ST 2.0f
 #endif
-#define SYMP_LP 0.45f                                /* el filtro suave del bucle (más bajo, más oscuras) */
-#ifndef SYMP_OUT
-#define SYMP_OUT 1.0f                                /* su volumen a Brasa 100 */
+#define DROP_BLANDA 0.8f                             /* la curva de Materia: la cuerda blanda... */
+#define DROP_FINA 0.5f                               /* ...y la fina (justo antes del 25 %) */
+#define DROP_MADERA 0.15f                            /* el objeto: madera pura (25 %)... */
+#define DROP_METAL 1.0f                              /* ...metal puro (62,5 %)... */
+#define DROP_CRISTAL 0.05f                           /* ...y cristal puro (100 %) */
+#ifndef DROP_SLOW
+#define DROP_SLOW 3.0f                               /* la tensión baja con la duración de la nota (la de la cola del
+                                                      * brillo, que cae pronto), esto veces más despacio */
 #endif
-#define SYMP_LEN 1024                                /* a media velocidad (22 050 Hz): notas de hasta ~22 Hz */
+#define DROP_FAST 0.005f                             /* con más caída que esto (semitonos), la nota se reafina en cada
+                                                      * bloque y no cada LIVE_MS: sin escalones */
 #define LIVE_MS 20.0f                                /* cada cuánto se reajusta el resonador de una nota que suena */
 #ifndef LIVE_SMOOTH_MS
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
@@ -131,11 +136,12 @@ typedef struct {
     float roll_t;                                    /* muestras desde que se golpeó la nota (el redoble del Grid) */
     float level;                                     /* el nivel reciente de la voz */
     float tail, tail_c;                              /* la cola esperada (1 al golpear, baja sola): el brillo */
-    float ember, ember_c;                            /* lo mismo, al paso del sonido: las chispas (Brasa) */
     float gain, gain_now;                            /* el volumen de la voz (igualado por material): al que va, y
                                                       * el de ahora (se acerca muestra a muestra) */
     /* notas vivas: lo que sale de las ruedas, suavizado (sm_*) */
-    float sm_structure, sm_bright, sm_damping, sm_position, sm_level, sm_glass;
+    float sm_structure, sm_bright, sm_damping, sm_position, sm_level, sm_glass, sm_drop;
+    float bend;                                      /* la caída de tono de ahora (semitonos) */
+    float tens;                                      /* la tensión (1 al golpear, baja con la nota; el redoble la sube) */
     float lp[4], lp_k;                               /* el paso bajo del cristal (dos polos; impares y pares) */
     int lp_on;                                       /* 1: se calcula (la curva del cristal no es 0) */
     int note;                                       /* la nota MIDI que suena (-1: ninguna) */
@@ -158,30 +164,17 @@ static ghost_t ghost[NVOICES];
 /* las cuerdas: una por voz y una de repuesto. Al cortar una voz de cuerda, su cuerda pasa a la fantasma (sin
  * copiarla) y la voz se queda con la de repuesto (vacía) */
 static rings_string_t strings[NVOICES + 1];
-static plaits_particle_t sparks;
 static float sample_rate = 44100.0f;
 static uint32_t clock_age;
 static float live_left;                              /* muestras hasta el próximo reajuste de las notas vivas */
-static float spark_buf[256];
-static float move_phase;                             /* Brasa: el movimiento lento del estéreo (0..1) */
+static float move_phase;                             /* Espacio: el movimiento lento del estéreo (0..1) */
 static float width_now;                              /* la apertura del estéreo de ahora (se acerca bloque a bloque) */
-/* las cuerdas simpáticas (Brasa): un eco corto con realimentación y un filtro suave, a media velocidad */
-typedef struct {
-    float line[SYMP_LEN];
-    float delay, delay_to;                           /* el eco (en muestras a media velocidad), y al que va */
-    float fb;                                        /* la realimentación: dura SYMP_T60, sea cual sea la nota */
-    float lp, prev;                                  /* el filtro del bucle; la muestra anterior (de vuelta a 44,1) */
-    int32_t w;
-} symp_t;
-static symp_t symp[2];
-static int symp_note;                                /* la nota a la que están afinadas (-1: ninguna) */
-static int symp_on;                                  /* 1: suenan (o les queda algo); 0: calladas, sin gastar */
-static float symp_gain;                              /* su volumen de ahora (se acerca bloque a bloque) */
+static float cal_c, cal_d, cal_b, cal_off, cal_nrm;  /* el Calor de ahora (ver calor_set) */
 
-/* Brasa, 0..1, en sus dos primeros tramos: cuánto abierto (y movido) y cuántas chispas */
-static float brasa(void) { return (float)g_knob[K_BRASA] * 0.01f; }
-static float brasa_open(void) { return m_clampf(brasa() / BRASA_ABRE, 0.0f, 1.0f); }
-static float brasa_sparks(void) { return m_clampf((brasa() - BRASA_CHISPAS) / (1.0f - BRASA_CHISPAS), 0.0f, 1.0f); }
+/* Espacio, 0..1: cuánto abierto (y movido), con una curva que sube rápido al principio, y cuánto Calor (al revés) */
+static float espacio(void) { return (float)g_knob[K_ESPACIO] * 0.01f; }
+static float espacio_open(void) { float x = espacio(); return x * (2.0f - x); }
+static float calor(void) { return 1.0f - espacio(); }
 
 static float semitones_to_ratio(float s) { return m_exp2f(s * (1.0f / 12.0f)); }
 static float lerp(float a, float b, float t) { return a + (b - a) * t; }
@@ -200,92 +193,26 @@ static float coef(float seconds)                     /* un filtro de un polo que
     return 1.0f - m_expf(-1.0f / (seconds * sample_rate + 1.0f));
 }
 
-static void symp_clear(void)
+/* el Calor (Espacio, v1.8): el recorte suave de stmlib (SoftClip), con algo de asimetría (armónicos pares).
+ * S(x) = (sc(d (x + b)) - sc(d b)) / (d sc'(d b)): lo flojo sale igual (pendiente 1, sin continua) y los picos se
+ * redondean. Se mezcla con lo limpio según c: con c = 0, lo limpio tal cual */
+static float soft_clip(float x)
 {
-    int k, i;
-    for (k = 0; k < 2; k++) {
-        for (i = 0; i < SYMP_LEN; i++)
-            symp[k].line[i] = 0.0f;
-        symp[k].lp = symp[k].prev = 0.0f;
-        symp[k].w = 0;
-        symp[k].delay = symp[k].delay_to = 100.0f;
-        symp[k].fb = 0.0f;
-    }
-    symp_note = -1;
-    symp_on = 0;
-    symp_gain = 0.0f;
+    if (x < -3.0f) return -1.0f;
+    if (x > 3.0f) return 1.0f;
+    return x * (27.0f + x * x) / (27.0f + 9.0f * x * x);
 }
-
-/* afinarlas a una nota (la más grave) y a su quinta. El filtro del bucle retrasa (1 - k) / k muestras: se
- * descuenta, para que suenen afinadas */
-static void symp_tune(int note, int jump)
+static void calor_set(float c, float *cc, float *d, float *b, float *off, float *nrm)
 {
-    int k;
-    float hz = 440.0f * semitones_to_ratio((float)note - 69.0f);
-    for (k = 0; k < 2; k++) {
-        float d = 0.5f * sample_rate / (k ? hz * 1.4983071f : hz) - (1.0f - SYMP_LP) / SYMP_LP;
-        while (d > (float)(SYMP_LEN - 4))
-            d *= 0.5f;                               /* más grave de lo que cabe: una octava arriba */
-        if (d < 2.0f)
-            d = 2.0f;
-        symp[k].delay_to = d;
-        symp[k].fb = m_exp2f(-9.965784f * (d + (1.0f - SYMP_LP) / SYMP_LP) / (0.5f * sample_rate * SYMP_T60));
-        if (jump)
-            symp[k].delay = d;
-    }
-    symp_note = note;
-}
-
-/* n muestras (par): las cuerdas simpáticas oyen lo que suena (in) y SUMAN su halo en l y r, una a cada lado
- * con la apertura de Brasa */
-static float symp_process(const float *in, float *l, float *r, uint32_t n, float g0, float g1, float w)
-{
-    float dg = (g1 - g0) / (float)n, g = g0, cross = 1.0f - w, pk = 0.0f;
-    uint32_t i;
-    int k;
-    /* el eco, dentro del bloque, en línea recta hacia donde va (al reafinar, se desliza en unos 10 ms); el
-     * punto de lectura, como un número fijo más un trozo que avanza */
-    float dd[2], dl[2];
-    for (k = 0; k < 2; k++) {
-        float to = symp[k].delay + 0.25f * (symp[k].delay_to - symp[k].delay);
-        dd[k] = (to - symp[k].delay) / (float)(n / 2);
-        dl[k] = symp[k].delay;
-        symp[k].delay = to;
-    }
-    for (i = 0; i < n; i += 2) {
-        float x = SYMP_IN * (in[i] + in[i + 1]), y[2];
-        for (k = 0; k < 2; k++) {
-            symp_t *c = &symp[k];
-            float rp, f, d;
-            int32_t i0, i1;
-            dl[k] += dd[k];
-            rp = (float)c->w - dl[k];
-            if (rp < 0.0f) rp += (float)SYMP_LEN;
-            i0 = (int32_t)rp;
-            f = rp - (float)i0;
-            i1 = i0 + 1 < SYMP_LEN ? i0 + 1 : 0;
-            d = c->line[i0] + f * (c->line[i1] - c->line[i0]);
-            c->lp += SYMP_LP * (d - c->lp);
-            y[k] = x + c->fb * c->lp;
-            c->line[c->w] = y[k];
-            if (++c->w >= SYMP_LEN) c->w = 0;
-        }
-        {                                            /* de vuelta a 44,1 kHz: la de en medio, interpolada */
-            float a0 = 0.5f * (symp[0].prev + y[0]), b0 = 0.5f * (symp[1].prev + y[1]);
-            l[i] += g * (a0 + cross * b0);
-            r[i] += g * (b0 + cross * a0);
-            g += dg;
-            l[i + 1] += g * (y[0] + cross * y[1]);
-            r[i + 1] += g * (y[1] + cross * y[0]);
-            g += dg;
-            symp[0].prev = y[0];
-            symp[1].prev = y[1];
-            for (k = 0; k < 2; k++)
-                if (y[k] > pk) pk = y[k];
-                else if (-y[k] > pk) pk = -y[k];
-        }
-    }
-    return pk;                                       /* lo más fuerte del bloque (sin el volumen) */
+    float u, q, dq;
+    *cc = c;
+    *d = 1.0f + CALOR_DRIVE * c;
+    *b = CALOR_BIAS * c;
+    u = *d * *b;
+    q = 27.0f + 9.0f * u * u;
+    dq = (27.0f + 3.0f * u * u) / q - 18.0f * u * u * (27.0f + u * u) / (q * q);   /* sc'(u) */
+    *off = soft_clip(u);
+    *nrm = 1.0f / (*d * dq);
 }
 
 void voices_init(uint32_t sr)
@@ -295,9 +222,8 @@ void voices_init(uint32_t sr)
     clock_age = 0;
     live_left = 0.0f;
     move_phase = 0.0f;
-    width_now = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, brasa_open());
-    plaits_particle_init(&sparks);
-    symp_clear();
+    width_now = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, espacio_open());
+    calor_set(calor(), &cal_c, &cal_d, &cal_b, &cal_off, &cal_nrm);
     for (v = 0; v < NVOICES; v++) {
         voice_t *p = &voice[v];
         rings_resonator_init(&p->res);
@@ -384,7 +310,10 @@ static void cut(voice_t *p)
 static int held(const voice_t *p) { return p->live && p->key; }
 
 /* las cuatro ruedas (DISENO.md 5.1), ahora, convertidas en el sonido de una nota: lo que el resonador busca */
-typedef struct { float structure, bright, damping, position, level, dur_mul, glass; } target_t;
+typedef struct { float structure, bright, damping, position, level, dur_mul, glass, drop; } target_t;
+
+/* una curva suave (coseno) de a (t = 0) a b (t = 1) */
+static float ease(float a, float b, float t) { return a + (b - a) * (0.5f - 0.5f * m_cosf(M_PI_F * t)); }
 
 static void targets(const voice_t *p, target_t *t)
 {
@@ -405,6 +334,7 @@ static void targets(const voice_t *p, target_t *t)
         t->damping = lerp(STR_DAMP_PIZZ, STR_DAMP_LIBRE, m_sqrtf(x)) + STR_DAMP_FINA * c;
         t->bright -= APAGADO_DARK * (1.0f - x);
         t->glass = 0.0f;                             /* la cuerda no lleva el filtro del cristal */
+        t->drop = DROP_ST * g * g * ease(DROP_BLANDA, DROP_FINA, c);
         return;
     }
     /* el objeto: madera (25 %) -> metal (62,5 %) -> cristal (100 %); si Materia ya está en la cuerda, la nota
@@ -428,6 +358,10 @@ static void targets(const voice_t *p, target_t *t)
         t->bright -= GLASS_DARK * t->glass;
         t->level *= 1.0f + (GLASS_LEVEL - 1.0f) * t->glass;
     }
+    {                                                /* la caída de tono: madera -> metal -> cristal, sin saltos */
+        float d = m < 0.5f ? ease(DROP_MADERA, DROP_METAL, 2.0f * m) : ease(DROP_METAL, DROP_CRISTAL, 2.0f * m - 1.0f);
+        t->drop = DROP_ST * g * g * d;
+    }
     /* Golpe: Position del centro (redondo) al borde (fino); Brightness baja con la entrada suave, sube con el seco */
     t->position = lerp(0.5f, 0.12f, g);
     t->bright += (g - 0.5f) * 0.16f;
@@ -442,8 +376,9 @@ static void apply(voice_t *p)
 {
     float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
     int32_t i;
-    float mv = brasa_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
-    p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f) / sample_rate;
+    float mv = espacio_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
+    p->bend = p->sm_drop * p->tens * p->tens;        /* la caída de tono: con la fuerza de la vibración, al cuadrado */
+    p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f + p->bend) / sample_rate;
     p->gain = OUT_GAIN * p->sm_level;
     if (p->string) {                                 /* la cuerda: Rings la va ajustando en cada bloque */
         rings_string_t *c = p->str;
@@ -454,16 +389,15 @@ static void apply(voice_t *p)
         c->dispersion = p->sm_structure;
         c->brightness = bright;
         c->damping = lf;
-        c->position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);   /* Brasa: el punto se mueve */
+        c->position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);   /* Espacio: el punto se mueve */
         lf *= 2.0f - lf;                             /* lo que dura (el RT60 de Rings): la cola, al mismo paso */
         p->tail_c = coef(0.07f * semitones_to_ratio(lf * 96.0f) * 0.05f);
-        p->ember_c = p->tail_c * (1.0f / EMBER_MUL);
         return;
     }
     p->res.structure = m_clampf(p->sm_structure, 0.0f, 0.99f);
     p->res.brightness = bright * bright;             /* (Rings le pasa el brillo al cuadrado) */
     p->res.damping = m_clampf(p->sm_damping, 0.0f, 0.995f);
-    /* Brasa: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
+    /* Espacio: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
      * cambia qué parciales suenan, y con ellos el reparto entre izquierda (impares) y derecha (pares) */
     p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
     p->res.pan = 0.5f + PAN_MOVE * mv;               /* y el fundamental (que la Position no mueve) va y viene */
@@ -478,7 +412,6 @@ static void apply(voice_t *p)
     for (i = p->res.num_modes; i < p->res.resolution; i++)
         p->res.s1[i] = p->res.s2[i] = 0.0f;          /* modos que dejan de calcularse: sin restos si vuelven */
     p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));   /* lo que tarda la cola, con la duración de ahora */
-    p->ember_c = p->tail_c * (1.0f / EMBER_MUL);
 }
 
 /* golpear la voz con una nota: las cuatro ruedas, ahora, dan el sonido de partida de la nota */
@@ -498,8 +431,9 @@ static void strike(voice_t *p, int note, int live)
     p->sm_position = t.position;
     p->sm_level = t.level;
     p->sm_glass = t.glass;
+    p->sm_drop = t.drop;
+    p->tens = 1.0f;
     p->tail = 1.0f;                                  /* baja algo antes que la cola: el brillo cae pronto */
-    p->ember = 1.0f;
     apply(p);
     if (fresh) {
         p->gain_now = p->gain;
@@ -609,8 +543,6 @@ void voices_silence(void)
         p->note = -1;
     }
 }
-
-int voices_sympathetic(void) { return symp_on; }
 
 int voices_sounding(int note)                         /* 1: alguna voz suena con esa nota */
 {
@@ -797,8 +729,8 @@ static void roll_hit(voice_t *p, float amp)
     p->strike = 1;
     if (p->tail < amp)
         p->tail = amp;                               /* vuelve a brillar un poco */
-    if (p->ember < amp)
-        p->ember = amp;
+    if (p->tens < amp)
+        p->tens = amp;                               /* y a tensarse: el tono se queda algo arriba */
 }
 
 /* el paso bajo del cristal sobre un bloque: dos polos seguidos (12 dB por octava, sin pico), impares (o) y pares
@@ -828,13 +760,14 @@ static void lp_block(float *st, float k, float *o, float *e, uint32_t n, int on)
 
 /* n muestras (n <= 256): SUMA las voces en l y r (tmp: 3n de trabajo). Primero se juntan los parciales
  * impares y los pares de todas las voces; al final, el estéreo de Rings: los impares a la izquierda y los pares
- * a la derecha, con la apertura de Brasa (cada lado lleva también un poco del otro: con 0,5, la mitad) */
+ * a la derecha, con la apertura de Espacio (cada lado lleva también un poco del otro: con 0,5, la mitad), y el
+ * Calor */
 void voices_render(float *l, float *r, float *tmp, uint32_t n)
 {
-    float q = brasa_sparks(), wn = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, brasa_open()), w, dw;
+    float wn = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, espacio_open()), w, dw;
     float *x = tmp, *ro = tmp + n, *re = tmp + 2 * n;
     static float odd[256], even[256];
-    int v, tails = 0;
+    int v, done = 0;
     uint32_t i;
     for (i = 0; i < n; i++)
         odd[i] = even[i] = 0.0f;
@@ -857,19 +790,16 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->sm_position += (t.position - p->sm_position) * k;
             p->sm_level += (t.level - p->sm_level) * k;
             p->sm_glass += (t.glass - p->sm_glass) * k;
+            p->sm_drop += (t.drop - p->sm_drop) * k;
             apply(p);
         }
+        done = 1;
     }
-    /* Brasa: un único Particle noise; más chispas cuantas más notas suenan, y solo en las colas */
-    for (v = 0; v < NVOICES; v++)
-        tails += voice[v].awake && voice[v].stage != ENV_ATTACK && voice[v].ember > 0.05f;
-    if (q > 0.0f && tails) {
-        float d = q * q * SPARK_DENSITY * (float)tails;
-        for (i = 0; i < n; i++)
-            spark_buf[i] = 0.0f;
-        /* (como Plaits: cada chispa, de fuerza 0..1; el número al azar que la suelta es menor que d) */
-        plaits_particle_render(&sparks, d, 1.0f / d, 3000.0f / sample_rate, 24.0f, 2.0f, spark_buf, n);
-    }
+    if (!done)                                       /* la caída de tono: mientras cae, la nota se reafina en cada
+                                                      * bloque (sin escalones); quieta, cada LIVE_MS */
+        for (v = 0; v < NVOICES; v++)
+            if (voice[v].awake && voice[v].bend > DROP_FAST)
+                apply(&voice[v]);
     for (v = 0; v < NVOICES; v++) {                  /* las voces fantasma: se apagan en línea recta, sin golpe */
         ghost_t *g = &ghost[v];
         uint32_t m = g->left < (int32_t)n ? (uint32_t)g->left : n;
@@ -899,13 +829,8 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         int busy;
         if (!p->awake)
             continue;                                /* en silencio: no se calcula nada */
-        if (q > 0.0f && tails && p->stage != ENV_ATTACK && p->ember > 0.05f) {
-            float k = SPARK_GAIN * q * p->ember;     /* las chispas, con la cola: si no suena, no hay */
-            for (i = 0; i < n; i++)
-                x[i] = spark_buf[i] * k;
-        } else
-            for (i = 0; i < n; i++)
-                x[i] = 0.0f;
+        for (i = 0; i < n; i++)
+            x[i] = 0.0f;
         {                                            /* el bloque, partido en cada golpe del redoble */
             uint32_t pos = 0;
             float every = roll_every(), amp;
@@ -949,9 +874,9 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         }
         p->gain_now = p->gain;
         p->level = peak;
-        if (p->stage == ENV_OFF) {                   /* la cola baja (no mientras excita) */
+        if (p->stage == ENV_OFF) {                   /* la cola y la tensión bajan (no mientras excita) */
             p->tail *= 1.0f - m_clampf(p->tail_c * (float)n, 0.0f, 1.0f);
-            p->ember *= 1.0f - m_clampf(p->ember_c * (float)n, 0.0f, 1.0f);
+            p->tens *= 1.0f - m_clampf(p->tail_c * (1.0f / DROP_SLOW) * (float)n, 0.0f, 1.0f);
         }
         busy = p->stage != ENV_OFF || p->click_on || (held(p) && roll_every() > 0.0f);
         if (!busy && peak < 3e-4f) {                 /* por debajo de -70 dB: la voz descansa */
@@ -963,38 +888,34 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->level = 0.0f;
         }
     }
-    {                                                /* las cuerdas simpáticas: desde BRASA_SIMPATICAS */
-        float sg = m_clampf((brasa() - BRASA_SIMPATICAS) / (1.0f - BRASA_SIMPATICAS), 0.0f, 1.0f) * SYMP_OUT;
-        int lowest = 128;
-        for (v = 0; v < NVOICES; v++)
-            if (voice[v].awake && voice[v].note >= 0 && voice[v].note < lowest)
-                lowest = voice[v].note;
-        if (sg > 0.0f && lowest < 128) {
-            if (!symp_on)
-                symp_tune(lowest, 1);                /* desde el silencio: ya afinadas */
-            else if (lowest != symp_note)
-                symp_tune(lowest, 0);                /* han cambiado las notas: se reafinan */
-            symp_on = 1;
-        }
-        if (symp_on) {
-            float pk = 0.0f;
-            for (i = 0; i < n; i++)
-                x[i] = odd[i] + even[i];
-            if (lowest == 128 || sg == 0.0f)
-                for (i = 0; i < n; i++)
-                    x[i] = 0.0f;                     /* nada que las haga vibrar: les queda su halo */
-            pk = symp_process(x, l, r, n & ~1u, symp_gain, sg, wn) * sg;
-            symp_gain = sg;
-            if ((lowest == 128 && pk < 3e-4f) || (sg == 0.0f && symp_gain == 0.0f))
-                symp_clear();                        /* calladas (o Brasa por debajo): ya no gastan */
-        }
-    }
     w = width_now;                                   /* la apertura cambia muestra a muestra, sin escalones */
     dw = (wn - w) / (float)n;
-    for (i = 0; i < n; i++) {
-        w += dw;
-        l[i] += odd[i] + (1.0f - w) * even[i];
-        r[i] += even[i] + (1.0f - w) * odd[i];
+    {
+        float c1, d1, b1, o1, n1, c = cal_c, d = cal_d, b = cal_b, o = cal_off, nr = cal_nrm, in = 1.0f / (float)n;
+        float dc, dd, db, dn;
+        calor_set(calor(), &c1, &d1, &b1, &o1, &n1);
+        if (c == 0.0f && c1 == 0.0f)                 /* sin Calor: lo limpio, tal cual (y sin gastar) */
+            for (i = 0; i < n; i++) {
+                w += dw;
+                l[i] += odd[i] + (1.0f - w) * even[i];
+                r[i] += even[i] + (1.0f - w) * odd[i];
+            }
+        else {                                       /* el Calor, también muestra a muestra hacia el de ahora */
+            int moving = c != c1;                    /* cambia: lo que quita la continua, muestra a muestra (no
+                                                      * va en línea recta: repartido, dejaría un resto) */
+            dc = (c1 - c) * in; dd = (d1 - d) * in; db = (b1 - b) * in; dn = (n1 - nr) * in;
+            for (i = 0; i < n; i++) {
+                float a, e;
+                w += dw; c += dc; d += dd; b += db; nr += dn;
+                if (moving)
+                    o = soft_clip(d * b);
+                a = odd[i] + (1.0f - w) * even[i];
+                e = even[i] + (1.0f - w) * odd[i];
+                l[i] += a + c * ((soft_clip(d * (a + b)) - o) * nr - a);
+                r[i] += e + c * ((soft_clip(d * (e + b)) - o) * nr - e);
+            }
+        }
+        cal_c = c1; cal_d = d1; cal_b = b1; cal_off = o1; cal_nrm = n1;
     }
     width_now = wn;
 }

@@ -139,35 +139,21 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte: seguir `docs/DISENO.md` (v1.1, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
-  que diga vale como aprobado. Hecho: paso 2, esqueleto vacío (2026-12-20): sin sonido, "MOINE" en
-  pantalla, MASTER enseña "VOLUMEN nn" al girarla (el volumen lo aplica `moine_render` con la ganancia del
-  port), SEL + HOME = depuración, nada se guarda. El motor FM de prueba y el guardado se quitaron.
-  Alberto confirmó la tabla de los 14 botones (nombres y sitio, de `base/web/fm1panel.js`) y eligió las
-  ruedas (2026-12-20): SELECT = Tempo, ALGORITHM = Swing, PRESETS = Cursor (MASTER = volumen). Pendiente de
-  Alberto: qué botón físico es Modo y Largo, y apuntar todo esto en `DISENO.md`.
-  Paso 3 (2026-12-20): una voz de madera = golpe de Rings + resonador modal de Rings calculado como el de
-  Plaits (`core/rings.*`, `core/voice.c`): 16 modos en tandas de 4, filtros recalculados solo al golpear,
-  modos inaudibles sin calcular, la voz descansa en silencio. OCT-/OCT+ (-2..+2), notas MIDI. Una voz =
-  20 % de la media de h1 en el PC (con 60 modos al estilo Rings era 135 %: Alberto pidió no pasarse así).
-  El bench vuelve a golpear cada 16 bloques para medir siempre la voz sonando.
-  Paso 4 (2026-12-20, DISENO.md v1.3 sección 4; 3 voces = 58 % de h1, aceptado por Alberto: flash
-  82 984 B, RAM 170 652 B): el Grid entero (`core/moine.c`: patrón de 32
-  pasos en palabras de 32 bits, reloj del patrón en el audio, REC por gestos, swing, Largo, Modo) y su
-  pantalla (`core/ui.c`, solo se envían las filas que cambian), 3 voces con el reparto de 4.7
-  (`core/voice.c`) y el limitador de Rings sin SoftLimit. Pruebas: las 12 de la sección 13 del documento
-  del Grid en `tests/core.txt`, y en `app/tests/basic.txt` con los mandos de verdad.
-  Paso 5 (2026-12-21, DISENO.md sección 5): luces PLAY y REC; KNOB1-4 = Materia, Golpe, Aliento, Inquietud
-  (`core/voice.c` `strike()`): ruido filtrado de Plaits por voz con envolvente (golpe o roce), chasquido de
-  Rings, chispas de Particle noise solo en las colas (`core/plaits.*`). Optimizado (de 84 % a 57 % de h1):
-  el ruido se calcula en el bucle de los 4 primeros modos, filtros con u = g·hp (una multiplicación menos),
-  ruido desde el número al azar con signo, chispas sin filtro mientras callan. Falta el "espacio fijo"
-  (reverb pequeña que sube con Aliento): no hecho, cuesta RAM y CPU, decidir con Alberto.
+- **El sinte: seguir `docs/DISENO.md` (ahora v1.8, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
+  que diga vale como aprobado. El estado al día está en `docs/ESTADO.md`; la historia, en git.
+  Hecho hasta la v1.8 (2026-12-23): sonido (cuerda/madera/metal/cristal en Materia, Golpe, Mano con
+  apagado/libre/redoble y caída de tono, Espacio = estéreo + Calor), filtro automático del cristal, pantalla
+  única con animación y grid pequeño, JAM/SEQ, SAVE, grabar en JAM. Las chispas (Particle noise) y las cuerdas
+  simpáticas se quitaron en la v1.8; no hay reverb. Constantes para ajustar de oído arriba en `core/voice.c`.
+  Pendiente de Alberto: qué poner al final del recorrido de Espacio, y el recorrido de KNOB1-4 (ahora 2 % por clic).
+  El 2026-12-23, a petición de Alberto, Claude escribió la v1.8 en `DISENO.md` (excepción a la regla 5).
 - Código de Mutable Instruments en `refs/eurorack` (+ `stmlib`), solo consulta. MIT salvo `plaits/test` y
   `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + archivo de créditos
   en el repositorio y enlazado al repartir el firmware (falta).
-- Alberto (2026-12-20): de Plaits solo dos modos, **ruido filtrado** (`engine/noise_engine`) y **partículas**
-  (`engine/particle_engine`); el resto de Plaits no. Pendiente que lo apunte en `DISENO.md`.
+- De Plaits solo se usa el ruido filtrado (`engine/noise_engine`); las partículas se quitaron en la v1.8
+  (su código sigue en `core/plaits.*`, sin usar).
+- En el ordenador de Windows de Alberto: se compila en `~/fm1-moine-build` (copia en Ubuntu, con fm1-base y
+  `base/.toolchain` copiados), y se sube a GitHub desde Ubuntu (desde Windows, git se queda esperando credenciales).
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial, en `C:\Program Files\GitHub CLI\gh.exe`). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con

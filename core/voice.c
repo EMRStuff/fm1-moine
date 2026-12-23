@@ -67,7 +67,27 @@
 /* Materia (KNOB1, 0..1): la cuerda, para ajustarla de oído */
 #define MATERIA_CUERDA 0.25f                         /* de 0 hasta aquí, cuerda; desde aquí, objeto (madera pura) */
 #define MATERIA_METAL 0.625f                         /* metal puro (y 1: cristal puro) */
-#define STR_BRIGHT_BLANDA 0.35f                      /* el brillo de la cuerda blanda y oscura (Materia 0) */
+/* El cristal sin chirrido: del metal (MATERIA_METAL) al cristal, una curva en S (GLASS) cierra un paso bajo
+ * suave por voz (sin resonancia) y quita algo de brillo al resonador. Medido (22/12/2026): por encima de 2 kHz el
+ * sonido se dispara entre Materia 70 y 75 % y llega al 95 % en cristal con golpe seco */
+#define GLASS_DARK 0.10f                             /* el brillo que quita al resonador en cristal puro (0,75 -> 0,65) */
+#define GLASS_LP_OPEN 16000.0f                       /* el corte con la curva a 0 (Hz): no se oye */
+#ifndef GLASS_LP_HARM
+#define GLASS_LP_HARM 8.0f                           /* en cristal puro, el corte: estas veces la nota... */
+#endif
+#ifndef GLASS_LP_MIN
+#define GLASS_LP_MIN 3000.0f                         /* ...pero nunca por debajo (Hz: las notas graves)... */
+#endif
+#define GLASS_LP_MAX 9000.0f                         /* ...ni por encima (Hz: las agudas) */
+#ifndef GLASS_LP_GOLPE
+#define GLASS_LP_GOLPE 1.0f                          /* cuántas octavas lo abre el golpe seco al golpear (baja con la cola) */
+#endif
+#define GLASS_LP_TWO 1.5538f                         /* dos polos iguales seguidos: cada uno, más arriba (1 / 0,6436),
+                                                      * para que juntos bajen 3 dB en el corte. Sin pico: nunca resuenan */
+#ifndef GLASS_LEVEL
+#define GLASS_LEVEL 1.41f                            /* el volumen que devuelve en cristal puro (+3 dB: el filtro quita hasta 7) */
+#endif
+#define STR_BRIGHT_BLANDA 0.35f                     /* el brillo de la cuerda blanda y oscura (Materia 0) */
 #define STR_BRIGHT_FINA 0.70f                        /* y el de la fina y brillante (justo antes del 25 %) */
 #define STR_DISP_BLANDA 0.0f                         /* la rigidez (dispersión de Rings): la blanda, nada */
 #define STR_DISP_FINA 0.20f                          /* la fina, algo (los agudos un poco desafinados, como el metal) */
@@ -115,8 +135,10 @@ typedef struct {
     float gain, gain_now;                            /* el volumen de la voz (igualado por material): al que va, y
                                                       * el de ahora (se acerca muestra a muestra) */
     /* notas vivas: lo que sale de las ruedas, suavizado (sm_*) */
-    float sm_structure, sm_bright, sm_damping, sm_position, sm_level;
-    int note;                                        /* la nota MIDI que suena (-1: ninguna) */
+    float sm_structure, sm_bright, sm_damping, sm_position, sm_level, sm_glass;
+    float lp[4], lp_k;                               /* el paso bajo del cristal (dos polos; impares y pares) */
+    int lp_on;                                       /* 1: se calcula (la curva del cristal no es 0) */
+    int note;                                       /* la nota MIDI que suena (-1: ninguna) */
     int live;                                        /* 1: la tocas en directo; 0: es del patrón */
     int awake, strike;                               /* suena / golpear en este bloque */
     uint32_t age;                                    /* cuándo se golpeó (más alto = más nuevo) */
@@ -128,7 +150,9 @@ typedef struct {                                     /* lo que sonaba en una voz
     rings_string_t *str;                             /* si era cuerda: la suya (pasa de la voz a la fantasma) */
     int string;
     float gain;                                      /* el volumen de la voz */
-    int32_t left, total;                             /* muestras que le quedan (0: libre), de cuántas */
+    float lp[4], lp_k;                               /* su paso bajo del cristal, tal como estaba */
+    int lp_on;
+    int32_t left, total;                            /* muestras que le quedan (0: libre), de cuántas */
 } ghost_t;
 static ghost_t ghost[NVOICES];
 /* las cuerdas: una por voz y una de repuesto. Al cortar una voz de cuerda, su cuerda pasa a la fantasma (sin
@@ -284,6 +308,10 @@ void voices_init(uint32_t sr)
         rings_svf_init(&p->noise.bp);
         p->noise.gain = 0.0f;
         rings_svf_init(&p->click);
+        p->lp[0] = p->lp[1] = p->lp[2] = p->lp[3] = 0.0f;
+        p->lp_k = 1.0f;
+        p->lp_on = 0;
+        p->sm_glass = 0.0f;
         p->stage = ENV_OFF;
         p->env = p->level = 0.0f;
         p->note = -1;
@@ -291,6 +319,7 @@ void voices_init(uint32_t sr)
         p->age = 0;
         ghost[v].left = 0;
         ghost[v].string = 0;
+        ghost[v].lp_on = 0;
     }
     rings_string_init(&strings[NVOICES], 1, sample_rate);
 }
@@ -338,6 +367,12 @@ static void cut(voice_t *p)
         rings_resonator_copy(&g->res, &p->res);
         rings_resonator_clear(&p->res);
     }
+    for (k = 0; k < 4; k++) {                        /* la fantasma sigue con el filtro que llevaba */
+        g->lp[k] = p->lp[k];
+        p->lp[k] = 0.0f;
+    }
+    g->lp_k = p->lp_k;
+    g->lp_on = p->lp_on && !p->string;
     g->gain = p->gain;
     g->total = g->left = (int32_t)(FADE_MS * 0.001f * sample_rate);
     p->awake = 0;                                    /* la voz, vacía: la nota que viene empieza de cero */
@@ -349,7 +384,7 @@ static void cut(voice_t *p)
 static int held(const voice_t *p) { return p->live && p->key; }
 
 /* las cuatro ruedas (DISENO.md 5.1), ahora, convertidas en el sonido de una nota: lo que el resonador busca */
-typedef struct { float structure, bright, damping, position, level, dur_mul; } target_t;
+typedef struct { float structure, bright, damping, position, level, dur_mul, glass; } target_t;
 
 static void targets(const voice_t *p, target_t *t)
 {
@@ -369,6 +404,7 @@ static void targets(const voice_t *p, target_t *t)
         /* Mano: pizzicato -> libre (y el trémolo, libre) */
         t->damping = lerp(STR_DAMP_PIZZ, STR_DAMP_LIBRE, m_sqrtf(x)) + STR_DAMP_FINA * c;
         t->bright -= APAGADO_DARK * (1.0f - x);
+        t->glass = 0.0f;                             /* la cuerda no lleva el filtro del cristal */
         return;
     }
     /* el objeto: madera (25 %) -> metal (62,5 %) -> cristal (100 %); si Materia ya está en la cuerda, la nota
@@ -385,6 +421,12 @@ static void targets(const voice_t *p, target_t *t)
         t->bright = lerp(0.55f, 0.75f, 2.0f * m - 1.0f);
         t->dur_mul = lerp(1.6f, 1.2f, 2.0f * m - 1.0f);
         t->level = lerp(1.0f, 0.9f, 2.0f * m - 1.0f);
+    }
+    {                                                /* el cristal: la curva en S, de 0 en el metal a 1 en el cristal */
+        float a = m_clampf(2.0f * m - 1.0f, 0.0f, 1.0f);
+        t->glass = a * a * (3.0f - 2.0f * a);
+        t->bright -= GLASS_DARK * t->glass;
+        t->level *= 1.0f + (GLASS_LEVEL - 1.0f) * t->glass;
     }
     /* Golpe: Position del centro (redondo) al borde (fino); Brightness baja con la entrada suave, sube con el seco */
     t->position = lerp(0.5f, 0.12f, g);
@@ -426,6 +468,13 @@ static void apply(voice_t *p)
     p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
     p->res.pan = 0.5f + PAN_MOVE * mv;               /* y el fundamental (que la Position no mueve) va y viene */
     rings_resonator_update(&p->res);
+    p->lp_on = p->sm_glass > 0.002f;
+    if (p->lp_on) {                                  /* el paso bajo del cristal: el corte, con la nota */
+        float f0 = p->res.frequency * sample_rate, g = (float)g_knob[K_GOLPE] * 0.01f;
+        float shut = m_clampf(GLASS_LP_HARM * f0, GLASS_LP_MIN, GLASS_LP_MAX) * m_exp2f(GLASS_LP_GOLPE * g * p->tail);
+        float fc = GLASS_LP_OPEN * m_exp2f(p->sm_glass * m_log2f(shut * (1.0f / GLASS_LP_OPEN)));
+        p->lp_k = 1.0f - m_expf(-2.0f * M_PI_F * GLASS_LP_TWO * m_clampf(fc, 20.0f, GLASS_LP_OPEN) / sample_rate);
+    }
     for (i = p->res.num_modes; i < p->res.resolution; i++)
         p->res.s1[i] = p->res.s2[i] = 0.0f;          /* modos que dejan de calcularse: sin restos si vuelven */
     p->tail_c = coef(0.05f * m_exp2f(8.0f * p->res.damping));   /* lo que tarda la cola, con la duración de ahora */
@@ -448,6 +497,7 @@ static void strike(voice_t *p, int note, int live)
     p->sm_damping = t.damping;
     p->sm_position = t.position;
     p->sm_level = t.level;
+    p->sm_glass = t.glass;
     p->tail = 1.0f;                                  /* baja algo antes que la cola: el brillo cae pronto */
     p->ember = 1.0f;
     apply(p);
@@ -551,6 +601,7 @@ void voices_silence(void)
         if (p->string)
             rings_string_clear(p->str);
         p->noise.bp.s1 = p->noise.bp.s2 = p->click.s1 = p->click.s2 = 0.0f;
+        p->lp[0] = p->lp[1] = p->lp[2] = p->lp[3] = 0.0f;
         ghost[v].left = 0;
         p->stage = ENV_OFF;
         p->env = p->level = 0.0f;
@@ -750,6 +801,31 @@ static void roll_hit(voice_t *p, float amp)
         p->ember = amp;
 }
 
+/* el paso bajo del cristal sobre un bloque: dos polos seguidos (12 dB por octava, sin pico), impares (o) y pares
+ * (e) en el mismo bucle (dos cálculos que no se esperan). Apagado (on = 0), solo sigue al sonido: al encenderse
+ * arranca desde la última muestra, sin clic */
+static void lp_block(float *st, float k, float *o, float *e, uint32_t n, int on)
+{
+    float a = st[0], b = st[1], c = st[2], d = st[3];
+    uint32_t i;
+    if (!on) {
+        if (n) {
+            st[0] = st[1] = o[n - 1];
+            st[2] = st[3] = e[n - 1];
+        }
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        a += k * (o[i] - a);
+        c += k * (e[i] - c);
+        b += k * (a - b);
+        d += k * (c - d);
+        o[i] = b;
+        e[i] = d;
+    }
+    st[0] = a; st[1] = b; st[2] = c; st[3] = d;
+}
+
 /* n muestras (n <= 256): SUMA las voces en l y r (tmp: 3n de trabajo). Primero se juntan los parciales
  * impares y los pares de todas las voces; al final, el estéreo de Rings: los impares a la izquierda y los pares
  * a la derecha, con la apertura de Brasa (cada lado lleva también un poco del otro: con 0,5, la mitad) */
@@ -780,6 +856,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->sm_damping += (t.damping - p->sm_damping) * k;
             p->sm_position += (t.position - p->sm_position) * k;
             p->sm_level += (t.level - p->sm_level) * k;
+            p->sm_glass += (t.glass - p->sm_glass) * k;
             apply(p);
         }
     }
@@ -805,6 +882,8 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             rings_string_process(g->str, x, ro, re, m);
         else
             rings_resonator_process(&g->res, x, ro, re, m);
+        if (g->lp_on)
+            lp_block(g->lp, g->lp_k, ro, re, m, 1);
         dk = g->gain / (float)g->total;
         k = (float)g->left * dk;
         for (i = 0; i < m; i++) {
@@ -858,6 +937,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             }
             p->roll_t += (float)n;
         }
+        lp_block(p->lp, p->lp_k, ro, re, n, p->lp_on && !p->string);   /* el cristal, más suave */
         dg = (p->gain - p->gain_now) / (float)n;     /* el volumen cambia muestra a muestra, sin escalones */
         for (i = 0; i < n; i++) {
             float gn = p->gain_now + dg * (float)(i + 1), so = ro[i] * gn, se = re[i] * gn, a = so + se;

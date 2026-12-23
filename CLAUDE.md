@@ -83,8 +83,9 @@ Herramientas:
   (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
   naranja a partir del 70 %.
 
-Cifras aceptadas (2026-12-20, Grid con 3 voces): flash 82 984 B (14,3 %), RAM 170 652 B (36,5 %),
-audio = 58 % de la media de h1 (la fuente es `perf/budget.json`).
+Cifras aceptadas (2026-12-23, v1.7 + filtro del cristal): flash 133 872 B (23,0 %), RAM 226 308 B (48,5 %),
+audio = 65,6 % de la media de h1 (la fuente es `perf/budget.json`). Ojo: h1 mide con mucho ruido en este PC
+(41-50 µs); para ver si un cambio gasta más, comparar el programa de antes y el de ahora en la misma tanda.
 
 ## Organización del proyecto (como h1)
 

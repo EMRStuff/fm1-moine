@@ -45,6 +45,9 @@ static void setup(int inst)
 #ifdef BENCH_CUERDA
     moine_encoder(MOINE_ENC_K1, -10);            /* KNOB1 en la cuerda (Materia 10 %): las 3 voces, cuerdas */
 #endif
+#ifdef BENCH_CRISTAL
+    moine_encoder(MOINE_ENC_K1, 1000);           /* KNOB1 al máximo (cristal puro): el paso bajo del cristal */
+#endif
 #ifdef BENCH_MANO_MAX
     moine_encoder(MOINE_ENC_K3, 1000);           /* KNOB3 al máximo: Mano en redoble (fusas) */
 #endif

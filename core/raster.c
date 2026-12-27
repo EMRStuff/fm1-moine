@@ -240,7 +240,7 @@ void dl_text_right(float rx, int y, const char *s, int r, int g, int b)
 }
 
 /* ---- la pantalla de entrada ------------------------------------------------------------------------
- * El azul del logotipo en toda la pantalla (siempre ese azul, con cualquier theme), el logotipo en blanco en el
+ * El color del theme en toda la pantalla (el azul es el del logotipo), el logotipo en blanco en el
  * centro, algo subido; debajo, una barra de carga que al llenarse se cambia por "press any button"; y abajo del
  * todo la versión a la izquierda y la firma a la derecha. */
 #define SPLASH_LOGO_H 116.0f                         /* lo que mide el logotipo de alto, en píxeles */
@@ -271,16 +271,16 @@ void dl_splash(int bar)
     float s = SPLASH_LOGO_H / (float)LOGO_H, hw = (float)LOGO_W * 0.5f * s + 1.0f, hh = SPLASH_LOGO_H * 0.5f + 1.0f;
     prim_t *p;
     dl_begin();
-    dl_rect(0.0f, 0.0f, (float)MOINE_W, (float)MOINE_H, LOGO_BLUE_R, LOGO_BLUE_G, LOGO_BLUE_B);
+    dl_rect(0.0f, 0.0f, (float)MOINE_W, (float)MOINE_H, THEME_R, THEME_G, THEME_B);
     p = add(PR_LOGO, SPLASH_LOGO_X - hw, SPLASH_LOGO_Y - hh, SPLASH_LOGO_X + hw, SPLASH_LOGO_Y + hh, 255, 255, 255, 1.0f);
     if (p) { p->cx = SPLASH_LOGO_X; p->cy = SPLASH_LOGO_Y; p->rad = s; }
     if (bar >= SPLASH_BAR_W) {
         static const char ASK[] = "press any button";
         small_text((MOINE_W - (int)(sizeof ASK - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f)) / 2, SPLASH_ASK_Y, ASK);
-    } else {   /* la barra: la pista, un azul algo más claro (blanco al 25 %), y lo cargado en blanco; como las de CPU y batería */
+    } else {   /* la barra: la pista, el fondo algo más claro (blanco al 25 %), y lo cargado en blanco; como las de CPU y batería */
         float x0 = (float)((MOINE_W - SPLASH_BAR_W) / 2), y = (float)SPLASH_BAR_Y, y1 = y + (float)SPLASH_BAR_H;
-        dl_rect(x0 + (float)bar, y, x0 + (float)SPLASH_BAR_W, y1, LOGO_BLUE_R + (255 - LOGO_BLUE_R) / 4,
-                LOGO_BLUE_G + (255 - LOGO_BLUE_G) / 4, LOGO_BLUE_B + (255 - LOGO_BLUE_B) / 4);
+        dl_rect(x0 + (float)bar, y, x0 + (float)SPLASH_BAR_W, y1, THEME_R + (255 - THEME_R) / 4,
+                THEME_G + (255 - THEME_G) / 4, THEME_B + (255 - THEME_B) / 4);
         dl_rect(x0, y, x0 + (float)bar, y1, 255, 255, 255);
     }
     small_text(SPLASH_MARGIN, SPLASH_TEXT_Y, "moine_v" MOINE_VERSION);

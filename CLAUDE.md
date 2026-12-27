@@ -155,7 +155,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - v1.9 (2026-12-27, pedida por Alberto; Claude la apuntó en `DISENO.md` con su permiso): pantalla de entrada (`moine_splash`, `core/logo.h` de
   `tools/logo_vector.py`), themes (`core/theme.h`, GLO, objeto OBJ_THEME aparte de SAVE), versión en
   `core/version.h`, el cursor de JAM siempre en marcha al entrar.
-- v1.9.5 (2026-12-27), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
+- v1.9.6 (2026-12-27), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
   tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
   `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).
   En el FM-1, `lcd_blit` vuelve antes de acabar de enviar: no tocar esa memoria (prueba `tests/pantalla_dma.c`; el simulador no lo ve).

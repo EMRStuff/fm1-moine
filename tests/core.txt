@@ -1813,3 +1813,12 @@ run 700
 btn 5 0
 expect metro 0
 expect theme 1
+
+# v1.9.6: la pantalla de entrada, con el color del theme
+reset
+btn 5 1
+btn 5 0
+expect theme 1
+splash
+frames 20
+shot entrada_rosa

@@ -68,6 +68,8 @@ static uint8_t theme_buf;                            /* OBJ_THEME */
 
 void app_splash(void)                                /* lo primero al encender, antes de app_init */
 {
+    if (plat_store_load(OBJ_THEME, &theme_buf, 1u) == 1)
+        moine_theme_set(theme_buf);                   /* ya con el color guardado: sin destello azul */
     moine_splash();
     screen_send();
 }

@@ -236,7 +236,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
   - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
   - **Rosa**: `#FF8CE2`, el de antes.
 - **Pantalla de entrada** (decidido por Alberto el 27/12/2026):
-  - El logotipo (僧, "monje") en blanco, sin el círculo, sobre su azul `#0D97C6` en toda la pantalla. Un poco a la izquierda del centro, para que no parezca que pesa hacia la derecha.
+  - El logotipo (僧, "monje") en blanco, sin el círculo, sobre el color del theme guardado en toda la pantalla: su azul `#0D97C6`, o el rosa (decidido por Alberto el 27/12/2026). Un poco a la izquierda del centro, para que no parezca que pesa hacia la derecha.
   - El logotipo va algo por encima del centro, separado de lo de abajo.
   - Casi en el borde inferior, pequeño y con la letra del tempo: a la izquierda la versión ("moine_v1.9") y a la derecha "by mxnk.mxnk".
   - Debajo del logotipo, una barra de carga pequeña, de adorno: avanza en tres tropezones y se llena en 2,5 segundos. Al llenarse se cambia por el texto "press any button" (llena y quieta parecía un trazo más del símbolo).

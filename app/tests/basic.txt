@@ -165,7 +165,7 @@ tap GLO
 wait 2000
 expect theme 1
 reboot
-splashshot entrada.png
+splashshot entrada_rosa.png
 wait 200
 expect splash 1
 expect theme 1
@@ -179,6 +179,7 @@ shot theme_rosa.png
 tap GLO
 wait 2000
 reboot
+splashshot entrada.png
 wait 200
 tap HOME
 wait 100

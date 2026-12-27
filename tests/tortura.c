@@ -7,6 +7,7 @@
 #include <string.h>
 #include <time.h>
 #include "../core/moine.h"
+#include "../core/rings.h"
 
 static uint32_t s;
 static uint32_t rnd(uint32_t n)
@@ -80,6 +81,39 @@ static void vaiven(int k)
         fail("no carga lo guardado con la versión 2", k);
 }
 
+/* la cola de una voz cortada (rings_tail) suena igual que el resonador entero sin golpes, en toda clase de objetos */
+static void cola(void)
+{
+    static rings_resonator_t r;
+    static rings_tail_t q;
+    float in[176], o0[176], e0[176], o1[176], e1[176];
+    int c, b, i;
+    for (c = 0; c < 400; c++) {
+        float pk = 1e-3f;
+        rings_resonator_init(&r);
+        rings_resonator_set_resolution(&r, 16);
+        r.frequency = (40.0f + (float)rnd(4000)) / 44100.0f;
+        r.structure = (float)rnd(1000) * 1e-3f; r.brightness = (float)rnd(1000) * 1e-3f;
+        r.damping = (float)rnd(1000) * 1e-3f; r.position = (float)rnd(1000) * 1e-3f;
+        rings_resonator_update(&r);
+        for (b = 0; b < 1 + (int)rnd(40); b++) {
+            for (i = 0; i < 176; i++) { in[i] = b ? 0.0f : (float)rnd(2000) * 1e-3f - 1.0f; o0[i] = e0[i] = 0.0f; }
+            rings_resonator_process(&r, in, o0, e0, 176);
+        }
+        for (i = 0; i < 176; i++) in[i] = o0[i] = e0[i] = 0.0f;
+        rings_tail_from(&q, &r);
+        rings_tail_process(&q, o1, e1, 77);              /* (partida en dos, como entre bloques) */
+        rings_tail_process(&q, o1 + 77, e1 + 77, 99);
+        rings_resonator_process(&r, in, o0, e0, 176);
+        for (i = 0; i < 176; i++) {
+            float a = o0[i] < 0 ? -o0[i] : o0[i], d = o0[i] - o1[i], g = e0[i] - e1[i];
+            pk = a > pk ? a : pk;
+            if (d > 3e-3f * pk + 1e-4f || d < -3e-3f * pk - 1e-4f || g > 3e-3f * pk + 1e-4f || g < -3e-3f * pk - 1e-4f)
+                fail("la cola de una voz cortada no suena como antes", c);
+        }
+    }
+}
+
 int main(int argc, char **argv)
 {
     static int32_t lr[2 * 256 + 2];
@@ -92,6 +126,7 @@ int main(int argc, char **argv)
         return 2;
     s = (uint32_t)atoi(argv[1]) * 2654435761u | 1u;
     end = time(0) + atoi(argv[2]);
+    cola();
     moine_init(44100);
     moine_save_get(save);
     while ((blocks & 1023u) || time(0) < end) {

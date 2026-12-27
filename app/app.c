@@ -9,6 +9,8 @@
 /* dos, por turnos: lcd_blit deja la franja enviándose sola y vuelve; mientras sale no se puede tocar su memoria */
 static uint16_t band_mem[2][240 * BAND_ROWS] PLAT_POOL;
 static uint32_t band_turn;
+static uint32_t lcd_ticks, lcd_frames;               /* lo que ha gastado la pantalla, sin contar el audio que la interrumpe */
+static volatile uint32_t audio_ticks;                /* ni la espera a que salga la franja anterior */
 static uint32_t band_sum[NBANDS];                    /* lo que se envió en cada franja (para no repetirla) */
 
 static void screen_send(void)                        /* solo las franjas que cambiaron de verdad */
@@ -29,7 +31,11 @@ static void screen_send(void)                        /* solo las franjas que cam
         if (h == band_sum[y / BAND_ROWS])
             continue;                                /* igual que la que ya está en pantalla */
         band_sum[y / BAND_ROWS] = h;
-        lcd_blit(0, y, 240, BAND_ROWS, band);       /* espera a que salga la anterior, y deja esta saliendo */
+        {
+            uint32_t t0 = plat_ticks24(), a0 = audio_ticks;
+            lcd_blit(0, y, 240, BAND_ROWS, band);   /* espera a que salga la anterior, y deja esta saliendo */
+            lcd_ticks -= plat_ticks24() - t0 - (audio_ticks - a0);
+        }
         band_turn ^= 1u;
     }
 }
@@ -109,8 +115,8 @@ static volatile uint32_t cpu_sum, cpu_max, cpu_blocks;   /* décimas de %; el au
 static void cpu_report(void)                         /* cada medio segundo, al motor (modo depuración) */
 {
     static uint32_t since;
-    uint32_t f, sum, mx, nb;
-    if (plat_ms() - since < 500u)
+    uint32_t f, sum, mx, nb, ms = plat_ms() - since;
+    if (ms < 500u)
         return;
     since = plat_ms();
     f = plat_lock();                                  /* que el audio no escriba a medias */
@@ -119,13 +125,17 @@ static void cpu_report(void)                         /* cada medio segundo, al m
     plat_unlock(f);
     if (nb)
         moine_cpu((int)(sum / nb), (int)mx);
+    moine_lcd((int)(lcd_ticks / PLAT_TICKS_PER_US / 10u / ms), (int)((lcd_frames * 1000u + ms / 2u) / ms));   /* us / (ms * 1000) * 100 */
+    lcd_ticks = lcd_frames = 0;
 }
 
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 {
     uint32_t t0 = plat_ticks24(), us, pct;
     moine_render(lr, n, master_q12);                  /* el volumen de MASTER (APP_GAIN), el motor lo suaviza */
-    us = (plat_ticks24() - t0) / PLAT_TICKS_PER_US;
+    t0 = plat_ticks24() - t0;
+    audio_ticks += t0;
+    us = t0 / PLAT_TICKS_PER_US;
     pct = us * 441u / (n * 10u) ;                    /* décimas de %: us / (n / 44100 s) * 1000 */
     cpu_sum += pct;
     cpu_blocks++;
@@ -149,8 +159,14 @@ void app_frame(void)
     save_if_asked();
     save_theme();
     moine_battery(plat_battery());                    /* 0..3; 4 = enchufado por USB, -1 sin leer: el tridente USB */
-    if (moine_frame(plat_ms()))
-        screen_send();
+    {
+        uint32_t t0 = plat_ticks24(), a0 = audio_ticks;
+        if (moine_frame(plat_ms())) {
+            screen_send();
+            lcd_frames++;
+        }
+        lcd_ticks += plat_ticks24() - t0 - (audio_ticks - a0);
+    }
     plat_glow(1);                                     /* los botones apagados brillan un poco: se ven a oscuras */
     plat_leds(moine_button_leds(), moine_key_leds());
 }

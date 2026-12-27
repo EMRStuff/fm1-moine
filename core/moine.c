@@ -55,7 +55,7 @@ static int splash_dismiss(void)                      /* 1: se veía la de entrad
     splash_on = 0;
     return was;
 }
-int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
+int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1, g_lcd = -1, g_fps = -1;
 
 /* GLO: un toque, el theme siguiente; mantenido GLO_METRO_MS, el metrónomo sí / no (Alberto, 27/12/2026) */
 static int glo_down, glo_fired, glo_t0_ok;
@@ -544,6 +544,8 @@ void moine_cpu(int avg_tenths, int max_tenths)
     g_cpu_avg = avg_tenths;
     g_cpu_max = max_tenths;
 }
+
+void moine_lcd(int pct, int fps) { g_lcd = pct; g_fps = fps; }
 
 /* ---- el audio: el reloj del patrón y las voces -------------------------------------------------- */
 #define CHUNK 256u

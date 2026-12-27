@@ -26,17 +26,17 @@ Está en `build/`, que no se sube a GitHub. En el otro ordenador hay que prepara
 
 | Archivo | Qué es |
 |---|---|
-| `build/imagen/moine-1.9.8.fwsc` | Moine v1.9.8 (identidad `FM-1_738010908`). La crea y la ensaya `tools/imagen.sh`; su huella está al lado, en `moine-1.9.8.sha256` |
-| `build/imagen/moine-1.9.8-mupgrade.fwsc` | Lo mismo, para el programa oficial **M-UPGRADE**. Solo cambia el nombre que lee el programa (`FM-1_738`); lo que llega al aparato es idéntico |
+| `build/imagen/moine-1.9.9.fwsc` | Moine v1.9.9 (identidad `FM-1_739010909`). La crea y la ensaya `tools/imagen.sh`; su huella está al lado, en `moine-1.9.9.sha256` |
+| `build/imagen/moine-1.9.9-mupgrade.fwsc` | Lo mismo, para el programa oficial **M-UPGRADE**. Solo cambia el nombre que lee el programa (`FM-1_739`); lo que llega al aparato es idéntico |
 | `build/instalador/FM-1-V16.fwsc` | El firmware de fábrica V16 de M-VAVE (comprobado: SHA-256 `d017fb65…`) |
 | `build/instalador/FM-1-V15.fwsc` | El de fábrica V15 (comprobado: SHA-256 `db1642b2…`) |
 | `build/instalador/env/` | Python 3.12 con mido 1.3.3 y python-rtmidi 1.5.8 (las versiones de fm1-base, comprobadas por su huella) |
 
 ## Opción A: instalar con M-UPGRADE (3.11, el programa oficial)
 
-**Paso 1. Ver si acepta el archivo, con el FM-1 DESCONECTADO.** Abre M-UPGRADE y elige `build\imagen\moine-1.9.8-mupgrade.fwsc`. Tiene que decir `Firmware ready: FM-1_738`. Si lo rechaza, no fuerces nada: usa la opción B.
+**Paso 1. Ver si acepta el archivo, con el FM-1 DESCONECTADO.** Abre M-UPGRADE y elige `build\imagen\moine-1.9.9-mupgrade.fwsc`. Tiene que decir `Firmware ready: FM-1_739`. Si lo rechaza, no fuerces nada: usa la opción B.
 
-**Paso 2. Instalar** (después de la copia de seguridad). Conecta el FM-1, espera a que aparezca e inicia la actualización. No actives "Force upgrade". No toques el cable hasta que diga `Upgrade complete. Verified FM-1_738`.
+**Paso 2. Instalar** (después de la copia de seguridad). Conecta el FM-1, espera a que aparezca e inicia la actualización. No actives "Force upgrade". No toques el cable hasta que diga `Upgrade complete. Verified FM-1_739`.
 
 **Paso 3.** El de la primera vez que arranca, más abajo.
 
@@ -52,9 +52,9 @@ Tiene que salir algo como `FM-1_016 [running]`.
 
 **Paso 2. Instalar.** Antes de escribir, el instalador enseña el paquete y el aparato, y pregunta `Install? [y/N]`:
 
-    build\instalador\env\Scripts\python.exe base\tools\fm1_install.py build\imagen\moine-1.9.8.fwsc
+    build\instalador\env\Scripts\python.exe base\tools\fm1_install.py build\imagen\moine-1.9.9.fwsc
 
-Primero el firmware que tienes lee una parte del paquete y arranca el cargador que trae Moine (el de Felucca). Luego ese cargador compara el paquete con lo que hay en el chip antes de borrar nada, y escribe solo los trozos que cambian. Tarda unos minutos. **No toques el cable.** Al final dice `done: the FM-1 runs FM-1_738010908`.
+Primero el firmware que tienes lee una parte del paquete y arranca el cargador que trae Moine (el de Felucca). Luego ese cargador compara el paquete con lo que hay en el chip antes de borrar nada, y escribe solo los trozos que cambian. Tarda unos minutos. **No toques el cable.** Al final dice `done: the FM-1 runs FM-1_739010909`.
 
 **Paso 3. La primera vez que arranca.** Volumen (MASTER) bajo y sin auriculares puestos. Tiene que salir la pantalla azul (o rosa) con el logotipo; un toque la quita. Déjalo encendido al menos 30 segundos: hasta entonces la base no da el arranque por bueno. Con SEL + HOME se ve cuánto trabaja el procesador.
 

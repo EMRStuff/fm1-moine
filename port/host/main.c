@@ -213,6 +213,7 @@ int main(int argc, char **argv)
             unsigned s, d1, d2;
             if (sscanf(line, "%*s %x %x %x", &s, &d1, &d2) == 3) moine_midi((uint8_t)s, (uint8_t)d1, (uint8_t)d2);
         } else if (!strcmp(w, "cpu")) moine_cpu(atoi(a), b);
+        else if (!strcmp(w, "lcd")) moine_lcd(atoi(a), b);
         else if (!strcmp(w, "battery")) moine_battery(atoi(a));
         else if (!strcmp(w, "run")) run((uint32_t)atoi(a));
         else if (!strcmp(w, "shot")) shot(a, 0);

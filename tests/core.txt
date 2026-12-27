@@ -128,7 +128,8 @@ btn 6 1
 btn 6 0
 btn 1 0
 expect debug 1
-cpu 123 456
+cpu 123 1000
+lcd 34 25
 run 50
 shot debug
 btn 1 1

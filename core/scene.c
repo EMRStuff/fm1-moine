@@ -527,21 +527,24 @@ static void render(uint32_t now)
 
     strip_draw(now);                                 /* la tira de abajo (strip.c, DISENO.md 4.8; no es de la referencia) */
 
-    if (g_debug) {                                   /* el modo de depuración (no es de la referencia) */
+    if (g_debug && !g_saved_until) {                                   /* el modo de depuración (no es de la referencia) */
         char t[32];
-        int n = 0, v2, part;
-        const char *s = "CPU ";
-        for (; *s; s++) t[n++] = *s;
-        for (part = 0; part < 2; part++) {
-            v2 = part ? g_cpu_max : g_cpu_avg;
-            if (part) { s = " MAX "; for (; *s; s++) t[n++] = *s; }
-            if (v2 < 0) { t[n++] = '-'; t[n++] = '-'; continue; }
-            if (v2 >= 1000) t[n++] = (char)('0' + v2 / 1000 % 10);
-            if (v2 >= 100) t[n++] = (char)('0' + v2 / 100 % 10);
-            t[n++] = (char)('0' + v2 / 10 % 10);
-            t[n++] = '.';
-            t[n++] = (char)('0' + v2 % 10);
-            t[n++] = '%';
+        static const char *const NAME[4] = {"CPU ", " MAX ", " LCD ", " FPS "};   /* audio: media y peor bloque; pantalla */
+        int num[4], n = 0, part;
+        num[0] = g_cpu_avg < 0 ? -1 : (g_cpu_avg + 5) / 10;
+        num[1] = g_cpu_max < 0 ? -1 : (g_cpu_max + 9) / 10;   /* (el peor, hacia arriba) */
+        num[2] = g_lcd;
+        num[3] = g_fps;
+        for (part = 0; part < 4; part++) {
+            const char *s = NAME[part];
+            int val = num[part] > 999 ? 999 : num[part];
+            if (part >= 2 && val < 0)
+                break;                               /* (los ports que no miden la pantalla) */
+            for (; *s; s++) t[n++] = *s;
+            if (val < 0) { t[n++] = '-'; continue; }
+            if (val >= 100) t[n++] = (char)('0' + val / 100);
+            if (val >= 10) t[n++] = (char)('0' + val / 10 % 10);
+            t[n++] = (char)('0' + val % 10);
         }
         t[n] = 0;
         dl_text57(MOINE_W - 8 - 6 * n, 12, t, g_cpu_max >= 700 ? 242 : 240, g_cpu_max >= 700 ? 150 : 238,

@@ -152,7 +152,7 @@ typedef struct {
 
 static voice_t voice[NVOICES];
 typedef struct {                                     /* lo que sonaba en una voz cortada, mientras se apaga */
-    rings_resonator_t res;
+    rings_tail_t tail;                               /* sus modos, apagándose solos */
     rings_string_t *str;                             /* si era cuerda: la suya (pasa de la voz a la fantasma) */
     int string;
     float gain;                                      /* el volumen de la voz */
@@ -290,7 +290,7 @@ static void cut(voice_t *p)
         p->str = free_string();
         rings_string_clear(p->str);
     } else {
-        rings_resonator_copy(&g->res, &p->res);
+        rings_tail_from(&g->tail, &p->res);
         rings_resonator_clear(&p->res);
     }
     for (k = 0; k < 4; k++) {                        /* la fantasma sigue con el filtro que llevaba */
@@ -806,12 +806,12 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         float k, dk;
         if (!m)
             continue;
-        for (i = 0; i < m; i++)
-            x[i] = ro[i] = re[i] = 0.0f;
-        if (g->string)
+        if (g->string) {
+            for (i = 0; i < m; i++)
+                x[i] = ro[i] = re[i] = 0.0f;
             rings_string_process(g->str, x, ro, re, m);
-        else
-            rings_resonator_process(&g->res, x, ro, re, m);
+        } else
+            rings_tail_process(&g->tail, ro, re, m);
         if (g->lp_on)
             lp_block(g->lp, g->lp_k, ro, re, m, 1);
         dk = g->gain / (float)g->total;

@@ -120,6 +120,8 @@ static void hud_draw(void)
         dl_saved();
         return;
     }
+    if (g_debug)
+        return;                                      /* ahí van las cifras de depuración */
     bar(CPU_Y, cpu < 0 ? 0 : (cpu * BAR_W + 500) / 1000 > BAR_W ? BAR_W : (cpu * BAR_W + 500) / 1000, 255, 255, 255);
     if (bat >= 0 && bat <= 3)
         bar(BAT_Y, bat * BAR_W / 3, THEME_R, THEME_G, THEME_B);

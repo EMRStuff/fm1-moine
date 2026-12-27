@@ -128,18 +128,67 @@ void rings_resonator_process(rings_resonator_t *r, const float *in, float *odd, 
     rings_resonator_process_from(r, 0, in, odd, even, size);
 }
 
-void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src)
+#define TAIL_QUIET 1e-5f                             /* un modo por debajo de esto (-100 dB) no se oye */
+void rings_tail_from(rings_tail_t *q, const rings_resonator_t *r)
 {
-    int32_t i;                                       /* (a mano: sin memcpy de la libc) */
-    dst->num_modes = src->num_modes;
-    dst->resolution = src->resolution;
-    dst->pan = src->pan;
-    for (i = 0; i < src->num_modes; i++) {
-        dst->g2[i] = src->g2[i];
-        dst->rg[i] = src->rg[i];
-        dst->gh[i] = src->gh[i];
-        dst->amp[i] = src->amp[i];
-        dst->s1[i] = src->s1[i];
-        dst->s2[i] = src->s2[i];
+    int32_t i, k;
+    q->n[0] = q->n[1] = 0;
+    q->pan = r->pan;
+    q->first.t = q->first.d = q->first.y1 = q->first.y2 = 0.0f;
+    for (i = 0; i < r->num_modes; i++) {
+        float gh = r->gh[i], rg = r->rg[i], g2 = r->g2[i], p = r->s1[i], s = r->s2[i], u, bp0, bp1;
+        float a = r->amp[i], loud = (p < 0.0f ? -p : p) + (s < 0.0f ? -s : s);
+        rings_wave_t *w;
+        if (i > 0 && loud * (a < 0.0f ? -a : a) < TAIL_QUIET)
+            continue;
+        k = !(i & 1);                                /* el 3.º, 5.º... (i par) van a odd */
+        w = i == 0 ? &q->first : &q->w[!k][q->n[!k]++];
+        u = -gh * (rg * p + s);                      /* las dos primeras muestras, con el filtro de siempre */
+        bp0 = u + p;
+        p = u + bp0;
+        s += g2 * bp0;
+        u = -gh * (rg * p + s);
+        bp1 = u + p;
+        w->t = 2.0f - gh * (2.0f * rg + g2);         /* y las demás, de las dos anteriores */
+        w->d = 1.0f - gh * (2.0f * rg - g2);
+        w->y1 = a * bp0;                             /* la que sale ahora */
+        w->y2 = a * bp1;                             /* la siguiente */
+    }
+    for (k = 0; k < 2; k++)                          /* hasta completar la tanda, ondas en silencio */
+        while (q->n[k] % RINGS_BATCH) {
+            rings_wave_t *w = &q->w[k][q->n[k]++];
+            w->t = w->d = w->y1 = w->y2 = 0.0f;
+        }
+}
+
+#define TAIL_LOAD(w, k) float t_##k = (w)[k].t, d_##k = (w)[k].d, a_##k = (w)[k].y1, b_##k = (w)[k].y2
+#define TAIL_STEP(k) do { float n_ = t_##k * b_##k - d_##k * a_##k; a_##k = b_##k; b_##k = n_; } while (0)
+#define TAIL_SAVE(w, k) ((w)[k].y1 = a_##k, (w)[k].y2 = b_##k)
+void rings_tail_process(rings_tail_t *q, float *odd, float *even, uint32_t size)
+{
+    uint32_t i;
+    int32_t k, b;
+    {
+        float pan = q->pan;
+        TAIL_LOAD(&q->first, 0);
+        for (i = 0; i < size; i++) {
+            float o = a_0 * pan;
+            odd[i] = o;
+            even[i] = a_0 - o;
+            TAIL_STEP(0);
+        }
+        TAIL_SAVE(&q->first, 0);
+    }
+    for (k = 0; k < 2; k++) {
+        float *out = k ? even : odd;
+        for (b = 0; b < q->n[k]; b += RINGS_BATCH) {
+            rings_wave_t *w = &q->w[k][b];
+            TAIL_LOAD(w, 0); TAIL_LOAD(w, 1); TAIL_LOAD(w, 2); TAIL_LOAD(w, 3);
+            for (i = 0; i < size; i++) {
+                out[i] += (a_0 + a_1) + (a_2 + a_3);
+                TAIL_STEP(0); TAIL_STEP(1); TAIL_STEP(2); TAIL_STEP(3);
+            }
+            TAIL_SAVE(w, 0); TAIL_SAVE(w, 1); TAIL_SAVE(w, 2); TAIL_SAVE(w, 3);
+        }
     }
 }

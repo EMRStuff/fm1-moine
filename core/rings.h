@@ -101,8 +101,19 @@ void rings_resonator_process(rings_resonator_t *r, const float *in, float *odd, 
 /* lo mismo desde el modo `from` (múltiplo de 4): quien llama ya calculó los modos de antes */
 void rings_resonator_process_from(rings_resonator_t *r, int32_t from, const float *in, float *odd, float *even,
                                   uint32_t size);
-/* una copia del resonador que suena (sus filtros y su estado, solo los modos que se calculan): la voz fantasma */
-void rings_resonator_copy(rings_resonator_t *dst, const rings_resonator_t *src);
+
+/* La cola de un resonador al que ya no se le golpea (la voz fantasma; no es de Rings). Sin entrada, cada modo es una onda que
+ * se apaga sola, y = t·y1 - d·y2: el mismo sonido que rings_resonator_process con la entrada a cero (salvo el redondeo), con
+ * menos de la mitad de cuentas. Los modos que ya no se oyen no se calculan */
+typedef struct { float t, d, y1, y2; } rings_wave_t;
+typedef struct {
+    rings_wave_t first;                              /* el fundamental, repartido entre odd (pan) y even */
+    float pan;
+    int32_t n[2];                                    /* cuántas ondas en odd y en even, de 4 en 4 */
+    rings_wave_t w[2][RINGS_MAX_MODES / 2];
+} rings_tail_t;
+void rings_tail_from(rings_tail_t *q, const rings_resonator_t *r);   /* desde como suena ahora */
+void rings_tail_process(rings_tail_t *q, float *odd, float *even, uint32_t size);   /* ESCRIBE odd y even */
 
 /* una tanda de 4 modos con su estado en variables locales (b: el primer modo de la tanda). Plaits,
  * ResonatorSvf, con u = g·hp: hp = (x - rg·s1 - s2)·h; bp = g·hp + s1; s1 = g·hp + bp; s2 += 2g·bp */

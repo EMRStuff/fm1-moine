@@ -165,4 +165,5 @@ void ui_init(void);
 extern char g_toast[20];
 extern uint32_t g_toast_until, g_saved_until;       /* g_saved_until: "SAVED" en pantalla (0: no) */
 void dl_saved(void);                                 /* la palabra SAVED, arriba a la derecha */
+extern int g_lcd, g_fps;                             /* depuración: % que gasta la pantalla y fotogramas por segundo (-1 sin dato) */
 extern int g_debug, g_cpu_avg, g_cpu_max, g_battery;   /* g_battery: 0..3 (llena), 4 USB, -1 sin dato */            /* modo de depuración; CPU del audio en décimas de % */

@@ -1483,41 +1483,41 @@ btn 10 0
 run 675
 expect head 5
 enc 5 20
-expect mano 80
+expect now2 80
 run 450
 expect head 8
-expect mano 80
+expect now2 80
 enc 5 -20
-expect mano 40
+expect now2 40
 run 1950
 expect head 5
 run 150
 expect head 6
-expect mano 80
+expect now2 80
 expect knob2 40
 run 600
 expect head 10
-expect mano 40
+expect now2 40
 # al volver al paso 1, sin salto: el punto donde se dejó
 run 1050
 expect head 1
-expect mano 40
+expect now2 40
 # parar no lo borra; girar parado solo mueve el punto de apoyo
 btn 10 1
 btn 10 0
 run 100
-expect mano 40
+expect now2 40
 enc 5 5
 run 100
-expect mano 50
+expect now2 50
 btn 10 1
 btn 10 0
 run 75
 expect head 1
-expect mano 50
+expect now2 50
 run 750
 expect head 6
-expect mano 90
+expect now2 90
 # SAVE lo guarda (la rueda donde se dejó, y el vaivén)
 btn 7 1
 btn 7 0
@@ -1525,25 +1525,25 @@ run 100
 reboot
 btn 9 1
 btn 9 0
-expect mano 50
+expect now2 50
 btn 10 1
 btn 10 0
 run 825
 expect head 6
-expect mano 90
+expect now2 90
 # tocar la rueda parte de lo que suena y empieza de nuevo: dejarla quieta = una decisión, igual en todos los pasos
 enc 5 -5
-expect mano 80
+expect now2 80
 run 2700
-expect mano 80
+expect now2 80
 run 600
-expect mano 80
+expect now2 80
 run 600
-expect mano 80
+expect now2 80
 run 600
-expect mano 80
+expect now2 80
 run 600
-expect mano 80
+expect now2 80
 expect knob2 80
 # parar a media vuelta: queda lo que dio tiempo a hacer
 reset
@@ -1559,14 +1559,14 @@ run 300
 btn 10 1
 btn 10 0
 run 50
-expect mano 40
+expect now2 40
 btn 10 1
 btn 10 0
 run 525
 expect head 4
-expect mano 80
+expect now2 80
 run 600
-expect mano 40
+expect now2 40
 # afinar (pasarse un poco y corregir) no deja vaivén
 reset
 btn 9 1
@@ -1580,9 +1580,9 @@ enc 5 -2
 run 3000
 expect knob2 60
 run 300
-expect mano 60
+expect now2 60
 run 300
-expect mano 60
+expect now2 60
 btn 10 1
 btn 10 0
 
@@ -1822,3 +1822,58 @@ expect theme 1
 splash
 frames 20
 shot entrada_rosa
+
+# v1.9.7: el vaivén en las cuatro ruedas (3 a 6), cada una por su cuenta. K1 y K4 van y vuelven a la vez; K2 se deja
+# en otro sitio (una decisión); K3, sin tocar
+reset
+btn 2 1
+btn 2 0
+btn 10 1
+btn 10 0
+run 675
+expect head 5
+enc 3 20
+enc 4 10
+enc 6 -20
+expect now0 70
+expect now3 10
+run 450
+enc 3 -20
+enc 6 20
+run 1950
+run 150
+expect head 6
+expect now0 70
+expect now1 65
+expect now2 40
+expect now3 10
+expect knob0 30
+expect knob3 50
+run 600
+expect head 10
+expect now0 30
+expect now1 65
+expect now3 50
+# tocar K1 no borra el de K4
+enc 3 1
+expect now0 32
+run 1800
+expect head 6
+expect now0 32
+expect now3 10
+# SAVE guarda los cuatro; parado, nada se mueve
+btn 7 1
+btn 7 0
+btn 10 1
+btn 10 0
+run 100
+expect now3 50
+reboot
+expect now3 50
+btn 10 1
+btn 10 0
+run 825
+expect head 6
+expect now0 32
+expect now1 65
+expect now3 10

@@ -11,37 +11,7 @@ volatile int g_len = 16, g_bpm = 100, g_swing = 0, g_playing, g_head = -1;
 volatile uint32_t g_play_seq;
 int g_cursor, g_mode, g_octave;
 volatile int g_rec, g_follow, g_erase;
-volatile int g_knob[NKNOBS];
-
-/* ---- el vaivén de Mano (KNOB3): donde se deja la rueda, manda; el ir y volver se repite en cada vuelta ----------
- * Con el patrón en marcha, el primer movimiento empieza a escuchar una vuelta; mientras, suena la mano. Al acabar
- * queda, por paso, cuánto se alejó del camino entre donde estaba (A) y donde se dejó (B): llevar la rueda a un sitio
- * y dejarla no deja nada; ir y volver, sí. Suena B más ese desvío, en línea recta de paso a paso: sin saltos, tampoco
- * al volver al paso 1. Tocar la rueda en marcha empieza de nuevo; con el patrón parado solo mueve B.
- * La rueda la escribe el bucle (g_knob, mano_from, mano_touch); lo demás, el audio. */
-static volatile int8_t mano_loop[SEQ_STEPS];         /* el desvío de cada paso, -100..100 (lo guarda SAVE) */
-static volatile float mano_dev;                      /* el desvío de este momento (0: parado, o mientras se toca) */
-static volatile uint32_t mano_touch;                 /* sube con cada movimiento de la rueda */
-static volatile int mano_from;                       /* dónde estaba antes de ese movimiento */
-static uint32_t mano_seen;
-static int mano_hand, mano_count, mano_quiet, mano_a;   /* escuchando; pasos escuchados; pasos sin tocar; A */
-static uint32_t mano_mask;                           /* los pasos escuchados */
-static uint8_t mano_rec[SEQ_STEPS];
-#define MANO_QUIET 2                                 /* si al acabar la vuelta aún se está moviendo, espera a esto */
-#define MANO_MIN 6                                   /* un desvío menor (3 clics) no es un vaivén: es afinar */
-
-float mano_now(void) { return m_clampf((float)g_knob[K_MANO] + mano_dev, 0.0f, 100.0f); }
-int moine_mano(void) { return (int)(mano_now() + 0.5f); }
-
-static void mano_clear(void)
-{
-    int i;
-    for (i = 0; i < SEQ_STEPS; i++)
-        mano_loop[i] = 0;
-    mano_dev = 0.0f;
-    mano_hand = 0;
-    mano_seen = mano_touch;
-}
+volatile int g_knob[NKNOBS];                         /* donde está cada rueda; lo que suena, knob_now (vaiven.c) */
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
 static const int KNOB_START[NKNOBS] = {30, 45, 40, 50};   /* Espacio al 50 % (v1.8) */
@@ -213,7 +183,7 @@ void moine_init(uint32_t sample_rate)
     g_saved_until = 0;
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
-    mano_clear();
+    vaiven_clear();
     q_write = q_read = 0;
     a_write = a_read = 0;
     btn_held = 0;
@@ -497,13 +467,9 @@ void moine_encoder(int enc, int detents)
     }
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4: {
         int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Mano, Espacio */
-        int from = k == K_MANO ? moine_mano() : g_knob[k];   /* Mano, desde donde suena: sin salto al tocarla */
+        int from = moine_knob_now(k);                /* desde donde suena: sin salto al tocarla */
         g_knob[k] = clampi(from + KNOB_STEP * detents, 0, 100);
-        if (k == K_MANO) {
-            mano_from = from;
-            mano_touch = mano_touch + 1u;
-            mano_dev = 0.0f;
-        }
+        vaiven_touch(k, from);
         break;
     }
     default:
@@ -582,97 +548,34 @@ static void tape_record(int note)
     }
 }
 
-static void mano_commit(void)                        /* se acabó de escuchar: el vaivén, si lo hay */
-{
-    int b = g_knob[K_MANO], lo = mano_a < b ? mano_a : b, hi = mano_a < b ? b : mano_a, i, big = 0;
-    for (i = 0; i < SEQ_STEPS; i++) {
-        int v = mano_rec[i], d = !(mano_mask >> i & 1u) ? 0 : v > hi ? v - hi : v < lo ? v - lo : 0;
-        mano_loop[i] = (int8_t)d;
-        if (d >= MANO_MIN || d <= -MANO_MIN)
-            big = 1;
-    }
-    for (i = 0; i < SEQ_STEPS && !big; i++)
-        mano_loop[i] = 0;
-    mano_hand = 0;
-}
-
-static void mano_listen(void)                        /* ¿se ha movido la rueda? */
-{
-    int i;
-    if (mano_touch == mano_seen)
-        return;
-    mano_seen = mano_touch;
-    if (!g_playing)
-        return;                                      /* parado: solo cambia el punto de apoyo */
-    mano_quiet = 0;
-    mano_dev = 0.0f;
-    if (mano_hand)
-        return;
-    mano_hand = 1;
-    mano_count = 0;
-    mano_mask = 0u;
-    mano_a = mano_from;
-    for (i = 0; i < SEQ_STEPS; i++)
-        mano_loop[i] = 0;
-}
-
-static void mano_step(int head)                      /* empieza un paso */
-{
-    if (mano_hand) {
-        if (mano_count >= g_len && mano_mask >> head & 1u)
-            mano_a = mano_rec[head];                 /* más de una vuelta sin parar: vale la última */
-        mano_rec[head] = (uint8_t)g_knob[K_MANO];
-        mano_mask |= 1u << head;
-        mano_count++;
-        if (mano_count >= g_len && mano_quiet >= MANO_QUIET)
-            mano_commit();
-        mano_quiet++;
-    }
-    mano_dev = mano_hand ? 0.0f : (float)mano_loop[head];
-}
-
-static void mano_glide(void)                         /* dentro del paso: hacia el desvío del siguiente */
-{
-    int h = g_head;
-    float a, t;
-    if (mano_hand || h < 0 || h >= SEQ_STEPS || step_len <= 0.0f)
-        return;
-    a = (float)mano_loop[h];
-    t = m_clampf(1.0f - step_left / step_len, 0.0f, 1.0f);
-    mano_dev = a + ((float)mano_loop[next_of(h)] - a) * t;
-}
-
-/* ---- el metrónomo: una nota corta de madera, afinada (dos senos que se apagan solos). La negra, y la primera del
- * compás una cuarta por encima; por debajo de METRO_SLOW BPM, también las corcheas, más flojas: con las negras tan
- * separadas cuesta mantener el tempo. Con el patrón en marcha lo llevan sus pasos (el swing no lo mueve: solo retrasa
- * las semicorcheas pares); parado, sigue solo. Pasa por el volumen de MASTER y no se graba. */
+/* ---- el metrónomo: un golpe seco, sin nota (Alberto, 27/12/2026: que no empuje a ninguna tonalidad). Un soplo de ruido
+ * muy corto, con los graves y los agudos recortados; siempre el mismo, y solo cambia la fuerza: el primero del compás, más
+ * fuerte; las demás negras, más suaves. Por debajo de METRO_SLOW BPM, también las corcheas, más flojas aún: con las negras
+ * tan separadas cuesta mantener el tempo. No gasta ninguna voz. Con el patrón en marcha lo llevan sus pasos (el swing no lo
+ * mueve: solo retrasa las semicorcheas pares); parado, sigue solo. Pasa por el volumen de MASTER y no se graba. */
 #define METRO_SLOW 80
-#define METRO_HZ_1 1046.5f                           /* Do6, el primer tiempo */
-#define METRO_HZ 784.0f                              /* Sol5, los demás */
-#define METRO_LEVEL 0.20f
-#define METRO_TAU 0.055f                             /* lo que tarda en apagarse, en segundos; el golpe, METRO_TAU_HIT */
-#define METRO_TAU_HIT 0.010f
-static struct { float re, im, c, s; } metro_osc[2];  /* cada seno: un punto que gira y se acerca al centro */
-static int metro_seen, metro_ring, metro_n;          /* metro_n: la corchea que toca, 0..7 */
+#define METRO_1 0.68f                                /* la fuerza: el primero del compás, */
+#define METRO_2 0.45f                                /* las demás negras */
+#define METRO_3 0.22f                                /* y las corcheas */
+#define METRO_TAU 0.009f                             /* lo que tarda en apagarse, en segundos */
+#define METRO_LOW 500.0f                             /* lo que queda del ruido: de METRO_LOW a METRO_HIGH Hz */
+#define METRO_HIGH 3200.0f
+static float metro_env, metro_decay, metro_kh, metro_kl, metro_h, metro_l;
+static uint32_t metro_noise;
+static int metro_seen, metro_n;                      /* metro_n: la corchea que toca, 0..7 */
 static float metro_left;                             /* parado: muestras hasta la siguiente corchea */
 
 static void metro_hit(int n)
 {
-    float sr = (float)sample_rate_u, hz = n == 0 ? METRO_HZ_1 : METRO_HZ, level = n == 0 ? 1.0f : 0.8f;
-    int k;
-    if (n & 1) {
-        if (g_bpm >= METRO_SLOW)
-            return;
-        level = 0.4f;
-    }
-    for (k = 0; k < 2; k++) {
-        float w = 2.0f * M_PI_F * hz * (k ? 4.0f : 1.0f) / sr;   /* (el segundo armónico de una marimba: x4) */
-        float r = m_expf(-1.0f / ((k ? METRO_TAU_HIT : METRO_TAU) * sr));
-        metro_osc[k].c = r * m_cosf(w);
-        metro_osc[k].s = r * m_sinf(w);
-        metro_osc[k].re += METRO_LEVEL * level * (k ? 0.25f : 1.0f);   /* suena im: empieza sin salto, sin clic */
-    }
-    metro_ring = (int)(sr * METRO_TAU * 9.0f);       /* a -78 dB, callado */
+    float sr = (float)sample_rate_u;
+    if ((n & 1) && g_bpm >= METRO_SLOW)
+        return;
+    metro_env = n == 0 ? METRO_1 : n & 1 ? METRO_3 : METRO_2;
+    metro_decay = m_expf(-1.0f / (METRO_TAU * sr));
+    metro_kh = 1.0f - m_expf(-2.0f * M_PI_F * METRO_HIGH / sr);
+    metro_kl = 1.0f - m_expf(-2.0f * M_PI_F * METRO_LOW / sr);
+    metro_h = metro_l = 0.0f;
+    metro_noise = 0x2545F491u;                       /* siempre el mismo ruido: todos los golpes suenan igual */
 }
 
 static float metro_eighth(void) { return (float)sample_rate_u * 30.0f / (float)g_bpm; }
@@ -680,32 +583,26 @@ static float metro_eighth(void) { return (float)sample_rate_u * 30.0f / (float)g
 static void metro_render(float *l, float *r, uint32_t n)
 {
     uint32_t i;
-    int k;
-    if (metro_ring <= 0)
+    if (metro_env <= 0.0f)
         return;
-    for (k = 0; k < 2; k++) {
-        float x = metro_osc[k].re, y = metro_osc[k].im, c = metro_osc[k].c, s = metro_osc[k].s;
-        for (i = 0; i < n; i++) {
-            float t = x * c - y * s;
-            y = x * s + y * c;
-            x = t;
-            l[i] += y;
-            r[i] += y;
-        }
-        metro_osc[k].re = x;
-        metro_osc[k].im = y;
+    for (i = 0; i < n; i++) {
+        float y;
+        metro_noise = metro_noise * 1664525u + 1013904223u;
+        metro_h += metro_kh * ((float)(int32_t)metro_noise * (1.0f / 2147483648.0f) - metro_h);
+        metro_l += metro_kl * (metro_h - metro_l);
+        y = (metro_h - metro_l) * metro_env;
+        metro_env *= metro_decay;
+        l[i] += y;
+        r[i] += y;
     }
-    metro_ring -= (int)n;
-    if (metro_ring <= 0)
-        metro_osc[0].re = metro_osc[0].im = metro_osc[1].re = metro_osc[1].im = 0.0f;
+    if (metro_env < 0.00005f)
+        metro_env = 0.0f;
 }
 
 static void seq_audio_reset(void)
 {
     metro_seen = metro_n = 0;
-    metro_ring = 1;
-    metro_left = 0.0f;
-    metro_render(left, right, 1u);                   /* (calla lo que sonara) */
+    metro_env = metro_left = 0.0f;
     play_seen = g_play_seq;
     running = 0;
     step_left = step_len = 0.0f;
@@ -730,7 +627,7 @@ static void seq_step(void)
     g_head = head;
     if (g_metro && !(head & 1))
         metro_hit(head >> 1 & 7);
-    mano_step(head);                                 /* antes de golpear sus notas */
+    vaiven_step(head);                               /* antes de golpear sus notas */
     el = erase_layer();
     if (el >= 0 && !(el && next_clean))              /* borrando: el paso al que llega, sin lo de ese modo */
         g_step[head] = step_clear_layer(g_step[head], el);
@@ -751,10 +648,15 @@ static void seq_step(void)
     step_left += step_len;
 }
 
+/* El volumen de salida (Alberto, 27/12/2026: con cascos sonaba altísimo y había que tener MASTER casi a cero). El port da el
+ * cuadrado de la posición de MASTER; aquí se eleva otra vez al cuadrado (la parte baja sube mucho más despacio: sitio para
+ * ajustar con cascos) y el tope baja 8 dB. */
+#define OUT_LEVEL 0.4f
+
 void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 {
-    float gain = (float)gain_q12 * (1.0f / 4096.0f);
-    mano_listen();
+    float g = (float)gain_q12 * (1.0f / 4096.0f), gain = g * g * OUT_LEVEL;
+    vaiven_listen();
     /* lo que llega del bucle: notas en directo y el pánico */
     while (q_read != q_write) {
         unsigned ev = queue[q_read % QN];
@@ -773,8 +675,8 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     /* Play y Stop */
     if (g_play_seq != play_seen) {                   /* Play: desde el paso 1, ya */
         play_seen = g_play_seq;
-        if (running && mano_hand)
-            mano_commit();                           /* (Stop y Play en el mismo bloque) */
+        if (running)
+            vaiven_stop();                           /* (Stop y Play en el mismo bloque) */
         running = 0;
         step_left = 0.0f;
         next_clean = 0;
@@ -791,9 +693,7 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         metro_left = step_left + (g_head & 1 ? 0.0f : metro_eighth() * 0.5f);
         running = 0;
         g_head = -1;
-        if (mano_hand)
-            mano_commit();                           /* parar a media vuelta: queda lo hecho hasta aquí */
-        mano_dev = 0.0f;
+        vaiven_stop();
     }
     if (g_metro != metro_seen) {
         metro_seen = g_metro;
@@ -809,7 +709,8 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
                 m = (uint32_t)step_left;             /* hasta el siguiente paso, ni una muestra más */
             if (m == 0u)
                 m = 1u;
-            mano_glide();
+            if (g_head >= 0 && step_len > 0.0f)
+                vaiven_glide(g_head, next_of(g_head), m_clampf(1.0f - step_left / step_len, 0.0f, 1.0f));
             step_left -= (float)m;
         } else if (metro_seen) {
             if (metro_left < 1.0f) {
@@ -978,6 +879,7 @@ int moine_step_jam(int step) { return step >= 1 && step <= SEQ_STEPS ? step_laye
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
+int moine_knob_now(int k) { return k >= 0 && k < NKNOBS ? (int)(knob_now(k) + 0.5f) : -1; }
 int moine_knob(int k) { return k >= 0 && k < NKNOBS ? g_knob[k] : -1; }
 void moine_knob_exact(int k, float pct) { scene_knob_exact(k, pct); }
 void moine_scene_reset(void) { scene_init(now_ms); drawn = 0; }
@@ -1008,9 +910,11 @@ int moine_step_note(int step, int i)
  *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Espacio (0..100),
  *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 (sin capas: todo
  *   de SEQ) también se carga.
- *   140.. el vaivén de Mano, un byte con signo por paso (desde la versión 3; las anteriores, de 140 bytes, sin él). */
-#define SAVE_VERSION 3u                              /* v2: cada nota lleva su capa (bit 7); v3: el vaivén de Mano */
+ *   140.. el vaivén de cada rueda (vaiven.c): 32 bytes con signo, uno por paso, para Materia, Golpe, Mano y Espacio.
+ *   La versión 3 (172 bytes) solo lleva el de Mano; las anteriores (140), ninguno. Todas se siguen cargando. */
+#define SAVE_VERSION 4u                              /* v2: las capas (bit 7); v3: el vaivén de Mano; v4: el de las cuatro */
 #define SAVE_V2_BYTES 140u
+#define SAVE_V3_BYTES 172u
 
 int moine_save_pending(void)
 {
@@ -1021,7 +925,7 @@ int moine_save_pending(void)
 
 uint32_t moine_save_get(uint8_t *dst)
 {
-    int i;
+    int i, k;
     dst[0] = 'M'; dst[1] = 'O'; dst[2] = 'I'; dst[3] = 'N';
     dst[4] = SAVE_VERSION;
     dst[5] = (uint8_t)g_len;
@@ -1035,7 +939,8 @@ uint32_t moine_save_get(uint8_t *dst)
         dst[13 + 4 * i] = (uint8_t)(w >> 8);
         dst[14 + 4 * i] = (uint8_t)(w >> 16);
         dst[15 + 4 * i] = (uint8_t)(w >> 24);
-        dst[SAVE_V2_BYTES + i] = (uint8_t)mano_loop[i];
+        for (k = 0; k < NKNOBS; k++)
+            dst[SAVE_V2_BYTES + SEQ_STEPS * k + i] = (uint8_t)vaiven_get(k, i);
     }
     return MOINE_SAVE_BYTES;
 }
@@ -1049,10 +954,13 @@ void moine_saved(int ok)                             /* el port ya lo guardó (o
 int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale (todo sigue como al encender) */
 {
     uint32_t step[SEQ_STEPS];
-    int i, len, bpm, sw;
+    int i, k, len, bpm, sw, k0, k1;                  /* k0..k1 - 1: las ruedas con vaivén en el registro */
     if (!src || n < SAVE_V2_BYTES || src[0] != 'M' || src[1] != 'O' || src[2] != 'I' || src[3] != 'N' ||
-        src[4] < 1u || src[4] > SAVE_VERSION || (src[4] == 3u && n < MOINE_SAVE_BYTES))
+        src[4] < 1u || src[4] > SAVE_VERSION || (src[4] == 3u && n < SAVE_V3_BYTES) ||
+        (src[4] == 4u && n < MOINE_SAVE_BYTES))
         return -1;
+    k0 = src[4] == 3u ? K_MANO : 0;
+    k1 = src[4] == 4u ? NKNOBS : src[4] == 3u ? K_MANO + 1 : 0;
     len = src[5]; bpm = src[6]; sw = src[7];
     if ((len != 8 && len != 16 && len != 32) || bpm < 40 || bpm > 200 || sw > 75)
         return -1;
@@ -1065,17 +973,21 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
         if (w & ~(src[4] == 1u ? 0x037F7F7Fu : 0x03FFFFFFu))   /* 3 notas (7 bits + su capa) y cuántas (0..3) */
             return -1;
         step[i] = w;
-        if (src[4] == 3u && ((int8_t)src[SAVE_V2_BYTES + i] > 100 || (int8_t)src[SAVE_V2_BYTES + i] < -100))
-            return -1;
+        for (k = k0; k < k1; k++) {
+            int d = (int8_t)src[SAVE_V2_BYTES + (uint32_t)(SEQ_STEPS * (k - k0) + i)];
+            if (d > 100 || d < -100)
+                return -1;
+        }
     }
     for (i = 0; i < SEQ_STEPS; i++)
         g_step[i] = step[i];
     g_len = len; g_bpm = bpm; g_swing = sw;
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = src[8 + i];
-    mano_clear();
-    for (i = 0; i < SEQ_STEPS && src[4] == 3u; i++)
-        mano_loop[i] = (int8_t)src[SAVE_V2_BYTES + i];
+    vaiven_clear();
+    for (k = k0; k < k1; k++)
+        for (i = 0; i < SEQ_STEPS; i++)
+            vaiven_set(k, i, (int8_t)src[SAVE_V2_BYTES + (uint32_t)(SEQ_STEPS * (k - k0) + i)]);
     scene_init(now_ms);                              /* la animación, con el sonido cargado desde el principio */
     drawn = 0;
     return 0;

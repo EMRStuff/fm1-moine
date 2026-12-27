@@ -21,40 +21,63 @@ static void fail(const char *what, double t)
     exit(1);
 }
 
-/* el vaivén de Mano: se repite, sin saltos en ningún punto de la vuelta, y se guarda; lo guardado antes (140 bytes, sin
- * vaivén) se sigue cargando */
-static void vaiven(void)
+/* el vaivén de cada rueda: se repite, sin saltos en ningún punto de la vuelta, y se guarda; lo guardado antes (140 bytes, sin
+ * vaivén; 172, solo el de Mano) se sigue cargando */
+static void vuelta(int k, int from, const char *what)
 {
     static int32_t lr[512];
-    uint8_t r[MOINE_SAVE_BYTES];
-    int i, last, top = 0, low = 100;
-    moine_init(44100);
-    moine_button(MOINE_BTN_PLAY, 1);
-    for (i = 0; i < 1000; i++) {                         /* 100 BPM, 16 pasos: una vuelta, 413 bloques */
-        if (i >= 100 && i < 120) moine_encoder(MOINE_ENC_K3, 1);
-        if (i >= 180 && i < 200) moine_encoder(MOINE_ENC_K3, -1);
-        moine_render(lr, 256, 4096);
-    }
-    last = moine_mano();
-    for (i = 0; i < 1300; i++) {
+    int i, last = moine_knob_now(k), top = 0, low = 100;
+    for (i = 0; i < 1300; i++) {                         /* tres vueltas */
         int m;
         moine_render(lr, 256, 4096);
-        m = moine_mano();
+        m = moine_knob_now(k);
         if (m - last > 4 || last - m > 4)
-            fail("Mano salta al repetir su vaivén", i * 256.0 / 44100.0);
+            fail("una rueda salta al repetir su vaivén", k);
         last = m;
         top = m > top ? m : top;
         low = m < low ? m : low;
     }
-    if (top != 80 || low != 40)
-        fail("el vaivén de Mano no se repite entero", 0);
+    if (top != from + 40 || low != from)
+        fail(what, k);
+}
+
+static void vaiven(int k)
+{
+    static int32_t lr[512];
+    uint8_t r[MOINE_SAVE_BYTES];
+    int i, from;
+    moine_init(44100);
+    from = moine_knob(k);
+    moine_button(MOINE_BTN_PLAY, 1);
+    for (i = 0; i < 1000; i++) {                         /* 100 BPM, 16 pasos: una vuelta, 413 bloques */
+        if (i >= 100 && i < 120) moine_encoder(MOINE_ENC_K1 + k, 1);
+        if (i >= 180 && i < 200) moine_encoder(MOINE_ENC_K1 + k, -1);
+        moine_render(lr, 256, 4096);
+    }
+    vuelta(k, from, "el vaivén no se repite entero");
     moine_save_get(r);
     moine_init(44100);
-    if (moine_load(r, 140) == 0)
-        fail("acepta un registro nuevo cortado", 0);
+    if (moine_load(r, MOINE_SAVE_BYTES - 1) == 0)
+        fail("acepta un registro nuevo cortado", k);
+    if (moine_load(r, MOINE_SAVE_BYTES) != 0)
+        fail("no carga lo que guardó", k);
+    moine_button(MOINE_BTN_PLAY, 0);
+    moine_button(MOINE_BTN_PLAY, 1);
+    vuelta(k, from, "el vaivén guardado no vuelve entero");
+    if (k == 2) {                                        /* la versión 3: solo el de Mano, a partir del byte 140 */
+        memmove(r + 140, r + 140 + 64, 32);
+        r[4] = 3;
+        moine_init(44100);
+        if (moine_load(r, 171) == 0 || moine_load(r, 172) != 0)
+            fail("no carga bien lo guardado con la versión 3", k);
+        moine_button(MOINE_BTN_PLAY, 0);
+        moine_button(MOINE_BTN_PLAY, 1);
+        vuelta(k, from, "el vaivén de la versión 3 no vuelve entero");
+    }
     r[4] = 2;
-    if (moine_load(r, 140) != 0 || moine_knob(2) != 40)
-        fail("no carga lo guardado con la versión anterior", 0);
+    moine_init(44100);
+    if (moine_load(r, 140) != 0 || moine_knob(k) != from)
+        fail("no carga lo guardado con la versión 2", k);
 }
 
 int main(int argc, char **argv)
@@ -128,11 +151,13 @@ int main(int argc, char **argv)
             if (band[MOINE_W * 24] != 0x5AA5)
                 fail("la pantalla escribe fuera de su franja", t);
         }
-        if (moine_mano() < 0 || moine_mano() > 100)
-            fail("Mano fuera de sitio", t);
+        for (i = 0; i < 4; i++)
+            if (moine_knob_now((int)i) < 0 || moine_knob_now((int)i) > 100)
+                fail("una rueda fuera de sitio", t);
         blocks++;
     }
-    vaiven();
+    for (i = 0; i < 4; i++)
+        vaiven((int)i);
     /* después de todo eso: el pánico calla y una nota vuelve a sonar */
     moine_init(44100);
     moine_panic();

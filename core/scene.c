@@ -547,7 +547,7 @@ static void raw_update(void)                         /* S[i].value: las ruedas d
 {
     int i;
     for (i = 0; i < 4; i++) {
-        float v = i == K_MANO ? mano_now() : (float)g_knob[i];   /* el reloj de Mano se mueve con su vaivén */
+        float v = knob_now(i);                       /* los relojes se mueven con su vaivén */
         if (v != raw_seen[i])
             raw_seen[i] = raw[i] = v;
     }

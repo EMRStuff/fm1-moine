@@ -142,7 +142,16 @@ int cursor_view(void);                               /* el paso que enseña el c
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
 enum { K_MATERIA, K_GOLPE, K_MANO, K_ESPACIO, NKNOBS };
 extern volatile int g_knob[NKNOBS];
-float mano_now(void);                                /* Mano como suena ahora: la rueda más su vaivén (moine.c) */
+/* el vaivén de las cuatro ruedas (vaiven.c). El sonido y la pantalla leen knob_now, no g_knob */
+float knob_now(int k);                               /* la rueda como suena ahora: donde está más su vaivén, 0..100 */
+void vaiven_clear(void);
+void vaiven_touch(int k, int from);                  /* el bucle: se ha girado */
+void vaiven_listen(void);                            /* el audio: en cada bloque, */
+void vaiven_step(int head);                          /* al empezar cada paso, */
+void vaiven_glide(int step, int next, float t);      /* dentro de él, */
+void vaiven_stop(void);                              /* y al parar */
+int vaiven_get(int k, int step);                     /* SAVE */
+void vaiven_set(int k, int step, int d);
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
 #define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */

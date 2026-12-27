@@ -1,0 +1,20 @@
+# Versiones de Moine
+
+Una línea por cada firmware instalado en el FM-1. ⭐ = **hito**: una versión que funciona bien y a la que se puede volver.
+Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
+
+| Versión | Fecha | Qué cambió | Archivo para M-UPGRADE |
+|---|---|---|---|
+| ⭐ **1.9.6** | 27/12/2026 | **HITO 1. Todo funciona bien.** La pantalla de entrada sale en azul o rosa, según el color guardado | `moine-1.9.6-mupgrade.fwsc` |
+| 1.9.5 | 27/12/2026 | El grid marca en gris claro el principio de cada tiempo y del compás | `moine-1.9.5-mupgrade.fwsc` |
+| 1.9.4 | 27/12/2026 | Metrónomo, manteniendo GLO | `moine-1.9.4-mupgrade.fwsc` |
+| 1.9.3 | 27/12/2026 | En SEQ, mantener REC borra al paso | `moine-1.9.3-mupgrade.fwsc` |
+| 1.9.2 | 27/12/2026 | Pantalla arreglada. Al encender, siempre JAM | `moine-1.9.2-mupgrade.fwsc` |
+| 1.9 | 27/12/2026 | La primera en el aparato. **No usar: la pantalla sale rota** | `moine-1.9-mupgrade.fwsc` |
+
+## Cómo volver a una versión
+
+Pídeselo a Claude ("vuelve al hito 1") o instala su archivo de `versiones/` con M-UPGRADE.
+Se cambia solo el programa. Ojo con lo guardado con SAVE: una versión antigua puede no entender lo que guardó una más nueva; en ese caso arranca vacía.
+
+El código de cada hito también está marcado en git: `hito-1` = v1.9.6.

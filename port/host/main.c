@@ -28,7 +28,7 @@
  *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
  *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM),
  *                     theme (0 azul, 1 rosa), splash (1: se ve la pantalla de entrada),
- *                     mano (Mano como suena ahora, con su vaivén: 0..100)
+ *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -161,7 +161,7 @@ static int value_of(const char *w)
     if (!strcmp(w, "length")) return moine_length();
     if (!strcmp(w, "tempo")) return moine_tempo();
     if (!strcmp(w, "swing")) return moine_swing();
-    if (!strcmp(w, "mano")) return moine_mano();      /* Mano como suena ahora, con su vaivén */
+    if (!strncmp(w, "now", 3)) return moine_knob_now(atoi(w + 3));   /* con su vaivén */
     if (!strcmp(w, "playing")) return moine_playing();
     if (!strcmp(w, "head")) return moine_head();
     if (!strcmp(w, "voices")) return moine_voices_active();
@@ -237,8 +237,8 @@ int main(int argc, char **argv)
         } else if (!strcmp(w, "wavstop")) wav_close();
         else if (!strcmp(w, "master")) moine_master(master = (uint32_t)atoi(a));
         else if (!strcmp(w, "expect")) check(n, a, value_of(a), b);
-        else if (!strcmp(w, "loud")) check(n, "suena", peak > 800000, 1);       /* > -20 dB */
-        else if (!strcmp(w, "quiet")) check(n, "silencio", peak < 2000, 1);
+        else if (!strcmp(w, "loud")) check(n, "suena", peak > 205000, 1);       /* > -32 dB, con MASTER al 80 % */
+        else if (!strcmp(w, "quiet")) check(n, "silencio", peak < 520, 1);
         else if (!strcmp(w, "stereo")) check(n, "estéreo", side > peak / 10, 1);   /* los lados, distintos */
         else if (!strcmp(w, "mono")) check(n, "mono", side <= peak / 1000, 1);   /* los lados, iguales */
         else if (!strcmp(w, "level")) {                  /* el pico desde el último run, en dB (0 dB = el máximo) */

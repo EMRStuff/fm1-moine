@@ -4,3 +4,5 @@ app/build/
 app/web/
 # copias de consulta de otros proyectos (no son nuestras)
 refs/
+# los firmwares guardados, uno por versión (tools/archivar.sh); la lista, en docs/VERSIONES.md
+versiones/

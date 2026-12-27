@@ -155,6 +155,9 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - v1.9 (2026-12-27, pedida por Alberto; Claude la apuntó en `DISENO.md` con su permiso): pantalla de entrada (`moine_splash`, `core/logo.h` de
   `tools/logo_vector.py`), themes (`core/theme.h`, GLO, objeto OBJ_THEME aparte de SAVE), versión en
   `core/version.h`, el cursor de JAM siempre en marcha al entrar.
+- **Versiones e hitos** (pedido por Alberto, 2026-12-27): cada imagen que se instala lleva un número nuevo, se guarda con
+  `tools/archivar.sh X.Y.Z` en `versiones/` (fuera de git; nunca se reemplaza ni se borra) y se apunta en `docs/VERSIONES.md` con
+  una línea sencilla. Los hitos los decide Alberto; llevan ⭐ y una etiqueta de git (`hito-1` = v1.9.6).
 - v1.9.6 (2026-12-27), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
   tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
   `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).

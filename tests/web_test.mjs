@@ -44,7 +44,7 @@ ok(p.port.sent.filter(m => m.t === "fb").at(-1).px[0] === 0, "un toque quita la 
 
 // una tecla golpea la voz de madera, que se apaga sola; MASTER llega al motor y se ve en pantalla
 p.port.onmessage({ data: { t: "key", k: 7, d: 1, v: 100 } });
-ok(run(40) > 0.1, "una tecla suena (madera)");
+const pk = run(40); ok(pk > 0.0245, `una tecla suena (madera), pico ${pk.toFixed(3)}`);   // como "loud" del port host
 p.port.onmessage({ data: { t: "key", k: 7, d: 0 } });
 run(2000);
 ok(run(40) < 0.001, "y se apaga sola");

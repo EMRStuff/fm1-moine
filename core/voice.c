@@ -172,7 +172,7 @@ static float width_now;                              /* la apertura del estéreo
 static float cal_c, cal_d, cal_b, cal_off, cal_nrm;  /* el Calor de ahora (ver calor_set) */
 
 /* Espacio, 0..1: cuánto abierto (y movido), con una curva que sube rápido al principio, y cuánto Calor (al revés) */
-static float espacio(void) { return (float)g_knob[K_ESPACIO] * 0.01f; }
+static float espacio(void) { return knob_now(K_ESPACIO) * 0.01f; }
 static float espacio_open(void) { float x = espacio(); return x * (2.0f - x); }
 static float calor(void) { return 1.0f - espacio(); }
 
@@ -317,8 +317,8 @@ static float ease(float a, float b, float t) { return a + (b - a) * (0.5f - 0.5f
 
 static void targets(const voice_t *p, target_t *t)
 {
-    float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
-    float h = mano_now() * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
+    float m = knob_now(K_MATERIA) * 0.01f, g = knob_now(K_GOLPE) * 0.01f;
+    float h = knob_now(K_MANO) * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
     if (p->string) {
         /* la cuerda: de blanda y oscura a fina y brillante (la rigidez, en structure). Si Materia ya está en el
          * objeto, la nota sigue siendo cuerda: la más fina */
@@ -404,7 +404,7 @@ static void apply(voice_t *p)
     rings_resonator_update(&p->res);
     p->lp_on = p->sm_glass > 0.002f;
     if (p->lp_on) {                                  /* el paso bajo del cristal: el corte, con la nota */
-        float f0 = p->res.frequency * sample_rate, g = (float)g_knob[K_GOLPE] * 0.01f;
+        float f0 = p->res.frequency * sample_rate, g = knob_now(K_GOLPE) * 0.01f;
         float shut = m_clampf(GLASS_LP_HARM * f0, GLASS_LP_MIN, GLASS_LP_MAX) * m_exp2f(GLASS_LP_GOLPE * g * p->tail);
         float fc = GLASS_LP_OPEN * m_exp2f(p->sm_glass * m_log2f(shut * (1.0f / GLASS_LP_OPEN)));
         p->lp_k = 1.0f - m_expf(-2.0f * M_PI_F * GLASS_LP_TWO * m_clampf(fc, 20.0f, GLASS_LP_OPEN) / sample_rate);
@@ -418,11 +418,11 @@ static void apply(voice_t *p)
 static void strike(voice_t *p, int note, int live)
 {
     int fresh = !p->awake || p->note != note;        /* desde el silencio o cortada: sin nada que suavizar */
-    float g = (float)g_knob[K_GOLPE] * 0.01f;
+    float g = knob_now(K_GOLPE) * 0.01f;
     float freq, fc, nf, nq, bright;
     target_t t;
     if (fresh)                                       /* cuerda u objeto: lo elige la nota al empezar */
-        p->string = g_knob[K_MATERIA] * 0.01f < MATERIA_CUERDA;
+        p->string = knob_now(K_MATERIA) * 0.01f < MATERIA_CUERDA;
     p->note = note;
     targets(p, &t);
     p->sm_structure = t.structure;                   /* el golpe toma las ruedas tal como están */
@@ -498,7 +498,7 @@ int voices_play(int note, int live)
     for (v = 0; v < NVOICES; v++)
         if (voice[v].awake && voice[v].note == note) {
             int keep = live || held(&voice[v]);
-            if (voice[v].string != (g_knob[K_MATERIA] * 0.01f < MATERIA_CUERDA))
+            if (voice[v].string != (knob_now(K_MATERIA) * 0.01f < MATERIA_CUERDA))
                 cut(&voice[v]);                      /* ha cruzado el 25 %: la nota vieja se apaga, la nueva es otra */
             strike(&voice[v], note, keep);
             return 1;
@@ -694,7 +694,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
 /* el redoble (Mano a la derecha): cada cuántas muestras, a tempo del Grid; 0 si Mano no está en el redoble */
 static float roll_every(void)
 {
-    float h = mano_now() * 0.01f, beat = 60.0f / (float)g_bpm * sample_rate;   /* una negra */
+    float h = knob_now(K_MANO) * 0.01f, beat = 60.0f / (float)g_bpm * sample_rate;   /* una negra */
     if (h >= MANO_REDOBLE_32) return beat * 0.125f;  /* fusas */
     if (h >= MANO_REDOBLE_16) return beat * 0.25f;   /* semicorcheas */
     if (h >= MANO_REDOBLE_8) return beat * 0.5f;     /* corcheas */

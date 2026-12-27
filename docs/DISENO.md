@@ -10,7 +10,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
 - v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
 - v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
-- v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de Mano (KNOB3) que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
+- v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de las ruedas KNOB1-4, que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -22,7 +22,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
-  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano con su vaivén, y Espacio), el tempo y el swing.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
@@ -134,7 +134,7 @@ Decididas. Por su nombre en el aparato:
 
 | Rueda | Posición | Función |
 |---|---|---|
-| MASTER | arriba izquierda | Volumen (la única con tope) |
+| MASTER | arriba izquierda | Volumen (la única con tope). Con el tope más bajo y la primera mitad del recorrido muy suave, para poder ajustar con cascos (decidido por Alberto el 27/12/2026) |
 | SELECT | arriba derecha | Tempo (40–200 BPM, arranca en 100) |
 | ALGORITHM | abajo derecha | Swing (0–75 %, arranca en 0) |
 | PRESETS | abajo izquierda | Cursor del patrón |
@@ -171,6 +171,15 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
   - Entre esos puntos el sonido cambia poco a poco. La pantalla muestra el nombre de la zona.
 - **Cristal sin chirrido** (decidido por Alberto el 23/12/2026): del metal (62,5 %) al cristal (100 %), un filtro suave sin resonancia se va cerrando solo, con una curva, y el cristal pierde algo de brillo. El usuario no toca el filtro. El corte sigue a la nota (las graves y las agudas se suavizan igual), y el golpe seco lo abre un poco en el ataque para no perder el "tic". Madera, metal y cuerda no cambian.
 
+**El vaivén, igual en las cuatro ruedas (KNOB1-4)** (decidido por Alberto el 27/12/2026; empezó solo en KNOB3). El movimiento de una rueda se repite solo en cada vuelta del patrón, sin botón de grabar. **Donde se deja la rueda, manda.**
+- Con el patrón en marcha, el sinte escucha durante una vuelta desde que se empieza a mover la rueda. Mientras, suena la mano.
+- Llevar la rueda a un sitio y dejarla es una decisión: todo el patrón se queda ahí y no se repite nada.
+- Ir y volver es un vaivén: se repite en los mismos pasos, apoyado en el punto donde se dejó la rueda. Se desliza de paso a paso y no salta al volver al paso 1.
+- Mover la rueda otra vez con el patrón en marcha parte de lo que suena y sustituye su vaivén anterior. Si se sigue moviendo más de una vuelta, vale la última. Pasarse menos de 3 clics y corregir no cuenta.
+- **Con el patrón parado no se borra nada:** girar la rueda solo cambia el punto de apoyo. Parar a media vuelta deja lo hecho hasta ahí.
+- Afecta también a lo que se toca en directo, igual en JAM y en SEQ. El reloj de cada rueda se mueve con su vaivén.
+- Cada rueda lleva el suyo: tocar una no cambia el de las demás. Las reglas y los ajustes son los mismos para las cuatro.
+
 **Golpe (KNOB2): con qué lo tocas.** De entrada suave a golpe seco.
 - Izquierda: yema o mazo blando. El ruido de Plaits entra poco a poco, sordo y grave. Rings Position en el centro (redondo). Brightness baja un poco.
 - Centro: pellizco. Ataque rápido y medio brillante.
@@ -186,13 +195,6 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
   - Tocando en directo, el redoble dura lo que mantienes la tecla. Al soltar, la nota se apaga con su cola.
   - En las notas del patrón (cada nota es un disparo), el redoble dura un tiempo máximo y se apaga como una ola. Ese tiempo se ajusta de oído.
   - El redoble usa la misma voz: no gasta voces extra.
-- **El vaivén** (decidido por Alberto el 27/12/2026): el movimiento de KNOB3 se repite solo en cada vuelta del patrón, sin botón de grabar. **Donde se deja la rueda, manda.**
-  - Con el patrón en marcha, el sinte escucha durante una vuelta desde que se empieza a mover la rueda. Mientras, suena la mano.
-  - Llevar la rueda a un sitio y dejarla es una decisión: todo el patrón se queda ahí y no se repite nada.
-  - Ir y volver es un vaivén: se repite en los mismos pasos, apoyado en el punto donde se dejó la rueda. Se desliza de paso a paso y no salta al volver al paso 1.
-  - Mover la rueda otra vez con el patrón en marcha parte de lo que suena y sustituye el vaivén anterior. Si se sigue moviendo más de una vuelta, vale la última. Pasarse menos de 3 clics y corregir no cuenta.
-  - **Con el patrón parado no se borra nada:** girar la rueda solo cambia el punto de apoyo. Parar a media vuelta deja lo hecho hasta ahí.
-  - Afecta también a lo que se toca en directo, igual en JAM y en SEQ. El reloj de KNOB3 se mueve con él.
 - Golpe suave + redoble = pad, una ola continua sin siseo. Golpe seco + apagado = percusión seca.
 - **Caída de tono** (decidido por Alberto el 23/12/2026): como en una percusión de verdad, al golpear la nota empieza un poco más aguda y baja a su sitio al apagarse, siguiendo la fuerza con la que vibra el objeto. No es un mando aparte: sale sola de Mano.
   - Apagado: cae rápido (golpe corto con "bup"). Libre: cae despacio con la cola. Redoble: el tono se queda un poco arriba mientras dura y cae al parar.
@@ -222,7 +224,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración (pulsar HOME con SEL mantenido no cambia el cursor).
 - GLO, toque corto: cambia al theme siguiente, al soltar. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
 - **GLO, mantenido medio segundo: metrónomo sí / no** (decidido por Alberto el 27/12/2026). Su luz se queda encendida mientras suena.
-  - Melódico, no una claqueta: una nota corta de madera, a un volumen medio, por debajo de las notas. El primer tiempo del compás, más agudo (Do); los demás, Sol.
+  - Un golpe seco, **sin nota reconocible**, para que no empuje a ninguna tonalidad. Siempre el mismo sonido: solo cambia la fuerza, un poco más fuerte el primer tiempo del compás y más suaves los demás. No gasta ninguna de las 3 voces.
   - Marca las negras. Por debajo de 80 BPM, también las corcheas, más flojas.
   - Con el patrón en marcha va con sus pasos; parado, sigue solo. No se graba ni se guarda, y al encender está apagado.
 - El resto de botones, sin uso en v1.

@@ -5,6 +5,7 @@ Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
 
 | Versión | Fecha | Qué cambió | Archivo para M-UPGRADE |
 |---|---|---|---|
+| 1.10.1 | 28/12/2026 | *(Guardada, sin instalar.)* En SEQ, un toque de REC vacía la casilla entera, también lo de JAM. Fuera las notas de encima del KNOB4 | `moine-1.10.1-mupgrade.fwsc` |
 | 1.10 | 27/12/2026 | La pantalla gasta bastante menos y se ve igual | `moine-1.10-mupgrade.fwsc` |
 | 1.9.9 | 27/12/2026 | Los acordes seguidos gastan menos y suenan igual. SEL + HOME enseña también lo que gasta la pantalla (LCD) y las imágenes por segundo (FPS) | `moine-1.9.9-mupgrade.fwsc` |
 | 1.9.8 | 27/12/2026 | Arco en las ruedas que se mueven solas. Las teclas se iluminan con el patrón. Reiniciar: GLO 5 segundos. El metrónomo calla en pausa. Ruedas al 50 % de fábrica | `moine-1.9.8-mupgrade.fwsc` |

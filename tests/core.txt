@@ -1728,3 +1728,88 @@ btn 9 0
 run 3200
 btn 11 0
 expect notes10 1
+
+# v1.9.4: GLO mantenido 0,5 s enciende y apaga el metrónomo; un toque sigue siendo el theme, al soltar
+reset
+expect metro 0
+btn 5 1
+expect theme 0
+btn 5 0
+expect theme 1
+expect metro 0
+btn 5 1
+run 400
+expect metro 0
+run 150
+expect metro 1
+expect leds 32
+btn 5 0
+expect theme 1
+# parado, sigue solo. A 100 BPM, una negra cada 600 ms y nada entre medias (la primera sonó al encenderlo)
+run 420
+run 60
+quiet
+run 100
+level metronomo
+loud
+expect voices 0
+run 400
+run 60
+quiet
+# con el patrón (vacío) en marcha, en sus pasos 1, 5, 9 y 13
+btn 10 1
+btn 10 0
+run 60
+loud
+run 440
+run 60
+quiet
+run 100
+expect head 5
+loud
+# al parar sigue, sin perder el paso
+btn 10 1
+btn 10 0
+run 380
+run 60
+quiet
+run 130
+loud
+# más lento de 80 BPM, también las corcheas, más flojas
+enc 0 -40
+expect tempo 60
+run 5000
+btn 10 1
+btn 10 0
+run 60
+loud
+run 380
+run 40
+quiet
+run 100
+level corchea
+expect head 3
+# otra vez mantenido: fuera
+btn 5 1
+run 600
+btn 5 0
+expect metro 0
+expect leds 1024
+expect theme 1
+run 1000
+run 2000
+quiet
+# para comparar: una nota de la casa
+btn 10 1
+btn 10 0
+key 7 1
+run 100
+level nota
+key 7 0
+# en la pantalla de entrada, ese toque solo la quita
+splash
+btn 5 1
+run 700
+btn 5 0
+expect metro 0
+expect theme 1

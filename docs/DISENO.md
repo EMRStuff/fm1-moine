@@ -219,7 +219,11 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
 - Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido en marcha borra al paso lo de SEQ, y mantenido 3 s con el patrón parado borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración (pulsar HOME con SEL mantenido no cambia el cursor).
-- GLO: cambia al theme siguiente. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
+- GLO, toque corto: cambia al theme siguiente, al soltar. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
+- **GLO, mantenido medio segundo: metrónomo sí / no** (decidido por Alberto el 27/12/2026). Su luz se queda encendida mientras suena.
+  - Melódico, no una claqueta: una nota corta de madera, a un volumen medio, por debajo de las notas. El primer tiempo del compás, más agudo (Do); los demás, Sol.
+  - Marca las negras. Por debajo de 80 BPM, también las corcheas, más flojas.
+  - Con el patrón en marcha va con sus pasos; parado, sigue solo. No se graba ni se guarda, y al encender está apagado.
 - El resto de botones, sin uso en v1.
 
 ## 7. Pantalla v1

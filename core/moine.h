@@ -41,7 +41,7 @@ void moine_toast(const char *text);                  /* un mensaje corto del por
 void moine_splash(void);
 int moine_splash_now(void);                          /* 1: se ve (o se va a ver) la de entrada */
 
-/* el theme (los colores, core/theme.h): 0 azul (el de partida), 1 rosa. GLO pasa al siguiente. Se guarda solo, sin
+/* el theme (los colores, core/theme.h): 0 azul (el de partida), 1 rosa. Un toque de GLO pasa al siguiente. Se guarda solo, sin
  * SAVE: moine_theme_pending da el número que hay que guardar (una vez, cuando se deja de tocar GLO) o -1. Al
  * encender, después de moine_init, el port le da el guardado a moine_theme_set (si no vale, no cambia nada). */
 int moine_theme(void);
@@ -103,6 +103,7 @@ int moine_step_note(int step, int i);                /* la nota i del paso (MIDI
 const char *moine_toast_now(void);                   /* "" si no hay */
 int moine_saved_now(void);                           /* 1: "SAVED" en pantalla */
 int moine_rec(void);                                 /* 1: grabando en JAM (la luz de REC) */
+int moine_metro(void);                               /* 1: suena el metrónomo (GLO mantenido) */
 int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */
 int moine_cursor_view(void);                         /* el paso que enseña el cursor, 1..32 */
 int moine_step_jam(int step);                        /* cuántas notas del paso (1..32) están grabadas en JAM */

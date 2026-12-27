@@ -3,8 +3,8 @@
 name = "moine"                 # nombre de los archivos: app/build/moine.fwsc
 # PROVISIONAL: identidad del paquete (cada firmware la suya: 73 es Moine); comprobar que nadie la usa. La tercera cifra
 # sube con cada imagen que se instala: M-UPGRADE solo ve esas tres, y con las mismas la da por ya instalada
-# (0: v1.9; 1: v1.9.1; 2: v1.9.2; 3: v1.9.3)
-id_prefix = "FM-1_733"
+# (0: v1.9; 1: v1.9.1; 2: v1.9.2; 3: v1.9.3; 4: v1.9.4)
+id_prefix = "FM-1_734"
 usb_manufacturer = "Moine"
 usb_product = "Moine FM-1"
 # el motor (sonido y dibujo) son unidades aparte a -O2

@@ -179,6 +179,7 @@ static int value_of(const char *w)
     if (!strcmp(w, "splash")) return moine_splash_now();
     if (!strcmp(w, "saved")) return moine_saved_now();
     if (!strcmp(w, "rec")) return moine_rec();
+    if (!strcmp(w, "metro")) return moine_metro();    /* 1: el metrónomo */
     if (!strcmp(w, "follow")) return moine_follow();
     if (!strcmp(w, "view")) return moine_cursor_view();
     if (!strncmp(w, "jam", 3)) return moine_step_jam(atoi(w + 3));

@@ -87,6 +87,12 @@ static int splash_dismiss(void)                      /* 1: se veía la de entrad
 }
 int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 
+/* GLO: un toque, el theme siguiente; mantenido GLO_METRO_MS, el metrónomo sí / no (Alberto, 27/12/2026) */
+static int glo_down, glo_fired, glo_t0_ok;
+static uint32_t glo_t0;
+#define GLO_METRO_MS 500u
+static volatile int g_metro;                         /* 1: suena el metrónomo */
+
 #define NOTE_F3 53                                   /* la primera tecla del FM-1 */
 #define MAX_GESTURE 3                                /* notas por paso (DISENO.md 4.1 y 4.5) */
 
@@ -196,6 +202,7 @@ void moine_init(uint32_t sample_rate)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
     g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
+    glo_down = glo_fired = g_metro = 0;              /* al encender, sin metrónomo */
     rec_tape = 0;
     rec_at = -1;
     save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
@@ -384,6 +391,13 @@ void moine_button(int btn, int down)
             rec_at = -1;
             rec_down = rec_long = 0;
             g_erase = 0;
+        } else if (btn == MOINE_BTN_GLO) {
+            if (glo_down && !glo_fired) {            /* un toque: el theme siguiente */
+                moine_theme_set((g_theme + 1) % NTHEMES);
+                theme_changed = 1;
+                theme_t0_ok = 0;
+            }
+            glo_down = 0;
         } else if (btn == MOINE_BTN_SEL) {
             if (g_mode == MODE_JAM && !sel_combo)
                 g_follow = !g_follow;                /* JAM: SEL = cursor fijo / en marcha (no si fue SEL + HOME) */
@@ -395,10 +409,9 @@ void moine_button(int btn, int down)
         return;
     btn_held |= 1u << btn;
     switch (btn) {
-    case MOINE_BTN_GLO:                              /* el theme siguiente (sitio provisional, Alberto 27/12/2026) */
-        moine_theme_set((g_theme + 1) % NTHEMES);
-        theme_changed = 1;
-        theme_t0_ok = 0;
+    case MOINE_BTN_GLO:                              /* al soltar, el theme siguiente; mantenido, el metrónomo (moine_frame) */
+        glo_down = 1;
+        glo_fired = glo_t0_ok = 0;
         break;
     case MOINE_BTN_HOME:
         if (btn_held >> MOINE_BTN_SEL & 1u) {
@@ -629,8 +642,70 @@ static void mano_glide(void)                         /* dentro del paso: hacia e
     mano_dev = a + ((float)mano_loop[next_of(h)] - a) * t;
 }
 
+/* ---- el metrónomo: una nota corta de madera, afinada (dos senos que se apagan solos). La negra, y la primera del
+ * compás una cuarta por encima; por debajo de METRO_SLOW BPM, también las corcheas, más flojas: con las negras tan
+ * separadas cuesta mantener el tempo. Con el patrón en marcha lo llevan sus pasos (el swing no lo mueve: solo retrasa
+ * las semicorcheas pares); parado, sigue solo. Pasa por el volumen de MASTER y no se graba. */
+#define METRO_SLOW 80
+#define METRO_HZ_1 1046.5f                           /* Do6, el primer tiempo */
+#define METRO_HZ 784.0f                              /* Sol5, los demás */
+#define METRO_LEVEL 0.20f
+#define METRO_TAU 0.055f                             /* lo que tarda en apagarse, en segundos; el golpe, METRO_TAU_HIT */
+#define METRO_TAU_HIT 0.010f
+static struct { float re, im, c, s; } metro_osc[2];  /* cada seno: un punto que gira y se acerca al centro */
+static int metro_seen, metro_ring, metro_n;          /* metro_n: la corchea que toca, 0..7 */
+static float metro_left;                             /* parado: muestras hasta la siguiente corchea */
+
+static void metro_hit(int n)
+{
+    float sr = (float)sample_rate_u, hz = n == 0 ? METRO_HZ_1 : METRO_HZ, level = n == 0 ? 1.0f : 0.8f;
+    int k;
+    if (n & 1) {
+        if (g_bpm >= METRO_SLOW)
+            return;
+        level = 0.4f;
+    }
+    for (k = 0; k < 2; k++) {
+        float w = 2.0f * M_PI_F * hz * (k ? 4.0f : 1.0f) / sr;   /* (el segundo armónico de una marimba: x4) */
+        float r = m_expf(-1.0f / ((k ? METRO_TAU_HIT : METRO_TAU) * sr));
+        metro_osc[k].c = r * m_cosf(w);
+        metro_osc[k].s = r * m_sinf(w);
+        metro_osc[k].re += METRO_LEVEL * level * (k ? 0.25f : 1.0f);   /* suena im: empieza sin salto, sin clic */
+    }
+    metro_ring = (int)(sr * METRO_TAU * 9.0f);       /* a -78 dB, callado */
+}
+
+static float metro_eighth(void) { return (float)sample_rate_u * 30.0f / (float)g_bpm; }
+
+static void metro_render(float *l, float *r, uint32_t n)
+{
+    uint32_t i;
+    int k;
+    if (metro_ring <= 0)
+        return;
+    for (k = 0; k < 2; k++) {
+        float x = metro_osc[k].re, y = metro_osc[k].im, c = metro_osc[k].c, s = metro_osc[k].s;
+        for (i = 0; i < n; i++) {
+            float t = x * c - y * s;
+            y = x * s + y * c;
+            x = t;
+            l[i] += y;
+            r[i] += y;
+        }
+        metro_osc[k].re = x;
+        metro_osc[k].im = y;
+    }
+    metro_ring -= (int)n;
+    if (metro_ring <= 0)
+        metro_osc[0].re = metro_osc[0].im = metro_osc[1].re = metro_osc[1].im = 0.0f;
+}
+
 static void seq_audio_reset(void)
 {
+    metro_seen = metro_n = 0;
+    metro_ring = 1;
+    metro_left = 0.0f;
+    metro_render(left, right, 1u);                   /* (calla lo que sonara) */
     play_seen = g_play_seq;
     running = 0;
     step_left = step_len = 0.0f;
@@ -653,6 +728,8 @@ static void seq_step(void)
         running = 1;
     }
     g_head = head;
+    if (g_metro && !(head & 1))
+        metro_hit(head >> 1 & 7);
     mano_step(head);                                 /* antes de golpear sus notas */
     el = erase_layer();
     if (el >= 0 && !(el && next_clean))              /* borrando: el paso al que llega, sin lo de ese modo */
@@ -710,11 +787,18 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             g_step[at] = step_clear_layer(g_step[at], el);
     }
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
+        metro_n = ((g_head >> 1) + 1) & 7;           /* el metrónomo sigue, sin perder el paso */
+        metro_left = step_left + (g_head & 1 ? 0.0f : metro_eighth() * 0.5f);
         running = 0;
         g_head = -1;
         if (mano_hand)
             mano_commit();                           /* parar a media vuelta: queda lo hecho hasta aquí */
         mano_dev = 0.0f;
+    }
+    if (g_metro != metro_seen) {
+        metro_seen = g_metro;
+        metro_n = 0;                                 /* parado, empieza ya, por el primer tiempo */
+        metro_left = 0.0f;
     }
     while (n) {
         uint32_t m = n < CHUNK ? n : CHUNK, i;
@@ -727,10 +811,20 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
                 m = 1u;
             mano_glide();
             step_left -= (float)m;
+        } else if (metro_seen) {
+            if (metro_left < 1.0f) {
+                metro_hit(metro_n);
+                metro_n = (metro_n + 1) & 7;
+                metro_left += metro_eighth();
+            }
+            if ((float)m > metro_left)
+                m = (uint32_t)metro_left;
+            metro_left -= (float)m;
         }
         for (i = 0; i < m; i++)
             left[i] = right[i] = 0.0f;
         voices_render(left, right, work, m);
+        metro_render(left, right, m);
         for (i = 0; i < m; i++) {
             float sl, sr, a, b;
             gain_now += (gain - gain_now) * 0.004f;  /* el volumen, suavizado (~5 ms) */
@@ -793,6 +887,14 @@ int moine_frame(uint32_t ms)
         g_saved_until = 0;
     if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0)
         g_toast_until = 0;
+    if (glo_down && !glo_t0_ok) {
+        glo_t0 = ms;
+        glo_t0_ok = 1;
+    }
+    if (glo_down && !glo_fired && ms - glo_t0 >= GLO_METRO_MS) {
+        g_metro = !g_metro;                          /* al llegar, sin esperar a soltar */
+        glo_fired = 1;
+    }
     if (theme_changed && !theme_t0_ok) {
         theme_t0 = ms;
         theme_t0_ok = 1;
@@ -861,13 +963,15 @@ int moine_theme_pending(void)
 void moine_dirty_rows(int *y0, int *y1) { *y0 = dirty_y0; *y1 = dirty_y1; }
 
 uint32_t moine_key_leds(void) { return 0; }
-uint32_t moine_button_leds(void)                     /* PLAY mientras suena el patrón */
+uint32_t moine_button_leds(void)                     /* PLAY mientras suena el patrón; REC, grabando; GLO, el metrónomo */
 {
-    return (g_playing ? 1u << MOINE_BTN_PLAY : 0u) | (g_rec ? 1u << MOINE_BTN_REC : 0u);
+    return (g_playing ? 1u << MOINE_BTN_PLAY : 0u) | (g_rec ? 1u << MOINE_BTN_REC : 0u) |
+           (g_metro ? 1u << MOINE_BTN_GLO : 0u);
 }
 const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
 int moine_saved_now(void) { return g_saved_until != 0; }
 int moine_rec(void) { return g_rec; }
+int moine_metro(void) { return g_metro; }
 int moine_follow(void) { return g_follow; }
 int moine_cursor_view(void) { return cursor_view() + 1; }
 int moine_step_jam(int step) { return step >= 1 && step <= SEQ_STEPS ? step_layer_count(g_step[step - 1], 1) : 0; }

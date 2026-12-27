@@ -24,6 +24,8 @@ fi
 
 if [ -f base/tools/build.py ] && [ "${SKIP_APP:-0}" != 1 ]; then
     echo "== 2. app/ en el simulador de fm1-base"
+    ${CC:-cc} -std=gnu11 -O2 -w -Ibase/include -Iapp tests/pantalla_dma.c core/*.c -o "$OUT/pantalla_dma"
+    "$OUT/pantalla_dma"
     python3 base/tools/build.py app --host
     app/build/host/moine_host app/tests/basic.txt app/build/host
 fi

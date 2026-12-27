@@ -19,6 +19,11 @@ static const float CX = 120.0f, CY = 94.0f;
 /* los relojes de las ruedas: la referencia los pone en y = 213; aquí 6 px más arriba, para que no toquen la tira
  * de abajo (el recuadro JAM/SEQ y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
 #define CLOCK_Y 207.0f
+/* el arco de lo que se mueve solo (el vaivén; Alberto, 27/12/2026): una línea fina en el color del theme, por fuera del reloj,
+ * de donde a donde va la aguja. Se abre y se cierra desde la aguja */
+#define ARC_R 19.5f
+#define ARC_W 1.6f
+#define ARC_MIN 0.02f                                /* más corto, no se dibuja */
 #define STR_LEN_MIN 0.7f                             /* la cuerda con Materia al 0 %: el 70 % de su largo al 25 % */
 /* ref: C=[255,140,226],HI=[255,226,247]; aquí, los del theme elegido (theme.h; el rosa es el de la referencia) */
 #define C (THEMES[g_theme].c)
@@ -27,6 +32,7 @@ static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2,
 
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
 static float X[4];                                   /* las ruedas suavizadas, 0..1 */
+static float arc_lo[4], arc_hi[4];                   /* lo que se ve del arco de cada reloj, 0..1 */
 static float raw[4];                                 /* las ruedas tal cual (S[i].value), 0..100 */
 static float raw_seen[4];
 static float tm, spin, c1, cam, uT, hT;
@@ -501,6 +507,9 @@ static void render(uint32_t now)
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
         xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
         dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
+        if (arc_hi[i] - arc_lo[i] > ARC_MIN)
+            dl_arc(x, y, ARC_R, (-120.0f + 240.0f * arc_lo[i]) * PI / 180.0f - PI / 2.0f,
+                   (-120.0f + 240.0f * arc_hi[i]) * PI / 180.0f - PI / 2.0f, ARC_W, THEME_R, THEME_G, THEME_B);
     }
 
     /* tempo (blanco) y swing (rosa), 3 cifras cada uno
@@ -562,13 +571,25 @@ void scene_knob_exact(int k, float pct)
     raw[k] = pct;
 }
 
+static void arcs_move(void)                          /* cada fotograma, hacia el recorrido; sin él, hacia la aguja */
+{
+    int i, lo, hi;
+    for (i = 0; i < 4; i++) {
+        int on = vaiven_range(i, &lo, &hi);
+        if (arc_hi[i] - arc_lo[i] <= ARC_MIN)
+            arc_lo[i] = arc_hi[i] = X[i];            /* cerrado: con la aguja, para abrirse desde ella */
+        arc_lo[i] += ((on ? (float)lo / 100.0f : X[i]) - arc_lo[i]) * 0.2f;
+        arc_hi[i] += ((on ? (float)hi / 100.0f : X[i]) - arc_hi[i]) * 0.2f;
+    }
+}
+
 /* ref: const X=S.map(e=>e.value/100) ... c1=X[0],cam=X[0] ... let uT=X[0]>=.25?1:0 ... let hT=X[0]>=.5?1:0; */
 void scene_init(uint32_t now_ms)
 {
     int i;
     raw_update();
     for (i = 0; i < 4; i++)
-        X[i] = raw[i] / 100.0f;
+        X[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;
     tm = 1.0f;
     for (i = 0; i < 9; i++)
         tm_ph[i] = TMW[i] * tm;
@@ -652,6 +673,7 @@ int scene_draw(uint32_t now, int visible)
     raw_update();
     for (i = 0; i < 4; i++)
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
+    arcs_move();
     hT = raw[0] >= 50.0f ? fminf_(1.0f, hT + dt / 0.5f) : fmaxf_(0.0f, hT - dt / 0.5f);
     uT = raw[0] >= 25.0f ? fminf_(1.0f, uT + dt / 0.45f) : fmaxf_(0.0f, uT - dt / 0.45f);
     k = 1.0f - m_expf(-dt * 5.0f);

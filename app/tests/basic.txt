@@ -185,3 +185,41 @@ tap HOME
 wait 100
 expect theme 0
 shot theme_azul.png
+# v1.9.8: reiniciar (GLO 5 s, KNOB4 a la izquierda) borra también lo guardado en la memoria del aparato
+tap GLO
+turn SELECT 30
+wait 30
+expect tempo 140
+tap EDIT
+wait 30
+expect length 8
+tap SAVE
+wait 2500
+expect theme 1
+reboot
+wait 200
+tap HOME
+wait 100
+expect tempo 140
+expect length 8
+expect theme 1
+press GLO
+wait 5200
+release GLO
+expect ask 1
+shot reinicio.png
+turn K4 -1
+wait 200
+expect ask 2
+wait 3000
+expect ask 0
+expect tempo 100
+expect theme 0
+reboot
+wait 200
+tap HOME
+wait 100
+expect tempo 100
+expect length 16
+expect theme 0
+expect knob0 50

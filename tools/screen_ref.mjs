@@ -180,7 +180,7 @@ document.getElementById('out').textContent=JSON.stringify(res);
 // (la letra es monoespaciada: avance fijo) y en tres filas a 15 px. Una caja común para todas.
 // Las de la pantalla de entrada: más pequeñas, a un tamaño en el que cada letra avanza justo SPLASH_ADV píxeles
 // (así todas caen en un píxel entero y se ven iguales). El color lo pone quien dibuja.
-const SPLASH_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz._-", SPLASH_ADV = 7;
+const SPLASH_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz._-?", SPLASH_ADV = 7;
 export const LETTERS = "CDEFGAB#";                  // los nombres en inglés, sin octava (Alberto, 22/12/2026)
 function letters() { letterSet(LETTERS, FONT, "SCENE_LETTER", "scene_letters.h", `las letras de los nombres de las notas de la tira de abajo (DISENO.md 4.8, v1.5), con la letra del
  * tempo`, "letters"); }

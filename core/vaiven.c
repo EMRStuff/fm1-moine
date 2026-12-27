@@ -32,6 +32,22 @@ float knob_now(int k) { return m_clampf((float)g_knob[k] + vv[k].dev, 0.0f, 100.
 int vaiven_get(int k, int step) { return vv[k].loop[step]; }
 void vaiven_set(int k, int step, int d) { vv[k].loop[step] = (int8_t)d; }
 
+int vaiven_range(int k, int *lo, int *hi)            /* de dónde a dónde va sola, con el sitio donde se dejó dentro */
+{
+    int b = g_knob[k], n = g_len, i, some = 0;
+    *lo = *hi = b;
+    if (vv[k].hand)
+        return 0;                                    /* aún escuchando: no se repite nada */
+    for (i = 0; i < n; i++) {
+        int d = vv[k].loop[i], v = b + d;
+        some |= d;
+        v = v < 0 ? 0 : v > 100 ? 100 : v;
+        if (v < *lo) *lo = v;
+        if (v > *hi) *hi = v;
+    }
+    return some != 0;
+}
+
 static void forget(vaiven_t *v)
 {
     int i;

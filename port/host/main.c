@@ -180,6 +180,9 @@ static int value_of(const char *w)
     if (!strcmp(w, "saved")) return moine_saved_now();
     if (!strcmp(w, "rec")) return moine_rec();
     if (!strcmp(w, "metro")) return moine_metro();    /* 1: el metrónomo */
+    if (!strcmp(w, "ask")) return moine_asking();
+    if (!strcmp(w, "keys")) return (int)moine_key_leds();   /* las teclas iluminadas */
+    if (!strncmp(w, "arc", 3)) { int lo, hi; return moine_knob_range(w[3] - '0', &lo, &hi) ? lo * 1000 + hi : 0; }   /* 20080: de 20 a 80 */
     if (!strcmp(w, "follow")) return moine_follow();
     if (!strcmp(w, "view")) return moine_cursor_view();
     if (!strncmp(w, "jam", 3)) return moine_step_jam(atoi(w + 3));
@@ -222,6 +225,11 @@ int main(int argc, char **argv)
             moine_init(SR);
             if (have_saved) moine_load(saved, sizeof saved);
             moine_theme_set(saved_theme);
+        }
+        else if (!strcmp(w, "ruedas")) {                  /* las cuatro ruedas a la vez, sin girarlas */
+            int p[4], q;
+            if (sscanf(line, "%*s %d %d %d %d", p, p + 1, p + 2, p + 3) == 4)
+                for (q = 0; q < 4; q++) moine_knob_exact(q, (float)p[q]);
         }
         else if (!strcmp(w, "scenenote")) moine_scene_note(atoi(a), b);
         else if (!strcmp(w, "knob")) {

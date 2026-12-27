@@ -89,6 +89,7 @@ uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits
 void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (el color del theme) */
 void dl_begin(void);
 void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles; llena, en su sitio dice "press any button" */
+void dl_ask(int sel);                                /* reiniciar: sel -1 "yes" iluminado, 1 "no", 0 ninguno */
 #define SPLASH_BAR_W 72                              /* la barra: ancho, y sus filas */
 #define SPLASH_BAR_Y 187
 #define SPLASH_BAR_H 3
@@ -152,6 +153,7 @@ void vaiven_glide(int step, int next, float t);      /* dentro de él, */
 void vaiven_stop(void);                              /* y al parar */
 int vaiven_get(int k, int step);                     /* SAVE */
 void vaiven_set(int k, int step, int d);
+int vaiven_range(int k, int *lo, int *hi);            /* la pantalla: 1 si se repite sola, y entre qué valores */
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
 #define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */

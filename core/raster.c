@@ -287,6 +287,37 @@ void dl_splash(int bar)
     small_text(MOINE_W - SPLASH_MARGIN - (int)(sizeof BY - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f), SPLASH_TEXT_Y, BY);
 }
 
+/* ---- reiniciar (GLO 5 s): pantalla limpia, la pregunta y sus dos respuestas; abajo, el reloj de KNOB4 en su sitio de siempre, el
+ * único mando que cuenta: la aguja se inclina hacia la respuesta elegida */
+#define ASK_Y 78                                     /* la pregunta */
+#define ASK_BTN_Y 108.0f                             /* los dos botones, a los lados del centro */
+#define ASK_BTN_W 76.0f
+#define ASK_BTN_H 34.0f
+#define ASK_BTN_GAP 16.0f
+#define ASK_GREY 48                                  /* sin elegir: el gris de las casillas del grid */
+
+static void ask_button(float x, const char *s, int lit)
+{
+    int n = 0;
+    while (s[n]) n++;
+    dl_rect(x, ASK_BTN_Y, x + ASK_BTN_W, ASK_BTN_Y + ASK_BTN_H, lit ? THEME_R : ASK_GREY, lit ? THEME_G : ASK_GREY, lit ? THEME_B : ASK_GREY);
+    small_text((int)x + ((int)ASK_BTN_W - n * (int)(SPLASH_LETTER_ADV + 0.5f)) / 2, (int)(ASK_BTN_Y + ASK_BTN_H * 0.5f) - 6, s);
+}
+
+void dl_ask(int sel)
+{
+    static const char Q[] = "reset everything?";
+    float x = 204.0f, y = 207.0f, h = (float)sel * 40.0f * M_PI_F / 180.0f, xy[4];
+    dl_begin();
+    small_text((MOINE_W - (int)(sizeof Q - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f)) / 2, ASK_Y, Q);
+    ask_button((float)MOINE_W * 0.5f - ASK_BTN_GAP * 0.5f - ASK_BTN_W, "yes", sel < 0);
+    ask_button((float)MOINE_W * 0.5f + ASK_BTN_GAP * 0.5f, "no", sel > 0);
+    dl_arc(x, y, 15.0f, -210.0f * M_PI_F / 180.0f, 30.0f * M_PI_F / 180.0f, 2.6f, THEME_R * 55 / 100, THEME_G * 55 / 100, THEME_B * 55 / 100);
+    xy[0] = x + m_sinf(h) * 4.0f; xy[1] = y - m_cosf(h) * 4.0f;
+    xy[2] = x + m_sinf(h) * 14.0f; xy[3] = y - m_cosf(h) * 14.0f;
+    dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
+}
+
 void dl_text57(int x, int y, const char *s, int r, int g, int b)
 {
     int n = 0;
@@ -473,22 +504,38 @@ static void band_disc(const prim_t *p, int y0, int rows, uint8_t *rgb)
     }
 }
 
-/* el arco del canvas: de a0 a a1 en el sentido de las agujas del reloj (y hacia abajo); el hueco que queda
- * (a1 .. a0 + 2π) tiene que ser de menos de media vuelta (los relojes de mando: hueco de 120°) */
+/* el arco del canvas: de a0 a a1 en el sentido de las agujas del reloj (y hacia abajo), de cualquier largo */
 static void band_arc(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     float hw = p->w * 0.5f, e0x = p->e0x, e0y = p->e0y, e1x = p->e1x, e1y = p->e1y;
+    int small = p->a1 - p->a0 < M_PI_F;              /* menos de media vuelta: el hueco es lo que no está entre las puntas */
     float ro = p->rad + hw + 0.5f, ri = p->rad - hw - 0.5f, ro2 = ro * ro, ri2 = ri > 0.0f ? ri * ri : -1.0f;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
     for (y = ya; y <= yb; y++) {
-        float dy = (float)y + 0.5f - p->cy;
-        for (x = p->x0; x <= p->x1; x++) {
+        float dy = (float)y + 0.5f - p->cy, h2 = ro2 - dy * dy, k2 = ri2 - dy * dy, h;
+        int xa, xb, ha = MOINE_W, hb = 0;                /* de xa a xb, saltando el hueco de dentro, ha..hb */
+        if (h2 <= 0.0f)
+            continue;
+        h = fast_sqrt(h2) + 1.0f;                        /* (1 px de más a cada lado: decide la distancia) */
+        xa = ifloor(p->cx - h);
+        xb = ifloor(p->cx + h);
+        if (xa < p->x0) xa = p->x0;
+        if (xb > p->x1) xb = p->x1;
+        if (k2 > 4.0f) {
+            h = fast_sqrt(k2) - 1.0f;
+            ha = ifloor(p->cx - h) + 1;
+            hb = ifloor(p->cx + h) - 1;
+        }
+        for (x = xa; x <= xb; x++) {
+            if (x == ha && hb > ha)
+                x = hb;
             float dx = (float)x + 0.5f - p->cx, d2 = dx * dx + dy * dy;
             uint32_t v;
             int in_gap;
             if (d2 >= ro2 || d2 <= ri2)                  /* lejos del anillo: ni el arco ni sus puntas */
                 continue;
-            in_gap = (e1x * dy - e1y * dx) > 0.0f && (dx * e0y - dy * e0x) > 0.0f;
+            in_gap = small ? (e0x * dy - e0y * dx) < 0.0f || (dx * e1y - dy * e1x) < 0.0f
+                           : (e1x * dy - e1y * dx) > 0.0f && (dx * e0y - dy * e0x) > 0.0f;
             if (!in_gap) {
                 float d = fast_sqrt(d2) - p->rad;
                 d2 = d * d;

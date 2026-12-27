@@ -4,13 +4,13 @@
  * común de 9 x 12, que empieza -1 px a la derecha y 0 px por debajo de donde empieza el texto. */
 #pragma once
 #include <stdint.h>
-#define SPLASH_LETTER_CHARS "0123456789abcdefghijklmnopqrstuvwxyz._-"
+#define SPLASH_LETTER_CHARS "0123456789abcdefghijklmnopqrstuvwxyz._-?"
 #define SPLASH_LETTER_W 9
 #define SPLASH_LETTER_H 12
 #define SPLASH_LETTER_DX -1
 #define SPLASH_LETTER_DY 0
 #define SPLASH_LETTER_ADV 6.9990081787109375f                  /* el avance de cada letra */
-static const uint8_t SPLASH_LETTER[39][12][9] = {
+static const uint8_t SPLASH_LETTER[40][12][9] = {
     { /* 0 */
         {0,0,0,0,0,0,0,0,0},
         {0,0,130,249,255,255,188,0,0},
@@ -553,6 +553,20 @@ static const uint8_t SPLASH_LETTER[39][12][9] = {
         {0,0,0,0,0,0,0,0,0},
         {0,0,0,0,0,0,0,0,0},
         {0,0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0,0},
+        {0,0,0,0,0,0,0,0,0},
+    },
+    { /* ? */
+        {0,0,130,249,255,213,0,0,0},
+        {0,0,0,0,130,249,228,66,0},
+        {0,0,0,0,0,213,249,130,0},
+        {0,0,0,0,0,213,242,93,0},
+        {0,0,0,213,255,255,156,0,0},
+        {0,0,0,188,228,66,0,0,0},
+        {0,0,0,0,0,0,0,0,0},
+        {0,0,0,213,242,93,0,0,0},
+        {0,0,0,213,242,93,0,0,0},
         {0,0,0,0,0,0,0,0,0},
         {0,0,0,0,0,0,0,0,0},
         {0,0,0,0,0,0,0,0,0},

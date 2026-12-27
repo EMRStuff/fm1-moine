@@ -17,11 +17,12 @@
   - **v1.9.5:** en el grid, el principio de cada tiempo en gris más claro, y el del compás más claro aún. Imagen `moine-1.9.5` (`FM-1_735`).
   - **v1.9.6:** la pantalla de entrada sale con el color del theme guardado (azul o rosa), desde el primer instante. Imagen `moine-1.9.6` (`FM-1_736`).
   - **v1.9.7, instalada:** el vaivén, en las cuatro ruedas KNOB1-4, cada una por su cuenta. Una sola pieza común, `core/vaiven.c`, con los ajustes arriba (valen para las cuatro). SAVE los guarda todos y sigue cargando lo de antes. El metrónomo es un golpe seco sin nota (`METRO_*` en `core/moine.c`). Volumen de salida más bajo y con más recorrido útil para cascos (`OUT_LEVEL`). Imagen `moine-1.9.7` (`FM-1_737`).
+  - **v1.9.8, sin instalar todavía:** el metrónomo calla con el patrón parado; las teclas se iluminan con las notas del patrón; un arco fino en cada reloj marca lo que se repite solo; GLO mantenido 5 s pregunta "reset everything?" y KNOB4 contesta (izquierda "yes", derecha "no"). El estado de partida está en un solo sitio (`default_sound` y `default_panel`, `core/moine.c`): las cuatro ruedas al 50 % y 16 pasos. Imagen `moine-1.9.8` (`FM-1_738`).
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
-- **Pruebas:** motor 455 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
+- **Pruebas:** motor 534 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable:** `build/imagen/moine-1.9.7.fwsc` (identidad `FM-1_737010907`), con `tools/imagen.sh`, y `moine-1.9.7-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_737`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Imagen instalable:** `build/imagen/moine-1.9.8.fwsc` (identidad `FM-1_738010908`), con `tools/imagen.sh`, y `moine-1.9.8-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_738`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 - **Versiones e hitos:** la lista está en `docs/VERSIONES.md`; los archivos, en `versiones/` (solo en este ordenador). Hito 1 = v1.9.6.
@@ -41,6 +42,7 @@
 
 ## 4. Siguiente paso recomendado
 
+1. Probar en el aparato las luces del teclado, los arcos y el reinicio (v1.9.8).
 1. Comprobar en el aparato, con cascos y con el altavoz, el volumen nuevo y el golpe del metrónomo. La pantalla ya sale limpia en el aparato (confirmado por Alberto).
 2. Medir el procesador en el aparato (SEL + HOME: `CPU` y `MAX`), sin tocar nada y con patrón y tres notas a la vez.
 3. En el modo de depuración, las cifras de CPU tapan el icono de la batería o del USB: moverlas.

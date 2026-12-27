@@ -51,7 +51,8 @@ int moine_theme_pending(void);
 /* SAVE (DISENO.md 1): un solo hueco. Al pulsar SAVE, moine_save_pending da 1 (una vez); el port guarda los
  * MOINE_SAVE_BYTES de moine_save_get donde pueda (el FM-1, en su memoria flash) y llama a moine_saved(1): la
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
- * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. */
+ * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. Reiniciar (GLO 5 s, "yes") también pide
+ * guardar: el estado de partida, sin "SAVED". */
 #define MOINE_SAVE_BYTES 268u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
@@ -74,7 +75,7 @@ void moine_band(int y0, int rows, uint16_t *rgb565);     /* filas y0..y0+rows-1 
 void moine_band_rgb(int y0, int rows, uint8_t *rgb);     /* lo mismo en RGB de 8 bits (pruebas) */
 
 /* luces */
-uint32_t moine_key_leds(void);                       /* bit k = tecla k */
+uint32_t moine_key_leds(void);                       /* bit k = tecla k: las notas que toca el patrón */
 uint32_t moine_button_leds(void);                    /* bit b = MOINE_BTN_b */
 
 /* modo de depuración: SEL mantenido + HOME lo enciende y lo apaga. Encendido, la pantalla muestra el % de
@@ -104,7 +105,9 @@ int moine_step_note(int step, int i);                /* la nota i del paso (MIDI
 const char *moine_toast_now(void);                   /* "" si no hay */
 int moine_saved_now(void);                           /* 1: "SAVED" en pantalla */
 int moine_rec(void);                                 /* 1: grabando en JAM (la luz de REC) */
-int moine_metro(void);                               /* 1: suena el metrónomo (GLO mantenido) */
+int moine_metro(void);                               /* 1: el metrónomo, encendido (GLO mantenido); suena con el patrón */
+int moine_asking(void);                              /* la pregunta de reiniciar (GLO 5 s): 0 no se ve, 1 abierta, 2 yes, 3 no */
+int moine_knob_range(int k, int *lo, int *hi);       /* 1: la rueda 0..3 se repite sola, entre lo y hi (0..100) */
 int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */
 int moine_cursor_view(void);                         /* el paso que enseña el cursor, 1..32 */
 int moine_step_jam(int step);                        /* cuántas notas del paso (1..32) están grabadas en JAM */

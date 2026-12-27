@@ -122,7 +122,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.9 Al encender
 - Si hay algo guardado: el patrón, el largo, el sonido, el tempo y el swing tal como se guardaron, y el patrón parado.
-- Si no: patrón vacío, largo 16, tempo 100, swing 0 y el sonido de partida.
+- Si no (o al reiniciar con GLO): patrón vacío, largo 16, tempo 100, swing 0, las cuatro ruedas al 50 % y el theme azul (decidido por Alberto el 27/12/2026).
 - Siempre: parado, modo JAM con el cursor en marcha, el cursor fijo en el paso 1, octava 0, sin grabar.
 
 ### 4.10 Fuera de v1
@@ -144,6 +144,7 @@ Decididas. Por su nombre en el aparato:
 | KNOB4 | derecha, 4.º | Espacio: cerca y caliente → lejos, abierto y limpio |
 
 - KNOB1–4 son macros: cada uno mueve varias cosas a la vez (ver 5.1).
+- **El arco** (decidido por Alberto el 27/12/2026): cuando una rueda KNOB1-4 se repite sola (el vaivén, 5.1), una línea fina en el color del theme, por fuera de su reloj, marca de dónde a dónde se mueve, y la aguja va y viene dentro. Sin arco, no hay nada grabado en esa rueda. Con el patrón parado se queda.
 - Al girar una rueda, la pantalla no muestra su nombre ni su valor (decidido por Alberto el 22/12/2026).
 
 ### 5.1 Qué mueve cada macro por dentro
@@ -209,7 +210,7 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 - El final del recorrido queda libre: más adelante se decide si se añade algo más (ver 9).
 - No hay reverb: el estéreo que se mueve es lo que da la sensación de espacio.
 
-**Sonido de partida (provisional, se ajusta de oído en el simulador):** Materia hacia el 30 % (madera), Golpe 45 %, Mano entre apagado y libre, Espacio 50 % (decidido por Alberto el 23/12/2026).
+**Sonido de partida:** las cuatro ruedas al 50 % (decidido por Alberto el 27/12/2026).
 
 **Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
 1. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
@@ -226,8 +227,12 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **GLO, mantenido medio segundo: metrónomo sí / no** (decidido por Alberto el 27/12/2026). Su luz se queda encendida mientras suena.
   - Un golpe seco, **sin nota reconocible**, para que no empuje a ninguna tonalidad. Siempre el mismo sonido: solo cambia la fuerza, un poco más fuerte el primer tiempo del compás y más suaves los demás. No gasta ninguna de las 3 voces.
   - Marca las negras. Por debajo de 80 BPM, también las corcheas, más flojas.
-  - Con el patrón en marcha va con sus pasos; parado, sigue solo. No se graba ni se guarda, y al encender está apagado.
+  - Suena solo con el patrón en marcha, con sus pasos; con el patrón parado, callado (decidido por Alberto el 27/12/2026). No se graba ni se guarda, y al encender está apagado.
+- **GLO, mantenido 5 segundos: reiniciar el aparato** (decidido por Alberto el 27/12/2026). Pregunta en inglés, "reset everything?", en una pantalla limpia, sin nada superpuesto: "yes" a la izquierda y "no" a la derecha, los dos en gris.
+  - Se contesta solo con KNOB4: un clic hacia el lado del botón. El elegido se ilumina medio segundo con el color del theme, el texto en blanco, y se hace. Mientras pregunta, el resto del panel no hace nada.
+  - "yes" borra el patrón, lo grabado en las ruedas y lo guardado con SAVE, y deja todo como de fábrica (ver 4.9), con el theme azul. "no" no cambia nada, tampoco el metrónomo.
 - El resto de botones, sin uso en v1.
+- **Las teclas se iluminan** con las notas que va tocando el patrón, para ver en qué escala está al improvisar (decidido por Alberto el 27/12/2026). Lo que tocas tú no las enciende. Si una nota cae fuera del teclado con la octava activa, se ilumina la misma nota en la octava más cercana.
 
 ## 7. Pantalla v1
 

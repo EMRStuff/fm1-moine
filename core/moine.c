@@ -14,7 +14,7 @@ volatile int g_rec, g_follow, g_erase;
 volatile int g_knob[NKNOBS];                         /* donde está cada rueda; lo que suena, knob_now (vaiven.c) */
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
-static const int KNOB_START[NKNOBS] = {30, 45, 40, 50};   /* Espacio al 50 % (v1.8) */
+static const int KNOB_START[NKNOBS] = {50, 50, 50, 50};   /* todas en el centro (Alberto, 27/12/2026) */
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
@@ -61,7 +61,17 @@ int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 static int glo_down, glo_fired, glo_t0_ok;
 static uint32_t glo_t0;
 #define GLO_METRO_MS 500u
-static volatile int g_metro;                         /* 1: suena el metrónomo */
+/* GLO mantenido GLO_RESET_MS: la pregunta de reiniciar (Alberto, 27/12/2026), en una pantalla limpia. Solo responde KNOB4: a la
+ * izquierda "yes", a la derecha "no". El elegido se ilumina ASK_LIT_MS y se hace. Mientras, el resto del panel no hace nada */
+#define GLO_RESET_MS 5000u
+#define ASK_LIT_MS 500u
+enum { ASK_NONE, ASK_OPEN, ASK_YES, ASK_NO, ASK_RESET };   /* ASK_RESET: el audio lo está borrando */
+static int glo_long;                                 /* esta vez ya ha preguntado */
+static int ask, ask_shown, ask_t0_ok;                /* ask_shown: lo que ya se ha dibujado (2: nada) */
+static uint32_t ask_t0;
+static volatile int reset_req;                       /* el bucle lo pone a 1; el audio reinicia lo suyo y lo pone a 0 */
+static int save_quiet;                               /* este guardado es el del reinicio: sin "SAVED" */
+static volatile int g_metro;                         /* 1: suena el metrónomo (con el patrón en marcha) */
 
 #define NOTE_F3 53                                   /* la primera tecla del FM-1 */
 #define MAX_GESTURE 3                                /* notas por paso (DISENO.md 4.1 y 4.5) */
@@ -113,17 +123,32 @@ static void send_live(unsigned ev)                   /* una nota (0..127), Q_OFF
 }
 
 /* ---- audio -> bucle principal: las notas que empiezan a sonar, para la pantalla (scene_play) ----------
- * Un solo escritor (el audio, al golpear una voz) y un solo lector (moine_frame). nota | velocidad << 7. */
+ * Un solo escritor (el audio, al golpear una voz) y un solo lector (moine_frame). nota | velocidad << 7 | A_SEQ. */
+#define A_SEQ 0x4000u                                /* la toca el patrón: enciende su tecla */
 static volatile uint16_t anim_q[QN];
 static volatile uint32_t a_write, a_read;
 
-static void anim_push(int note, int velocity)
+static void anim_push(int note, int velocity, unsigned seq)
 {
     uint32_t w = a_write;
     if (w - a_read >= QN)
         return;                                      /* llena: la pantalla se salta esa nota */
-    anim_q[w % QN] = (uint16_t)((unsigned)note | (unsigned)velocity << 7);
+    anim_q[w % QN] = (uint16_t)((unsigned)note | (unsigned)velocity << 7 | seq);
     a_write = w + 1u;
+}
+
+/* las teclas que se iluminan: las notas que va tocando el patrón, KEY_LIT_MS cada una, para ver en qué escala está (Alberto,
+ * 27/12/2026). Con la octava activa: la tecla que hay que pulsar para que suene esa nota. Si cae fuera del teclado, la
+ * misma nota en la octava más cercana que haya */
+#define KEY_LIT_MS 160u
+static uint32_t key_lit[MOINE_NKEYS];                /* hasta cuándo (0: apagada) */
+
+static void key_light(int note, uint32_t ms)
+{
+    int k = note - 53 - 12 * g_octave;               /* (53: NOTE_F3, la primera tecla) */
+    while (k < 0) k += 12;
+    while (k >= MOINE_NKEYS) k -= 12;
+    key_lit[k] = (ms + KEY_LIT_MS) | 1u;
 }
 
 /* ---- MASTER: el volumen ---------------------------------------------------------------------------
@@ -163,36 +188,58 @@ uint32_t moine_gain_q12(uint32_t pos)                /* la curva de fm1-base (AP
 static uint32_t sample_rate_u = 44100u;
 static void seq_audio_reset(void);
 
+/* EL ESTADO DE PARTIDA, en un solo sitio: al encender sin nada guardado y al reiniciar (GLO 5 s). Lo que se añada al sinte y
+ * se pueda cambiar, aquí también. Dos mitades, porque cada lado escribe lo suyo: lo que suena (en marcha, desde el audio) y
+ * lo del panel (el bucle). El theme va aparte (moine_init, reset_finish). */
+static void default_sound(void)
+{
+    int i;
+    g_playing = 0;
+    g_rec = g_erase = 0;
+    g_metro = 0;
+    g_len = 16; g_bpm = 100; g_swing = 0;
+    for (i = 0; i < SEQ_STEPS; i++)
+        g_step[i] = 0;
+    for (i = 0; i < NKNOBS; i++)
+        g_knob[i] = KNOB_START[i];
+    vaiven_clear();
+}
+
+static void default_panel(void)
+{
+    int i;
+    g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
+    glo_down = glo_fired = glo_long = 0;
+    rec_tape = 0;
+    rec_at = -1;
+    save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
+    g_follow = 1;                                    /* en JAM, el cursor sigue el tiempo */
+    g_saved_until = 0;
+    g_toast[0] = 0;
+    g_toast_until = 0;
+    gesture_n = 0;
+    for (i = 0; i < MOINE_NKEYS; i++)
+        key_lit[i] = 0;
+}
+
 void moine_init(uint32_t sample_rate)
 {
     int i;
     sample_rate_u = sample_rate;
     voices_init(sample_rate);
-    for (i = 0; i < SEQ_STEPS; i++)
-        g_step[i] = 0;
-    g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
-    g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
-    glo_down = glo_fired = g_metro = 0;              /* al encender, sin metrónomo */
-    rec_tape = 0;
-    rec_at = -1;
-    save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
-    g_rec = g_erase = 0;
-    g_follow = 1;                                    /* en JAM, el cursor sigue el tiempo */
+    default_sound();
+    default_panel();
+    g_head = -1;
     g_theme = THEME_DEFAULT;                         /* (el port da el guardado: moine_theme_set) */
     theme_changed = theme_t0_ok = 0;
-    g_saved_until = 0;
-    for (i = 0; i < NKNOBS; i++)
-        g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
-    vaiven_clear();
+    ask = save_quiet = 0;
+    reset_req = 0;
     q_write = q_read = 0;
     a_write = a_read = 0;
     btn_held = 0;
     for (i = 0; i < 5; i++)
         held[i] = 0;
-    gesture_n = 0;
     now_ms = 0;
-    g_toast[0] = 0;
-    g_toast_until = 0;
     master_known = 0;
     volume = 0;
     drawn = 0;
@@ -325,7 +372,7 @@ void moine_key(int key, int down, int velocity)
     (void)velocity;                                  /* las teclas del FM-1 no tienen fuerza (DISENO.md 3) */
     if (key < 0 || key >= MOINE_NKEYS)
         return;
-    if (down && splash_dismiss())
+    if (down && (splash_dismiss() || ask))
         return;
     if (down)
         note_down(key, NOTE_F3 + key + 12 * g_octave, 127);   /* se graba con la octava activa; sin fuerza: k = 1 */
@@ -336,7 +383,7 @@ void moine_key(int key, int down, int velocity)
 void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     uint8_t type = status & 0xF0u;                   /* cualquier canal */
-    if (type == 0x90u && d2 > 0u && splash_dismiss())
+    if (type == 0x90u && d2 > 0u && (splash_dismiss() || ask))
         return;
     if (type == 0x90u && d2 > 0u)
         note_down(32 + (d1 & 0x7F), d1 & 0x7F, d2 & 0x7F);
@@ -375,13 +422,13 @@ void moine_button(int btn, int down)
         }
         return;
     }
-    if (splash_dismiss())
+    if (splash_dismiss() || ask)
         return;
     btn_held |= 1u << btn;
     switch (btn) {
     case MOINE_BTN_GLO:                              /* al soltar, el theme siguiente; mantenido, el metrónomo (moine_frame) */
         glo_down = 1;
-        glo_fired = glo_t0_ok = 0;
+        glo_fired = glo_long = glo_t0_ok = 0;
         break;
     case MOINE_BTN_HOME:
         if (btn_held >> MOINE_BTN_SEL & 1u) {
@@ -413,6 +460,7 @@ void moine_button(int btn, int down)
         rec_t0_ok = 0;
         break;
     case MOINE_BTN_SAVE:                             /* guarda al momento, sin preguntar (DISENO.md 1): lo hace el port */
+        save_quiet = 0;
         save_pending = 1;
         break;
     case MOINE_BTN_SEQ:                              /* JAM <-> SEQ; el patrón sigue */
@@ -451,6 +499,13 @@ void moine_encoder(int enc, int detents)
         return;
     if (splash_dismiss())
         return;
+    if (ask) {                                       /* la pregunta: KNOB4 hacia el lado del botón que se ve */
+        if (ask == ASK_OPEN && enc == MOINE_ENC_K4) {
+            ask = detents < 0 ? ASK_YES : ASK_NO;
+            ask_t0_ok = 0;
+        }
+        return;
+    }
     switch (enc) {
     case MOINE_ENC_SELECT:
         g_bpm = clampi(g_bpm + detents, 40, 200);
@@ -551,8 +606,8 @@ static void tape_record(int note)
 /* ---- el metrónomo: un golpe seco, sin nota (Alberto, 27/12/2026: que no empuje a ninguna tonalidad). Un soplo de ruido
  * muy corto, con los graves y los agudos recortados; siempre el mismo, y solo cambia la fuerza: el primero del compás, más
  * fuerte; las demás negras, más suaves. Por debajo de METRO_SLOW BPM, también las corcheas, más flojas aún: con las negras
- * tan separadas cuesta mantener el tempo. No gasta ninguna voz. Con el patrón en marcha lo llevan sus pasos (el swing no lo
- * mueve: solo retrasa las semicorcheas pares); parado, sigue solo. Pasa por el volumen de MASTER y no se graba. */
+ * tan separadas cuesta mantener el tempo. No gasta ninguna voz. Lo llevan los pasos del patrón (el swing no lo mueve: solo
+ * retrasa las semicorcheas pares): con el patrón parado, callado (Alberto, 27/12/2026). Pasa por MASTER y no se graba. */
 #define METRO_SLOW 80
 #define METRO_1 0.68f                                /* la fuerza: el primero del compás, */
 #define METRO_2 0.45f                                /* las demás negras */
@@ -562,10 +617,8 @@ static void tape_record(int note)
 #define METRO_HIGH 3200.0f
 static float metro_env, metro_decay, metro_kh, metro_kl, metro_h, metro_l;
 static uint32_t metro_noise;
-static int metro_seen, metro_n;                      /* metro_n: la corchea que toca, 0..7 */
-static float metro_left;                             /* parado: muestras hasta la siguiente corchea */
 
-static void metro_hit(int n)
+static void metro_hit(int n)                         /* n: la corchea del compás, 0..7 */
 {
     float sr = (float)sample_rate_u;
     if ((n & 1) && g_bpm >= METRO_SLOW)
@@ -577,8 +630,6 @@ static void metro_hit(int n)
     metro_h = metro_l = 0.0f;
     metro_noise = 0x2545F491u;                       /* siempre el mismo ruido: todos los golpes suenan igual */
 }
-
-static float metro_eighth(void) { return (float)sample_rate_u * 30.0f / (float)g_bpm; }
 
 static void metro_render(float *l, float *r, uint32_t n)
 {
@@ -601,8 +652,7 @@ static void metro_render(float *l, float *r, uint32_t n)
 
 static void seq_audio_reset(void)
 {
-    metro_seen = metro_n = 0;
-    metro_env = metro_left = 0.0f;
+    metro_env = 0.0f;
     play_seen = g_play_seq;
     running = 0;
     step_left = step_len = 0.0f;
@@ -640,7 +690,7 @@ static void seq_step(void)
             for (k = 0; k < skip_n; k++)
                 skip |= skip_note[k] == note;        /* recién grabada: ya la estás tocando */
         if (!skip && voices_play(note, 0))
-            anim_push(note, 127);                    /* el patrón no guarda velocidad (DISENO.md 4.1): k = 1 */
+            anim_push(note, 127, A_SEQ);                    /* el patrón no guarda velocidad (DISENO.md 4.1): k = 1 */
     }
     if (head == skip_step)
         skip_step = -1;
@@ -669,7 +719,7 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             if (tape_on() && g_rec)
                 tape_record((int)(ev & 0x7Fu));      /* JAM grabando con el cursor en marcha */
             if (voices_play((int)(ev & 0x7Fu), 1))   /* sin voz libre, corta la que empezó antes */
-                anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu));
+                anim_push((int)(ev & 0x7Fu), (int)(ev >> Q_VEL & 0x7Fu), 0u);
         }
     }
     /* Play y Stop */
@@ -688,17 +738,17 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         if (el >= 0 && at >= 0 && at < g_len)
             g_step[at] = step_clear_layer(g_step[at], el);
     }
+    if (reset_req)
+        g_playing = 0;
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
-        metro_n = ((g_head >> 1) + 1) & 7;           /* el metrónomo sigue, sin perder el paso */
-        metro_left = step_left + (g_head & 1 ? 0.0f : metro_eighth() * 0.5f);
         running = 0;
         g_head = -1;
         vaiven_stop();
     }
-    if (g_metro != metro_seen) {
-        metro_seen = g_metro;
-        metro_n = 0;                                 /* parado, empieza ya, por el primer tiempo */
-        metro_left = 0.0f;
+    if (reset_req) {                                 /* reiniciar: silencio y el estado de partida */
+        voices_silence();
+        default_sound();
+        reset_req = 0;
     }
     while (n) {
         uint32_t m = n < CHUNK ? n : CHUNK, i;
@@ -712,15 +762,6 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
             if (g_head >= 0 && step_len > 0.0f)
                 vaiven_glide(g_head, next_of(g_head), m_clampf(1.0f - step_left / step_len, 0.0f, 1.0f));
             step_left -= (float)m;
-        } else if (metro_seen) {
-            if (metro_left < 1.0f) {
-                metro_hit(metro_n);
-                metro_n = (metro_n + 1) & 7;
-                metro_left += metro_eighth();
-            }
-            if ((float)m > metro_left)
-                m = (uint32_t)metro_left;
-            metro_left -= (float)m;
         }
         for (i = 0; i < m; i++)
             left[i] = right[i] = 0.0f;
@@ -761,6 +802,20 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
 /* ---- la pantalla: solo se dibuja lo que cambió --------------------------------------------------- */
 static int dirty_y0, dirty_y1;
 
+/* "yes": el audio ya ha borrado lo suyo. Queda el panel, el theme (azul) y lo guardado: se escribe encima el estado de partida,
+ * para que al volver a encender no vuelva nada de antes */
+static void reset_finish(uint32_t ms)
+{
+    default_panel();
+    g_theme = THEME_DEFAULT;
+    theme_changed = theme_t0_ok = 1;                 /* a guardar ya */
+    theme_t0 = ms - THEME_SAVE_MS;
+    save_pending = save_quiet = 1;
+    ask = ASK_NONE;
+    scene_init(ms);
+    drawn = 0;
+}
+
 int moine_frame(uint32_t ms)
 {
     int scene;
@@ -768,6 +823,8 @@ int moine_frame(uint32_t ms)
         unsigned ev = anim_q[a_read % QN];
         a_read = a_read + 1u;
         scene_play((int)(ev & 0x7Fu), (int)(ev >> 7 & 0x7Fu), ms);
+        if (ev & A_SEQ)
+            key_light((int)(ev & 0x7Fu), ms);
     }
     now_ms = ms;
     if (rec_down && !rec_t0_ok) {
@@ -796,6 +853,12 @@ int moine_frame(uint32_t ms)
         g_metro = !g_metro;                          /* al llegar, sin esperar a soltar */
         glo_fired = 1;
     }
+    if (glo_down && glo_fired && !glo_long && ms - glo_t0 >= GLO_RESET_MS) {
+        glo_long = 1;
+        g_metro = !g_metro;                          /* a los 0,5 s cambió el metrónomo: como estaba */
+        ask = ASK_OPEN;
+        ask_shown = 2;
+    }
     if (theme_changed && !theme_t0_ok) {
         theme_t0 = ms;
         theme_t0_ok = 1;
@@ -818,6 +881,31 @@ int moine_frame(uint32_t ms)
             return 1;
         }
         return 0;
+    }
+    if (ask) {
+        scene_draw(ms, 0);                           /* lo demás sigue por debajo */
+        if ((ask == ASK_YES || ask == ASK_NO) && !ask_t0_ok) {
+            ask_t0 = ms;
+            ask_t0_ok = 1;
+        }
+        if (ask == ASK_NO && ms - ask_t0 >= ASK_LIT_MS) {
+            ask = ASK_NONE;
+            drawn = 0;
+        } else if (ask == ASK_YES && ms - ask_t0 >= ASK_LIT_MS) {
+            ask = ASK_RESET;
+            reset_req = 1;
+        } else if (ask == ASK_RESET && !reset_req)
+            reset_finish(ms);
+    }
+    if (ask) {
+        int sel = ask == ASK_OPEN ? 0 : ask == ASK_NO ? 1 : -1;
+        if (sel == ask_shown)
+            return 0;
+        ask_shown = sel;
+        dl_ask(sel);
+        dirty_y0 = 0;
+        dirty_y1 = MOINE_H - 1;
+        return 1;
     }
     if (!drawn) {                                    /* la primera vez: la pantalla entera */
         drawn = 1;
@@ -863,7 +951,18 @@ int moine_theme_pending(void)
 
 void moine_dirty_rows(int *y0, int *y1) { *y0 = dirty_y0; *y1 = dirty_y1; }
 
-uint32_t moine_key_leds(void) { return 0; }
+uint32_t moine_key_leds(void)                        /* las notas que toca el patrón (key_light) */
+{
+    uint32_t m = 0u;
+    int k;
+    for (k = 0; k < MOINE_NKEYS; k++) {
+        if (key_lit[k] && (int32_t)(now_ms - key_lit[k]) >= 0)
+            key_lit[k] = 0u;
+        if (key_lit[k])
+            m |= 1u << k;
+    }
+    return m;
+}
 uint32_t moine_button_leds(void)                     /* PLAY mientras suena el patrón; REC, grabando; GLO, el metrónomo */
 {
     return (g_playing ? 1u << MOINE_BTN_PLAY : 0u) | (g_rec ? 1u << MOINE_BTN_REC : 0u) |
@@ -873,6 +972,8 @@ const char *moine_toast_now(void) { return g_toast_until ? g_toast : ""; }
 int moine_saved_now(void) { return g_saved_until != 0; }
 int moine_rec(void) { return g_rec; }
 int moine_metro(void) { return g_metro; }
+int moine_asking(void) { return ask; }
+int moine_knob_range(int k, int *lo, int *hi) { return k >= 0 && k < NKNOBS && vaiven_range(k, lo, hi); }
 int moine_follow(void) { return g_follow; }
 int moine_cursor_view(void) { return cursor_view() + 1; }
 int moine_step_jam(int step) { return step >= 1 && step <= SEQ_STEPS ? step_layer_count(g_step[step - 1], 1) : 0; }
@@ -947,8 +1048,9 @@ uint32_t moine_save_get(uint8_t *dst)
 
 void moine_saved(int ok)                             /* el port ya lo guardó (ok = 1): "SAVED" */
 {
-    if (ok)
+    if (ok && !save_quiet)
         g_saved_until = (now_ms + SAVED_MS) | 1u;    /* (nunca 0) */
+    save_quiet = 0;
 }
 
 int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale (todo sigue como al encender) */

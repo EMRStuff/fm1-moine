@@ -36,6 +36,8 @@
 #define STRIP_ROW1 239
 
 #define CELL_GREY 48                                 /* casilla */
+#define CELL_BEAT 88                                 /* la primera de cada tiempo (4 pasos): 5, 9, 13... */
+#define CELL_BAR 128                                 /* la primera del compás (16 pasos): 1 y 17 */
 #define CELL_LIT 225                                 /* casilla del cabezal */
 #define DOT_ON_GREY 255                              /* los puntitos sobre una casilla, y sobre la iluminada */
 #define DOT_ON_LIT 0
@@ -140,10 +142,11 @@ static float toward(float x, float to, float d)     /* x hacia to, d como mucho 
     return x < to ? (x + d > to ? to : x + d) : (x - d < to ? to : x - d);
 }
 
-static void cell(int x, int y, int count, int lit, float on)   /* on: 1 entera .. 0 apagada (la cola al pasar a 8) */
+static void cell(int x, int y, int step, int count, int lit, float on)   /* on: 1 entera .. 0 apagada (la cola al pasar a 8) */
 {
     static const int8_t DX[4][3] = {{0}, {3}, {2, 4}, {1, 3, 5}};   /* la columna de cada puntito en la casilla */
-    int v = lit ? CELL_LIT : CELL_GREY, d = lit ? DOT_ON_LIT : DOT_ON_GREY, i, dy = (GRID_CELL - DOT_H) / 2;
+    int v = lit ? CELL_LIT : step % 16 == 0 ? CELL_BAR : step % 4 == 0 ? CELL_BEAT : CELL_GREY;
+    int d = lit ? DOT_ON_LIT : DOT_ON_GREY, i, dy = (GRID_CELL - DOT_H) / 2;
     if (on <= 0.0f)
         return;
     v = (int)((float)v * on);
@@ -226,9 +229,9 @@ void strip_draw(uint32_t now)
     cols = 16.0f - 8.0f * half;                      /* hasta qué columna se ve: la última, a medias */
 #define COL_ON(c) (cols - (float)(c) >= 1.0f ? 1.0f : cols - (float)(c))
     for (i = 16; i < nshow; i++)
-        cell(gx + GRID_PITCH * (i - 16), yb, s.count[i], i == s.head, COL_ON(i - 16));
+        cell(gx + GRID_PITCH * (i - 16), yb, i, s.count[i], i == s.head, COL_ON(i - 16));
     for (i = 0; i < (nshow < 16 ? nshow : 16); i++)
-        cell(gx + GRID_PITCH * i, ya, s.count[i], i == s.head, COL_ON(i));
+        cell(gx + GRID_PITCH * i, ya, i, s.count[i], i == s.head, COL_ON(i));
 #undef COL_ON
     frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
 

@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 27 de diciembre de 2026 · **La v1.9.4 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 27 de diciembre de 2026 · **La v1.9.5 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -14,16 +14,17 @@
   - **v1.9.2:** al encender, siempre JAM (sin grabar y con el cursor en marcha). Imagen `moine-1.9.2` (`FM-1_732`).
   - **v1.9.3:** en SEQ, REC mantenido con el patrón en marcha borra al paso lo escrito en SEQ (como en JAM, cada modo su capa); un toque corto borra el paso del cursor; 3 s borra todo lo de SEQ solo con el patrón parado. Imagen `moine-1.9.3` (`FM-1_733`).
   - **v1.9.4:** GLO mantenido 0,5 s = metrónomo sí / no (un toque sigue siendo el theme). Imagen `moine-1.9.4` (`FM-1_734`).
+  - **v1.9.5:** en el grid, el principio de cada tiempo en gris más claro, y el del compás más claro aún. Imagen `moine-1.9.5` (`FM-1_735`).
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
 - **Pruebas:** motor 430 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
-- **Instalación ensayada en un chip simulado,** con la imagen definitiva de la v1.9 sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable creada:** `build/imagen/moine-1.9.fwsc` (identidad `FM-1_73010900`), con `tools/imagen.sh`, y `moine-1.9-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_730`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
+- **Imagen instalable:** `build/imagen/moine-1.9.5.fwsc` (identidad `FM-1_735010905`), con `tools/imagen.sh`, y `moine-1.9.5-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_735`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 ## 2. A medias o falla
 
-- **Cifras del firmware:** flash 138,7 KB (24,4 %), RAM 221,6 KB (48,6 %), audio 59 % de h1. Sin avisos.
+- **Cifras del firmware:** flash 138,8 KB (24,4 %), RAM 221,6 KB (48,6 %), audio 59 % de h1. Sin avisos.
 - **La pantalla gasta mucho procesador.** No se sabe si llega a 25 fps en el FM-1 hasta medirlo allí.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
@@ -38,3 +39,4 @@
 
 1. Ajustar de oído el volumen y el tono del metrónomo (`METRO_*` en `core/moine.c`). La pantalla ya sale limpia en el aparato (confirmado por Alberto).
 2. Medir el procesador en el aparato (SEL + HOME: `CPU` y `MAX`), sin tocar nada y con patrón y tres notas a la vez.
+3. En el modo de depuración, las cifras de CPU tapan el icono de la batería o del USB: moverlas.

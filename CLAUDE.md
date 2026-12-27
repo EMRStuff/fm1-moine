@@ -139,7 +139,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte: seguir `docs/DISENO.md` (ahora v1.8, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
+- **El sinte: seguir `docs/DISENO.md` (ahora v1.9, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
   que diga vale como aprobado. El estado al día está en `docs/ESTADO.md`; la historia, en git.
   Hecho hasta la v1.8 (2026-12-23): sonido (cuerda/madera/metal/cristal en Materia, Golpe, Mano con
   apagado/libre/redoble y caída de tono, Espacio = estéreo + Calor), filtro automático del cristal, pantalla
@@ -155,6 +155,10 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - v1.9 (2026-12-27, pedida por Alberto; Claude la apuntó en `DISENO.md` con su permiso): pantalla de entrada (`moine_splash`, `core/logo.h` de
   `tools/logo_vector.py`), themes (`core/theme.h`, GLO, objeto OBJ_THEME aparte de SAVE), versión en
   `core/version.h`, el cursor de JAM siempre en marcha al entrar.
+- v1.9.5 (2026-12-27), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
+  tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
+  `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).
+  En el FM-1, `lcd_blit` vuelve antes de acabar de enviar: no tocar esa memoria (prueba `tests/pantalla_dma.c`; el simulador no lo ve).
 - En el ordenador de Windows de Alberto: se compila en `~/fm1-moine-build` (copia en Ubuntu, con fm1-base y
   `base/.toolchain` copiados). Ahí no hay `gcc` (sudo pide contraseña) ni hace falta: el compilador es `~/bin/cc` (zig) y
   Pillow está en `base/.venv`: `PATH=$HOME/bin:$HOME/fm1-moine-build/base/.venv/bin:$PATH`. Emscripten, en `~/emsdk`. La

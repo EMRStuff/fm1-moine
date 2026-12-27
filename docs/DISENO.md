@@ -115,6 +115,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Va en la tira de abajo de la pantalla única (ver 7), en el centro.
 - 16 pasos: una fila de 16 casillas. 8 pasos: 8 casillas juntas, la mitad de ancho y en el centro de la pantalla, sin huecos (decidido por Alberto el 27/12/2026). Al pasar a 8, la cola que sobra se apaga desde el final mientras las otras 8 se deslizan al centro; al volver a 16, al revés.
 - 32 pasos: la fila se desdobla y aparece debajo otra de 16, con una animación corta y barata (una "mitosis" de unos 0,3 s). Con 8 o 16 no se ven casillas grises de sobra.
+- **Referencia a ojo** (decidido por Alberto el 27/12/2026): la primera casilla de cada tiempo (pasos 5, 9, 13...) va en un gris más claro, y la primera del compás (1 y 17), algo más clara todavía.
 - Cada casilla muestra de 0 a 3 puntitos según sus notas. Cursor = marco. Cabezal = casilla iluminada.
 - Los nombres de las notas del paso del cursor, en inglés y sin octava (por ejemplo "C", "F#"), apiladas de grave (abajo) a aguda (arriba), hasta 3: a la derecha de la pantalla, alineadas a la derecha y algo por encima del 4.º reloj, sin quedar centradas con él (que no parezca que ese reloj las controla). Con el cursor en marcha, cambian con cada paso.
 - Solo se redibuja lo que cambia.

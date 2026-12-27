@@ -86,7 +86,7 @@ int scene_rows(int *y0, int *y1);                    /* las filas que tocó este
 /* Una sola pantalla (DISENO.md 7, v1.5): el dibujo de scene.c. Su memoria (la lista de trazos y las franjas
  * del dibujante) vive en raster.c; ya no hay imagen de 16 colores de la pantalla del Grid. */
 uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band */
-void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (el color del theme) */
+void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 CUR (el color del theme) */
 void dl_begin(void);
 void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles; llena, en su sitio dice "press any button" */
 void dl_ask(int sel);                                /* reiniciar: sel -1 "yes" iluminado, 1 "no", 0 ninguno */
@@ -131,7 +131,6 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n mues
 #define SEQ_STEPS 32
 #define STEP_COUNT(w) ((int)((w) >> 24 & 3u))
 #define STEP_NOTE(w, i) ((int)((w) >> (8 * (i)) & 0x7Fu))
-#define STEP_JAM(w, i) ((int)((w) >> (8 * (i) + 7) & 1u))   /* v1.6: 1 = grabada en JAM, 0 = escrita en SEQ */
 extern volatile uint32_t g_step[SEQ_STEPS];
 extern volatile int g_len;                           /* 8, 16 o 32 */
 extern volatile int g_bpm;                           /* 40..200 */
@@ -139,7 +138,7 @@ extern volatile int g_swing;                         /* 0..75 (%) */
 extern volatile int g_playing;                       /* el bucle: 1 = Play */
 extern volatile uint32_t g_play_seq;                 /* el bucle lo sube en cada Play: empezar desde el paso 1 */
 extern volatile int g_head;                          /* el audio: el paso que suena (-1: parado) */
-extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31 (el fijo), modo (JAM/SEQ), octava */
+extern int g_cursor, g_mode, g_octave;               /* el bucle: cursor 0..31 (el fijo), modo (JAM/CUR), octava */
 extern volatile int g_rec, g_follow, g_erase;        /* grabando en JAM; el cursor de JAM en marcha; REC mantenido
                                                       * con la cinta (v1.7: borra al paso) */
 int cursor_view(void);                               /* el paso que enseña el cursor (en JAM en marcha, el cabezal) */
@@ -175,9 +174,9 @@ void lfo_default(float sample_rate);
 void lfo_play(void);
 void lfo_step(int head);
 void lfo_move(uint32_t n);
-enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
+enum { MODE_JAM, MODE_CUR };                         /* DISENO.md 3: JAM toca; CUR escribe donde está el cursor */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
-#define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */
+#define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de CUR, el swing y la batería */
 #define THEME_G (THEMES[g_theme].c[1])
 #define THEME_B (THEMES[g_theme].c[2])
 

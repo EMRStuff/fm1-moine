@@ -12,6 +12,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
 - v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de las ruedas KNOB1-4, que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
 - v1.11 (decidida por Alberto el 28/12/2026): un LFO para las ruedas KNOB1-4, en el botón LFO. El volumen de salida sube 3 dB. Cambian 5, 5.2, 6 y 7.
+- v1.12 (decidida por Alberto el 28/12/2026): el modo SEQ pasa a llamarse **CUR** (de cursor) y desaparecen las dos capas: un solo patrón y dos maneras de editarlo. HOME lleva siempre a la pantalla del sonido. Cambian 3, 4.5, 4.6, 5.2 y 6.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -24,7 +25,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
   - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el tempo y el swing.
-  - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
+  - No guarda la octava, el cursor ni el modo JAM/CUR. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
   - Si el aparato se apaga sin guardar, se pierde lo hecho desde el último SAVE.
@@ -43,18 +44,18 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **Notas vivas:** mientras una nota suena, el resonador se reajusta cada ~20 ms. Por eso, girar cualquiera de las cuatro ruedas cambia también las notas que ya suenan, como en un sinte vivo. Los cambios se suavizan para que no se oigan escalones. El brillo cae poco a poco durante la cola, como en un objeto real.
 - El calor nace del sonido (ver Espacio): colorea lo que suena y nunca es un sonido de fondo.
 
-## 3. Modos: JAM y SEQ
+## 3. Modos: JAM y CUR
 
 - Hay **una sola pantalla**: ya no existen ni la pantalla de Grid ni la de Instrumento por separado (ver 7).
 - **JAM:** tocar, y grabar al vuelo con REC (ver 4.6).
-- **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
-- **Dos capas en el mismo patrón** (v1.6): lo escrito en SEQ y lo grabado en JAM. Suenan igual y en pantalla no se distinguen, pero se borran por separado: lo que se hace en JAM nunca toca lo de SEQ, y al revés.
-- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: siempre JAM (decidido por Alberto el 27/12/2026; antes, SEQ). Lo primero que apetece es tocar, y en SEQ las pruebas se quedaban escritas y llenaban el paso en 3 notas.
+- **CUR:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
+- **Un solo patrón, dos maneras de editarlo** (decidido por Alberto el 28/12/2026): CUR, con el cursor; JAM, al vuelo. Da igual en qué modo se escribió una nota: los dos modos suman a lo que haya y los dos pueden borrarlo. (Antes había dos capas, v1.6.)
+- El botón SEQ (antes "Modo") cambia entre JAM y CUR. Al encender: siempre JAM (decidido por Alberto el 27/12/2026; antes, SEQ, que es como se llamaba CUR). Lo primero que apetece es tocar, y en CUR las pruebas se quedaban escritas y llenaban el paso en 3 notas.
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
-- JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en el color del theme (ver 7). Siempre se ve uno solo, nunca los dos.
+- JAM y CUR se ven igual. Solo cambia el recuadro: "JAM" en blanco o "CUR" en el color del theme (ver 7). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
 - MIDI: recibe notas por USB, cable y Bluetooth (lo que fm1-base ya permita). Escucha todos los canales. Sin seguir reloj MIDI externo en v1.
-- Las notas MIDI funcionan igual que las teclas: suenan, en SEQ escriben y en JAM con REC graban (decidido por Alberto el 22/12/2026).
+- Las notas MIDI funcionan igual que las teclas: suenan, en CUR escriben y en JAM con REC graban (decidido por Alberto el 22/12/2026).
 - Octava − / +: hasta 2 octavas abajo y 2 arriba.
 
 ## 4. Secuenciador
@@ -83,28 +84,28 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.4 Cursor
 - Rueda PRESETS. Un paso por clic; al pasar del último vuelve al 1, y al revés.
-- **En SEQ, siempre fijo:** nunca avanza solo; solo lo mueve la rueda PRESETS, con el patrón sonando o parado.
-- **En JAM, SEL lo cambia** entre fijo (lo mueve PRESETS, como en SEQ) y **en marcha** (sigue al cabezal; PRESETS no hace nada). No hay más aviso en pantalla: se ve si el cursor se mueve o no. En SEQ, SEL no hace nada.
-- **Al entrar en JAM, el cursor siempre va en marcha**, aunque antes se dejara fijo: así no hay que recordar cómo quedó. JAM = el tiempo, SEQ = tu cursor (decidido por Alberto el 27/12/2026). Si se fija con SEL, dura hasta salir de JAM. El cursor fijo es uno solo para JAM y SEQ: al pasar de JAM en marcha a SEQ, el cursor vuelve al último paso donde se dejó a mano.
-- Al encender, en JAM y en marcha. El cursor fijo, el de SEQ, está en el paso 1.
+- **En CUR, siempre fijo:** nunca avanza solo; solo lo mueve la rueda PRESETS, con el patrón sonando o parado.
+- **En JAM, SEL lo cambia** entre fijo (lo mueve PRESETS, como en CUR) y **en marcha** (sigue al cabezal; PRESETS no hace nada). No hay más aviso en pantalla: se ve si el cursor se mueve o no. En CUR, SEL no hace nada.
+- **Al entrar en JAM, el cursor siempre va en marcha**, aunque antes se dejara fijo: así no hay que recordar cómo quedó. JAM = el tiempo, CUR = tu cursor (decidido por Alberto el 27/12/2026). Si se fija con SEL, dura hasta salir de JAM. El cursor fijo es uno solo para JAM y CUR: al pasar de JAM en marcha a CUR, el cursor vuelve al último paso donde se dejó a mano.
+- Al encender, en JAM y en marcha. El cursor fijo, el de CUR, está en el paso 1.
 
-### 4.5 Escribir en SEQ
+### 4.5 Escribir en CUR
 - Un gesto = desde la primera tecla pulsada hasta soltar todas. Todo lo pulsado en un gesto es un solo acorde.
 - El gesto se escribe en el paso del cursor al soltar la última tecla.
-- Suma sus notas a las que ya hay en el paso, hasta 3 en total. **Mandan las de SEQ:** si el paso está lleno con notas de JAM, una de SEQ ocupa el sitio de una de JAM. Las de SEQ que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
+- Suma sus notas a las que ya hay en el paso, hasta 3 en total. Las que no caben no se escriben ni suenan: antes hay que vaciar el paso con REC. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
-- **REC, toque corto (menos de 0,3 s):** vacía el paso del cursor entero: lo escrito en SEQ y también lo grabado en JAM (decidido por Alberto el 28/12/2026). El cursor no se mueve. Los borrados manteniendo REC siguen quitando solo lo de SEQ.
-- **REC mantenido con el patrón en marcha borra al paso** (decidido por Alberto el 27/12/2026), igual que en JAM: desde los 0,3 s, los pasos por los que pasa el cabezal (también el de ese momento) se quedan sin lo escrito en SEQ, hasta soltar REC. El paso del cursor no se borra, salvo que el cabezal pase por él.
-- **Con el patrón parado, mantener REC 3 segundos borra una capa entera** (los 32 pasos), sin preguntar y sin mensaje: solo en SEQ: todo lo escrito en SEQ (en JAM ya no: ver 4.6, v1.7). No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
+- **REC, toque corto (menos de 0,3 s):** vacía el paso del cursor entero (decidido por Alberto el 28/12/2026). El cursor no se mueve.
+- **REC mantenido con el patrón en marcha arrastra el borrado** (decidido por Alberto el 28/12/2026), igual que en JAM: desde los 0,3 s, los pasos por los que pasa el cabezal (también el de ese momento) se vacían enteros, hasta soltar REC. El paso del cursor no se borra, salvo que el cabezal pase por él.
+- **Con el patrón parado, mantener REC 3 segundos vacía los 32 pasos**, sin preguntar y sin mensaje (solo en CUR). No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
 - Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
 ### 4.6 JAM (v1.6: grabar al vuelo)
 - Las teclas suenan en directo. Sin REC, no escriben.
-- **REC (toque corto, menos de 0,3 s) enciende o apaga la grabación.** La luz de REC está encendida mientras graba. Pasar a SEQ la apaga. Mantener REC más tiempo no la cambia (v1.7), y mantenerlo 3 s ya no borra todo lo de JAM: para vaciarlo, se mantiene REC una vuelta entera con la cinta sonando.
-- Lo grabado en JAM cabe en el sitio que dejen las notas de SEQ (3 por paso en total). Si el paso está lleno, la nota suena pero no se graba.
-- **Con el cursor en marcha (como una cinta, v1.7):** grabar solo suma: lo que tocas se graba en el paso más cercano al momento en que lo tocas, y si no tocas no cambia nada. Si el paso ya tiene 3 notas, lo tocado suena pero no se graba. **Mantener REC más de 0,3 s borra:** desde ese momento, los pasos por los que pasa el cabezal (también el de ese momento) se quedan sin lo grabado en JAM, hasta soltar REC; si se suelta antes de llegar a un paso, ese paso se queda. Borra aunque la grabación esté apagada. Si mientras borras tocas y la grabación está encendida, lo que tocas se graba (borrar y grabar a la vez = sustituir). Lo de SEQ nunca se toca. Con el patrón parado, REC queda armado y empieza a grabar al darle a PLAY (desde el paso 1).
-- **Con el cursor fijo:** al soltar la última tecla, el gesto sustituye las notas de JAM del paso del cursor (las de SEQ se quedan). Funciona con el patrón sonando o parado.
+- **REC (toque corto, menos de 0,3 s) enciende o apaga la grabación.** La luz de REC está encendida mientras graba. Pasar a CUR la apaga. Mantener REC más tiempo no la cambia (v1.7), y mantenerlo 3 s con el patrón parado no borra nada: para vaciar el patrón, se mantiene REC una vuelta entera con la cinta sonando.
+- Caben 3 notas por paso. Si el paso está lleno, la nota suena pero no se graba.
+- **Con el cursor en marcha (como una cinta, v1.7):** grabar solo suma: lo que tocas se graba en el paso más cercano al momento en que lo tocas, y si no tocas no cambia nada. Si el paso ya tiene 3 notas, lo tocado suena pero no se graba. **Mantener REC más de 0,3 s borra:** desde ese momento, los pasos por los que pasa el cabezal (también el de ese momento) se vacían enteros, hasta soltar REC; si se suelta antes de llegar a un paso, ese paso se queda. Borra aunque la grabación esté apagada. Si mientras borras tocas y la grabación está encendida, lo que tocas se graba (borrar y grabar a la vez = sustituir). Con el patrón parado, REC queda armado y empieza a grabar al darle a PLAY (desde el paso 1).
+- **Con el cursor fijo:** al soltar la última tecla, el gesto se suma al paso del cursor, igual que en CUR. Funciona con el patrón sonando o parado. REC mantenido en marcha borra igual, por donde pasa el cabezal.
 - Se graba con la octava activa.
 
 ### 4.7 Voces
@@ -179,7 +180,7 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 - Ir y volver es un vaivén: se repite en los mismos pasos, apoyado en el punto donde se dejó la rueda. Se desliza de paso a paso y no salta al volver al paso 1.
 - Mover la rueda otra vez con el patrón en marcha parte de lo que suena y sustituye su vaivén anterior. Si se sigue moviendo más de una vuelta, vale la última. Pasarse menos de 3 clics y corregir no cuenta.
 - **Con el patrón parado no se borra nada:** girar la rueda solo cambia el punto de apoyo. Parar a media vuelta deja lo hecho hasta ahí.
-- Afecta también a lo que se toca en directo, igual en JAM y en SEQ. El reloj de cada rueda se mueve con su vaivén.
+- Afecta también a lo que se toca en directo, igual en JAM y en CUR. El reloj de cada rueda se mueve con su vaivén.
 - Cada rueda lleva el suyo: tocar una no cambia el de las demás. Las reglas y los ajustes son los mismos para las cuatro.
 
 **Golpe (KNOB2): con qué lo tocas.** De entrada suave a golpe seco.
@@ -217,7 +218,7 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 
 Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada rueda decide cuánto le afecta.
 - **Botón LFO:** entra y sale. Dentro, su luz está encendida y las ruedas cambian de trabajo:
-  - **KNOB1-4:** cuánto mueve el LFO a esa misma rueda. Así no hay nada nuevo que memorizar.
+  - **KNOB1-4:** cuánto mueve el LFO a esa misma rueda, de nada al máximo en 10 clics. Así no hay nada nuevo que memorizar.
   - **PRESETS:** la forma: de seno a cuadrado, con sus intermedios y ninguna otra, en 10 clics.
   - **SELECT:** la subdivisión: 4, 2 y 1 compases, blanca, negra, negra de tresillo, corchea, corchea de tresillo y semicorchea.
   - **ALGORITHM:** la fase, de 0 a 360 grados, de 10 en 10. Es la misma para las cuatro ruedas.
@@ -236,8 +237,8 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC (en SEQ, un toque vacía el paso del cursor, también lo de JAM; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido en marcha borra al paso lo de SEQ, y mantenido 3 s con el patrón parado borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
-- Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración: CPU y MAX, lo que gasta el sonido; LCD, lo que gasta la pantalla; FPS, sus fotogramas por segundo (pulsar HOME con SEL mantenido no cambia el cursor).
+- Funciones: Play/Stop, REC (en CUR, un toque vacía el paso del cursor; en JAM, un toque = graba sí / no; mantenido en marcha, en los dos modos, vacía los pasos por los que pasa; en CUR, mantenido 3 s con el patrón parado, vacía todo), SAVE (guarda; ver sección 1), JAM/CUR, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
+- Botones físicos: JAM/CUR = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración: CPU y MAX, lo que gasta el sonido; LCD, lo que gasta la pantalla; FPS, sus fotogramas por segundo (pulsar HOME con SEL mantenido no cambia el cursor).
 - GLO, toque corto: cambia al theme siguiente, al soltar. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
 - **GLO, mantenido medio segundo: metrónomo sí / no** (decidido por Alberto el 27/12/2026). Su luz se queda encendida mientras suena.
   - Un golpe seco, **sin nota reconocible**, para que no empuje a ninguna tonalidad. Siempre el mismo sonido: solo cambia la fuerza, un poco más fuerte el primer tiempo del compás y más suaves los demás. No gasta ninguna de las 3 voces.
@@ -246,17 +247,18 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **GLO, mantenido 5 segundos: reiniciar el aparato** (decidido por Alberto el 27/12/2026). Pregunta en inglés, "reset everything?", en una pantalla limpia, sin nada superpuesto: "yes" a la izquierda y "no" a la derecha, los dos en gris.
   - Se contesta solo con KNOB4: un clic hacia el lado del botón. El elegido se ilumina medio segundo con el color del theme, el texto en blanco, y se hace. Mientras pregunta, el resto del panel no hace nada.
   - "yes" borra el patrón, lo grabado en las ruedas y lo guardado con SAVE, y deja todo como de fábrica (ver 4.9), con el theme azul. "no" no cambia nada, tampoco el metrónomo.
+- **HOME:** desde cualquier sitio, a la pantalla inicial, la del sonido (decidido por Alberto el 28/12/2026).
 - **LFO:** entra y sale de los ajustes del LFO (ver 5.2) (decidido por Alberto el 28/12/2026).
 - El resto de botones, sin uso en v1.
 - **Las teclas se iluminan** con las notas que va tocando el patrón, para ver en qué escala está al improvisar (decidido por Alberto el 27/12/2026). Lo que tocas tú no las enciende. Si una nota cae fuera del teclado con la octava activa, se ilumina la misma nota en la octava más cercana.
 
 ## 7. Pantalla v1
 
-- **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
-- Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ y en el centro el grid pequeño. (ver 3 y 4.8; si hay diferencias, manda la 4.8).
+- **Una sola pantalla**, igual en JAM y en CUR. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
+- Abajo, una tira pequeña: a la izquierda el recuadro JAM/CUR y en el centro el grid pequeño. (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Arriba, a la izquierda el tempo (blanco) y el swing (el color del theme); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (el color del theme). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
 - **El LFO en pantalla** (decidido por Alberto el 28/12/2026): el arco de una rueda que mueve el LFO va en blanco (el del vaivén, en el color del theme). Con el botón LFO, las agujas se mueven igual que en la pantalla de siempre, pero con la punta en el color del theme: lo que se cambia es el arco. Arriba, en lugar del tempo y el swing, la subdivisión (blanco) y la fase (el color del theme); a la derecha, la onda, pequeña, donde la figura no la toca.
-- **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, SEQ, el cursor en SEQ y la batería; el blanco, los grises y el negro no cambian. Hay tres y habrá más:
+- **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, CUR, el cursor en CUR y la batería; el blanco, los grises y el negro no cambian. Hay tres y habrá más:
   - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
   - **Rosa**: `#FF8CE2`, el de antes.
   - **Dorado**: `#E6AC27`, un amarillo dorado algo cálido, sin llegar a naranja (decidido por Alberto el 28/12/2026).

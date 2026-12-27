@@ -21,12 +21,12 @@
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
- *                     mode (0 JAM, 1 SEQ), cursor, length, tempo, swing, playing, head (el paso
+ *                     mode (0 JAM, 1 CUR), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
  *                     knob0..knob3 (Materia, Golpe, Mano, Espacio: 0..100), leds (los botones encendidos),
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
  *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
- *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM),
+ *                     cursor, 1..32),
  *                     theme (0 azul, 1 rosa, 2 dorado), splash (1: se ve la pantalla de entrada),
  *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
  *                     page (1: la página del LFO), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
@@ -191,7 +191,6 @@ static int value_of(const char *w)
     if (!strncmp(w, "lfo", 3)) return moine_lfo(atoi(w + 3));
     if (!strcmp(w, "follow")) return moine_follow();
     if (!strcmp(w, "view")) return moine_cursor_view();
-    if (!strncmp(w, "jam", 3)) return moine_step_jam(atoi(w + 3));
     fprintf(stderr, "expect: no conozco '%s'\n", w);
     exit(2);
 }

@@ -23,22 +23,23 @@
   - **v1.10.1 (va dentro de la v1.11):** en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM. Mantener REC sigue borrando solo lo de SEQ. Fuera los nombres de las notas de encima del reloj de KNOB4. Las teclas se iluminan solo con el patrón en marcha: Alberto no quiere que enseñen la casilla del cursor en parado. Imagen `moine-1.10.1` (`FM-1_731`).
   - **v1.11, instalada:** el LFO (`core/lfo.c`, DISENO.md 5.2) el volumen de salida, 3 dB más (`OUT_LEVEL`), y un theme nuevo, dorado `#E6AC27` (GLO: azul → rosa → dorado). Con el LFO rápido, el reparto de los parciales daba chasquidos; ahora va en rampa (`rings_resonator_glide`). SAVE pasa a la versión 5: una versión anterior de Moine no entiende lo que guarde esta y arrancaría vacía. Imagen `moine-1.11` (`FM-1_732`).
   - **v1.11.1, sin instalar todavía:** retoques del LFO pedidos por Alberto: forma solo de seno a cuadrado (10 clics), SELECT = subdivisión, ALGORITHM = fase, las agujas se mueven como suena y con la punta en el color del theme, y la curva pequeña a la derecha. SAVE pasa a la versión 6 (carga también lo de la v1.11). Imagen `moine-1.11.1` (`FM-1_733`).
+  - **v1.12, sin instalar todavía:** SEQ pasa a llamarse CUR y desaparecen las dos capas del patrón: los dos modos suman (3 notas por paso) y borran lo mismo. REC mantenido en marcha arrastra el borrado en los dos; el toque de REC vacía la casilla del cursor solo en CUR. HOME lleva a la pantalla del sonido. La cantidad del LFO va de 5 en 5 (10 clics). Imagen `moine-1.12` (`FM-1_734`).
 - **Los siguientes, los efectos de FX:** cuatro, uno por rueda; Alberto lo está pensando. Propuestos: Canto, Rebote, Revés y Cuenco (en la reserva: Escalera, Raíz y Deshielo). Rebote y Revés, unos 100 KB de RAM: necesitan su visto bueno.
 - **Medido por Alberto con la v1.10, misma prueba:** `CPU` 31, `MAX` 43, `LCD` 35, `FPS` 21. Quedan cerca de 34 puntos. Los 21 FPS no son falta de potencia: fm1-base llama a la app cada 16 ms y el dibujo pide 40, así que sale cada 48 (3 x 16), siempre igual.
 - **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
 - **Medido por Alberto en su FM-1 (v1.9.8, 27/12/2026):** uso normal, entre 18 y 26 %; acordes de 3 a 200 BPM, máximo 51 %; la animación, bastante fluida. Es la prueba de referencia. Siguen siendo 3 voces: el margen que se gane, para otra cosa, por decidir.
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
-- **Pruebas:** motor 611 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
+- **Pruebas:** motor 617 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable:** `build/imagen/moine-1.11.1.fwsc` (identidad `FM-1_733011101`), con `tools/imagen.sh`, y `moine-1.11.1-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_733`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Imagen instalable:** `build/imagen/moine-1.12.fwsc` (identidad `FM-1_734011200`), con `tools/imagen.sh`, y `moine-1.12-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_734`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 - **Versiones e hitos:** la lista está en `docs/VERSIONES.md`; los archivos, en `versiones/` (solo en este ordenador). Hito 1 = v1.9.6.
 
 ## 2. A medias o falla
 
-- **Cifras del firmware (v1.11):** flash 146,0 KB (25,7 %), RAM 224,7 KB (49,3 %), audio 61 % de h1. Aceptadas por Alberto el 28/12/2026: son la nueva referencia.
+- **Cifras del firmware (v1.12):** flash 145,1 KB (25,5 %), RAM 224,7 KB (49,3 %), audio 61 % de h1. Aceptadas por Alberto el 28/12/2026: son la nueva referencia.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 

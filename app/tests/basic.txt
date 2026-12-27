@@ -51,7 +51,7 @@ wait 1200
 shot debug.png
 key 7 up
 wait 30
-# el patrón con los mandos de verdad (DISENO.md v1.5): SEQ = JAM/SEQ, en SEQ la tecla se escribe en el paso del
+# el patrón con los mandos de verdad (DISENO.md v1.5): SEQ = JAM/CUR, en CUR la tecla se escribe en el paso del
 # cursor al soltarla, REC borra ese paso, PLAY lo toca, EDIT = largo
 tap SEQ
 wait 30
@@ -124,7 +124,7 @@ expect cursor 1
 tap SEQ
 wait 30
 expect mode 1
-# mantener REC 3 s en SEQ: todo lo escrito en SEQ, sin tocar lo guardado
+# mantener REC 3 s en CUR: todo el patrón, sin tocar lo guardado
 press REC
 wait 3200
 release REC
@@ -231,9 +231,12 @@ press LFO
 release LFO
 wait 100
 expect page 1
-turn K1 10
+turn K1 2
 wait 200
 expect lfo0 10
+tap HOME
+wait 100
+expect page 0
 expect knob0 50
 tap SAVE
 wait 300

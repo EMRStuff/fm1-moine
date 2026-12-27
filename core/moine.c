@@ -1,4 +1,4 @@
-/* Moine: el panel, el patrón y el audio (docs/DISENO.md 3, 4, 5 y 6; v1.5: JAM y SEQ, una sola pantalla).
+/* Moine: el panel, el patrón y el audio (docs/DISENO.md 3, 4, 5 y 6; JAM y CUR, una sola pantalla).
  *
  * Dos lados: el bucle principal (teclas, botones, ruedas, MIDI, pantalla) y el audio (moine_render).
  * El bucle escribe el patrón y los mandos (internal.h); las notas que tocas en directo le llegan al audio
@@ -17,6 +17,7 @@ volatile int g_knob[NKNOBS];                         /* donde está cada rueda; 
 static const int KNOB_START[NKNOBS] = {50, 50, 50, 50};   /* todas en el centro (Alberto, 27/12/2026) */
 #define LFO_PHASE 10                                 /* la fase del LFO, en grados por clic */
 #define LFO_SHAPE 10                                 /* su forma: de seno a cuadrado en 10 clics */
+#define LFO_AMT 5                                    /* y su cantidad: de 0 a +-50 en 10 clics */
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
@@ -81,10 +82,10 @@ static volatile int g_metro;                         /* 1: suena el metrónomo (
 static uint32_t btn_held;
 static int save_pending;                             /* SAVE pulsado: el port guarda (moine_save_pending) */
 static int rec_down, rec_fired, rec_long;            /* REC mantenido: a los REC_ERASE_MS ya no es un toque, y con el
-                                                      * patrón en marcha borra al paso; en SEQ y parado, a los
-                                                      * REC_CLEAR_MS borra todo lo de SEQ */
-static int rec_tape;                                 /* SEQ: el patrón ha sonado con REC pulsado (borra al paso) */
-static int rec_at = -1;                              /* SEQ: el paso que vacía si es un toque; -1: ninguno */
+                                                      * patrón en marcha borra al paso; en CUR y parado, a los
+                                                      * REC_CLEAR_MS vacía los 32 pasos */
+static int rec_tape;                                 /* el patrón ha sonado con REC pulsado (borra al paso) */
+static int rec_at = -1;                              /* CUR: el paso que vacía si es un toque; -1: ninguno */
 static int sel_combo;                                /* SEL mantenido y HOME pulsado: no cambia el cursor */
 static uint32_t rec_t0;
 static int rec_t0_ok;
@@ -253,7 +254,7 @@ void moine_init(uint32_t sample_rate)
     scene_init(0);
 }
 
-/* ---- SEQ (DISENO.md 4.5): un gesto = de la primera tecla pulsada hasta soltarlas todas. Al soltar la última, sus
+/* ---- CUR (DISENO.md 4.5): un gesto = de la primera tecla pulsada hasta soltarlas todas. Al soltar la última, sus
  * notas se suman a las del paso del cursor, hasta 3 y sin repetir. En JAM las teclas solo suenan. ---------- */
 
 static int held_any(void) { return (held[0] | held[1] | held[2] | held[3] | held[4]) != 0u; }
@@ -267,47 +268,14 @@ static int step_has(uint32_t w, int note)
     return 0;
 }
 
-/* v1.6: cada nota del paso lleva su capa en el bit 7 de su byte (STEP_JAM): escrita en SEQ (0) o grabada en JAM (1) */
-static int step_layer_count(uint32_t w, int jam)
-{
-    int i, n = STEP_COUNT(w), c = 0;
-    for (i = 0; i < n; i++)
-        c += STEP_JAM(w, i) == jam;
-    return c;
-}
-
-static uint32_t step_clear_layer(uint32_t w, int jam)   /* el paso sin las notas de esa capa */
-{
-    uint32_t out = 0u;
-    int i, n = STEP_COUNT(w), k = 0;
-    for (i = 0; i < n; i++)
-        if (STEP_JAM(w, i) != jam)
-            out |= (w >> (8 * i) & 0xFFu) << (8 * k++);
-    return out | (uint32_t)k << 24;
-}
-
-/* una nota más en el paso, de esa capa (si no está ya, en ninguna). 3 en total y mandan las de SEQ: si está lleno,
- * una de SEQ ocupa el sitio de la última de JAM; una de JAM no entra */
-static uint32_t step_add(uint32_t w, int note, int jam)
+/* una nota más en el paso, si no está ya y cabe (3). Un solo patrón, sin capas: da igual en qué modo se escribió cada nota
+ * (Alberto, 28/12/2026) */
+static uint32_t step_add(uint32_t w, int note)
 {
     int n = STEP_COUNT(w);
-    if (step_has(w, note))
+    if (n >= MAX_GESTURE || step_has(w, note))
         return w;
-    if (n >= MAX_GESTURE) {
-        int i, last = -1;
-        if (jam)
-            return w;
-        for (i = 0; i < n; i++)
-            if (STEP_JAM(w, i))
-                last = i;
-        if (last < 0)
-            return w;
-        for (i = last; i < n - 1; i++)           /* quita esa de JAM: las de después, un sitio antes */
-            w = (w & ~(0xFFu << (8 * i))) | (w >> 8 & (0xFFu << (8 * i)));
-        n--;
-    }
-    return (w & ~(3u << 24) & ~(0xFFu << (8 * n))) | ((uint32_t)note | (jam ? 0x80u : 0u)) << (8 * n) |
-           (uint32_t)(n + 1) << 24;
+    return (w & ~(3u << 24) & ~(0xFFu << (8 * n))) | (uint32_t)note << (8 * n) | (uint32_t)(n + 1) << 24;
 }
 
 int cursor_view(void)                                /* en JAM con el cursor en marcha, el cabezal (si suena) */
@@ -326,14 +294,14 @@ static void note_down(int src, int note, int velocity)
         gesture_n = 0;                               /* empieza un gesto */
     *hw |= bit;
     held_note[src] = 0xFFu;                          /* (una nota que no cabe: no suena, no hay que soltarla) */
-    if (g_mode == MODE_SEQ) {
+    if (g_mode == MODE_CUR) {
         uint32_t w = g_step[g_cursor];
         int i, in_gesture = 0;
         for (i = 0; i < gesture_n; i++)
             in_gesture |= gesture[i] == note;
         if (!in_gesture && !step_has(w, note)) {
-            if (step_layer_count(w, 0) + gesture_n >= MAX_GESTURE)
-                return;                              /* pasaría de 3 de SEQ: ni se escribe ni suena */
+            if (STEP_COUNT(w) + gesture_n >= MAX_GESTURE)
+                return;                              /* pasaría de 3: ni se escribe ni suena */
             gesture[gesture_n++] = note;
         }
     } else if (g_rec && !g_follow) {                 /* JAM grabando con el cursor fijo: el gesto (suena siempre) */
@@ -355,17 +323,11 @@ static void note_up(int src)
     *hw &= ~bit;
     if (held_note[src] != 0xFFu)
         send_live(Q_OFF + held_note[src]);           /* soltar: en directo, se acaba el redoble */
-    if (!held_any() && g_mode == MODE_SEQ && gesture_n > 0) {
-        uint32_t w = g_step[g_cursor];               /* al soltar la última: el acorde se suma al paso */
+    if (!held_any() && gesture_n > 0 && (g_mode == MODE_CUR || (g_rec && !g_follow))) {
+        uint32_t w = g_step[g_cursor];               /* al soltar la última: el acorde se suma al paso del cursor */
         int i;
         for (i = 0; i < gesture_n; i++)
-            w = step_add(w, gesture[i], 0);
-        g_step[g_cursor] = w;
-    } else if (!held_any() && g_mode == MODE_JAM && g_rec && !g_follow && gesture_n > 0) {
-        uint32_t w = step_clear_layer(g_step[g_cursor], 1);   /* JAM, cursor fijo: el gesto sustituye lo de JAM */
-        int i;
-        for (i = 0; i < gesture_n; i++)
-            w = step_add(w, gesture[i], 1);          /* (en el sitio que dejen las de SEQ) */
+            w = step_add(w, gesture[i]);
         g_step[g_cursor] = w;
     }
     if (!held_any())
@@ -396,7 +358,7 @@ void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
         note_up(32 + (d1 & 0x7F));
 }
 
-/* ---- botones (DISENO.md 6): Play/Stop, REC, JAM/SEQ = SEQ, largo = EDIT, OCT- y OCT+ -------------- */
+/* ---- botones (DISENO.md 6): Play/Stop, REC, JAM/CUR = SEQ, largo = EDIT, OCT- y OCT+ -------------- */
 void moine_button(int btn, int down)
 {
     if (btn < 0 || btn >= MOINE_NBTN)
@@ -408,9 +370,9 @@ void moine_button(int btn, int down)
         if (btn == MOINE_BTN_REC) {
             if (g_mode == MODE_JAM && !rec_long)
                 g_rec = !g_rec;                      /* JAM: REC corto = grabar sí / no (mantenido, no) */
-            /* SEQ: un toque vacía el paso del cursor, también lo grabado en JAM (Alberto, 28/12/2026). En marcha, si no
-             * llegó a borrar al paso; parado, si no llegó a los 3 s (que solo borran lo de SEQ) */
-            if (g_mode == MODE_SEQ && rec_at >= 0 && !(rec_tape ? rec_long : rec_fired))
+            /* CUR: un toque vacía el paso del cursor (Alberto, 28/12/2026). En marcha, si no llegó a borrar al paso;
+             * parado, ya se vació al pulsar */
+            if (g_mode == MODE_CUR && rec_at >= 0 && rec_tape && !rec_long)
                 g_step[rec_at] = 0u;
             rec_at = -1;
             rec_down = rec_long = 0;
@@ -437,8 +399,10 @@ void moine_button(int btn, int down)
         glo_down = 1;
         glo_fired = glo_long = glo_t0_ok = 0;
         break;
-    case MOINE_BTN_HOME:
-        if (btn_held >> MOINE_BTN_SEL & 1u) {
+    case MOINE_BTN_HOME:                             /* siempre, a la pantalla del sonido (Alberto, 28/12/2026) */
+        if (!(btn_held >> MOINE_BTN_SEL & 1u))
+            g_page = PAGE_SOUND;
+        else {
             sel_combo = 1;
             g_debug = !g_debug;                      /* SEL + HOME: el modo de depuración */
             moine_toast(g_debug ? "DEPURAR SI" : "DEPURAR NO");
@@ -456,12 +420,12 @@ void moine_button(int btn, int down)
     case MOINE_BTN_SEL:
         sel_combo = 0;                               /* (cambia el cursor al soltarlo) */
         break;
-    case MOINE_BTN_REC:                              /* en SEQ, vacía el paso del cursor, al soltar, si fue un toque (parado, lo de
-                                                      * SEQ ya, al pulsar). Mantenido: en marcha borra al paso; parado, 3 s */
+    case MOINE_BTN_REC:                              /* en CUR, vacía el paso del cursor: parado, al pulsar; en marcha, al soltar si
+                                                      * fue un toque. Mantenido: en marcha borra al paso; en CUR y parado, 3 s */
         rec_tape = g_playing;
-        rec_at = g_mode == MODE_SEQ ? g_cursor : -1;
-        if (g_mode == MODE_SEQ && !g_playing)
-            g_step[g_cursor] = step_clear_layer(g_step[g_cursor], 0);
+        rec_at = g_mode == MODE_CUR ? g_cursor : -1;
+        if (g_mode == MODE_CUR && !g_playing)
+            g_step[g_cursor] = 0u;
         rec_down = 1;                                /* mantenido: lo cuenta moine_frame desde su primer fotograma (el */
         rec_fired = rec_long = 0;                    /* reloj del port no se sabe aquí) */
         rec_t0_ok = 0;
@@ -473,13 +437,13 @@ void moine_button(int btn, int down)
         save_quiet = 0;
         save_pending = 1;
         break;
-    case MOINE_BTN_SEQ:                              /* JAM <-> SEQ; el patrón sigue */
-        g_mode = g_mode == MODE_JAM ? MODE_SEQ : MODE_JAM;
+    case MOINE_BTN_SEQ:                              /* JAM <-> CUR; el patrón sigue */
+        g_mode = g_mode == MODE_JAM ? MODE_CUR : MODE_JAM;
         rec_at = -1;                                 /* con REC pulsado: lo de un modo no sigue en el otro */
         rec_tape = 0;
         rec_fired = 1;
-        if (g_mode == MODE_SEQ)
-            g_rec = g_erase = 0;                     /* pasar a SEQ apaga la grabación de JAM (y el borrado) */
+        if (g_mode == MODE_CUR)
+            g_rec = g_erase = 0;                     /* pasar a CUR apaga la grabación de JAM (y el borrado) */
         else
             g_follow = 1;                            /* entrar en JAM: el cursor siempre sigue el tiempo, sin recordar
                                                       * cómo se dejó (Alberto, 27/12/2026); SEL lo fija mientras tanto */
@@ -517,7 +481,7 @@ static void lfo_encoder(int enc, int d)              /* con el botón LFO: lo mi
         g_lfo_shape = clampi(g_lfo_shape + LFO_SHAPE * d, 0, 100);
         break;
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4:
-        g_lfo_amt[enc - MOINE_ENC_K1] = clampi(g_lfo_amt[enc - MOINE_ENC_K1] + d, 0, LFO_MAX);
+        g_lfo_amt[enc - MOINE_ENC_K1] = clampi(g_lfo_amt[enc - MOINE_ENC_K1] + LFO_AMT * d, 0, LFO_MAX);
         break;
     default:
         break;
@@ -598,19 +562,14 @@ static float step_left, step_len;                    /* muestras hasta el siguie
  * momento del paso suena cada nota. Grabar solo suma: lo que se toca cae en el paso más cercano (en la primera mitad
  * del paso, en ese; en la segunda, en el siguiente). Una nota grabada en el paso siguiente ya la estás tocando: ese
  * paso no la vuelve a golpear en esta pasada. Con REC mantenido (g_erase), cada paso al que llega el cabezal (y el
- * de ese momento) se queda sin lo de JAM antes de sonar; si mientras tanto se graba en el siguiente, se limpia antes
- * y no se vuelve a limpiar al llegar. Lo de SEQ, nunca. */
+ * de ese momento) se vacía antes de sonar; si mientras tanto se graba en el siguiente, se limpia antes
+ * y no se vuelve a limpiar al llegar. */
 static int next_clean;                               /* 1: el paso siguiente ya se limpió (borrando) en esta pasada */
 static int erase_seen;                               /* el último g_erase visto */
 static int skip_step = -1, skip_n, skip_note[MAX_GESTURE];
 
 static int tape_on(void) { return g_follow && g_mode == MODE_JAM && g_playing && running; }
-static int erase_layer(void)                         /* REC mantenido en marcha: la capa que borra (0 SEQ, 1 JAM); -1: no */
-{
-    if (!g_erase || !g_playing || !running)
-        return -1;
-    return g_mode == MODE_SEQ ? 0 : g_follow ? 1 : -1;
-}
+static int erasing(void) { return g_erase && g_playing && running; }   /* REC mantenido en marcha: borra por donde pasa */
 static int next_of(int h) { return h + 1 >= g_len || h < 0 ? 0 : h + 1; }
 
 static void tape_clean_next(void)
@@ -618,7 +577,7 @@ static void tape_clean_next(void)
     int nx = next_of(g_head);
     if (next_clean)
         return;
-    g_step[nx] = step_clear_layer(g_step[nx], 1);
+    g_step[nx] = 0u;
     next_clean = 1;
 }
 
@@ -632,9 +591,9 @@ static void tape_record(int note)
     if (at != h && g_erase)
         tape_clean_next();                           /* borrando y grabando a la vez: sustituye */
     w = g_step[at];
-    nw = step_add(w, note, 1);
+    nw = step_add(w, note);
     if (nw == w)
-        return;                                      /* ya estaba, o el paso está lleno (mandan las de SEQ) */
+        return;                                      /* ya estaba, o el paso está lleno */
     g_step[at] = nw;
     if (at != h) {
         if (skip_step != at)
@@ -708,7 +667,7 @@ static void seq_audio_reset(void)
  * pares (2, 4, ...: el primero del par dura más y el segundo menos); al 75 %, algo más que un tresillo. */
 static void seq_step(void)
 {
-    int head = g_head, len = g_len, i, n, el;
+    int head = g_head, len = g_len, i, n;
     uint32_t w;
     float t = (float)sample_rate_u * 15.0f / (float)g_bpm, d = (float)g_swing * (0.55f / 100.0f);
     head = head + 1 >= len || head < 0 ? 0 : head + 1;   /* fuera del largo: vuelve al paso 1 */
@@ -721,9 +680,8 @@ static void seq_step(void)
         metro_hit(head >> 1 & 7);
     lfo_step(head);
     vaiven_step(head);                               /* antes de golpear sus notas */
-    el = erase_layer();
-    if (el >= 0 && !(el && next_clean))              /* borrando: el paso al que llega, sin lo de ese modo */
-        g_step[head] = step_clear_layer(g_step[head], el);
+    if (erasing() && !next_clean)                    /* borrando: el paso al que llega, vacío */
+        g_step[head] = 0u;
     next_clean = 0;
     w = g_step[head];
     n = STEP_COUNT(w);
@@ -778,9 +736,9 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     }
     if (g_erase != erase_seen) {                     /* empieza a borrar: el paso de ese momento, ya */
         erase_seen = g_erase;
-        int at = g_head, el = erase_layer();
-        if (el >= 0 && at >= 0 && at < g_len)
-            g_step[at] = step_clear_layer(g_step[at], el);
+        int at = g_head;
+        if (erasing() && at >= 0 && at < g_len)
+            g_step[at] = 0u;
     }
     if (reset_req)
         g_playing = 0;
@@ -878,12 +836,12 @@ int moine_frame(uint32_t ms)
     }
     if (rec_down && (int32_t)(ms - rec_t0) >= (int32_t)REC_ERASE_MS)
         rec_long = 1;                                /* ya no es un toque */
-    g_erase = rec_down && rec_long && (g_mode == MODE_JAM ? g_follow : rec_tape);   /* en marcha, borra al paso (audio) */
-    if (rec_down && !rec_fired && g_mode == MODE_SEQ && !rec_tape && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
-        int i;                                       /* SEQ, parado: REC mantenido 3 s, lo de SEQ de los 32 pasos, sin mensaje
+    g_erase = rec_down && rec_long && rec_tape;     /* en marcha, en los dos modos, borra al paso (audio) */
+    if (rec_down && !rec_fired && g_mode == MODE_CUR && !rec_tape && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
+        int i;                                       /* CUR, parado: REC mantenido 3 s, los 32 pasos, sin mensaje
                                                       * (DISENO.md 4.5). Largo, tempo, swing, sonido y lo guardado, igual */
         for (i = 0; i < SEQ_STEPS; i++)
-            g_step[i] = step_clear_layer(g_step[i], 0);
+            g_step[i] = 0u;
         rec_fired = 1;
     }
     if (g_saved_until && (int32_t)(ms - g_saved_until) >= 0)
@@ -1027,7 +985,6 @@ int moine_lfo_div(void) { return g_lfo_div; }
 int moine_lfo_phase(void) { return g_lfo_phase; }
 int moine_follow(void) { return g_follow; }
 int moine_cursor_view(void) { return cursor_view() + 1; }
-int moine_step_jam(int step) { return step >= 1 && step <= SEQ_STEPS ? step_layer_count(g_step[step - 1], 1) : 0; }
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
@@ -1060,8 +1017,7 @@ int moine_step_note(int step, int i)
  * Lo que se guarda: el patrón (32 pasos) y su largo, el sonido (las 4 ruedas), el tempo y el swing. Ni la octava,
  * ni el cursor, ni el modo, ni el volumen. El registro, byte a byte (igual en cualquier máquina):
  *   0..3 "MOIN", 4 versión (1), 5 largo, 6 tempo, 7 swing, 8..11 Materia, Golpe, Mano y Espacio (0..100),
- *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 (sin capas: todo
- *   de SEQ) también se carga.
+ *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 también se carga.
  *   140.. el vaivén de cada rueda (vaiven.c): 32 bytes con signo, uno por paso, para Materia, Golpe, Mano y Espacio.
  *   268.. el LFO: la cantidad de cada rueda (0..50), la forma (0 seno..100 cuadrado), la subdivisión (0..8) y la fase (en decenas de grado).
  *   En la versión 5 (la v1.11) la forma empezaba en la rampa: 66 era el seno; se convierte. La versión 4 (268 bytes) no lo lleva. La versión 3 (172 bytes) solo lleva el de Mano; las anteriores (140), ninguno. Todas se siguen cargando. */
@@ -1135,7 +1091,7 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
                      (uint32_t)src[15 + 4 * i] << 24;
         if (w & ~(src[4] == 1u ? 0x037F7F7Fu : 0x03FFFFFFu))   /* 3 notas (7 bits + su capa) y cuántas (0..3) */
             return -1;
-        step[i] = w;
+        step[i] = w & 0x037F7F7Fu;                   /* (antes de la v1.12, el bit 7 decía la capa: ya no hay) */
         for (k = k0; k < k1; k++) {
             int d = (int8_t)src[SAVE_V2_BYTES + (uint32_t)(SEQ_STEPS * (k - k0) + i)];
             if (d > 100 || d < -100)

@@ -1,5 +1,5 @@
 /* Moine: la tira de abajo de la pantalla única (DISENO.md 3, 4.8 y 7, v1.5) y lo de arriba a la derecha.
- *   - a la izquierda, el recuadro: "JAM" en blanco o "SEQ" en el color del theme;
+ *   - a la izquierda, el recuadro: "JAM" en blanco o "CUR" en el color del theme;
  *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, 8 juntas en el centro de la
  *     pantalla: las que sobran se apagan desde el final mientras las demás se deslizan; con 32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
  *     es un marco y el cabezal, la casilla iluminada;
@@ -10,7 +10,7 @@
  * pero solo pide enviar sus filas cuando cambia lo que enseña (DISENO.md 4.8: solo se redibuja lo que cambia). */
 #include "internal.h"
 
-/* el recuadro JAM/SEQ (con la palabra de scene_words.h) */
+/* el recuadro JAM/CUR (con la palabra de scene_words.h) */
 #define BOX_X0 6.5f
 #define BOX_X1 38.5f
 #define BOX_Y0 223.5f
@@ -151,7 +151,7 @@ static void frame(int x, int y, int r, int g, int b)   /* el marco del cursor: e
 void strip_draw(uint32_t now)
 {
     shown_t s;
-    int seq = g_mode == MODE_SEQ, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
+    int seq = g_mode == MODE_CUR, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
     int len = g_len, head = g_head, i;
     float split, half, cols, d;
     int ya, yb, gx, cur, nshow;

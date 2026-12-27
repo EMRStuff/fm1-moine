@@ -92,7 +92,7 @@ void moine_battery(int level);
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
 int moine_octave(void);                              /* -2..+2 */
-int moine_mode(void);                                /* 0 JAM, 1 SEQ */
+int moine_mode(void);                                /* 0 JAM, 1 CUR (el cursor; botón SEQ) */
 int moine_cursor(void);                              /* el paso del cursor, 1..32 */
 int moine_length(void);                              /* 8, 16 o 32 */
 int moine_tempo(void);                               /* BPM */
@@ -118,7 +118,6 @@ int moine_lfo_div(void);                             /* 0..8: 4, 2 y 1 compases,
 int moine_lfo_phase(void);                           /* 0..350 grados */
 int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */
 int moine_cursor_view(void);                         /* el paso que enseña el cursor, 1..32 */
-int moine_step_jam(int step);                        /* cuántas notas del paso (1..32) están grabadas en JAM */
 void moine_knob_exact(int k, float pct);             /* una rueda de sonido a un valor con decimales (capturas) */
 void moine_scene_reset(void);                        /* la pantalla de Instrumento como recién encendida (capturas) */
 void moine_scene_note(int note, int velocity);       /* una nota solo para la pantalla, ya (capturas) */

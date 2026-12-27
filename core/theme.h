@@ -1,4 +1,4 @@
-/* Moine: los colores, en un solo sitio. Un theme es un color base (la figura, los relojes, el swing, SEQ, la
+/* Moine: los colores, en un solo sitio. Un theme es un color base (la figura, los relojes, el swing, CUR, la
  * batería) y su brillo (hacia dónde va la figura al vibrar). El blanco, los grises y el negro no cambian.
  * Para añadir un theme: una línea más en THEMES (al final: lo guardado es su número) y su nombre en el enum. */
 #pragma once

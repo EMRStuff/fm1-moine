@@ -17,7 +17,7 @@
 #define T (2.0f * PI)
 static const float CX = 120.0f, CY = 94.0f;
 /* los relojes de las ruedas: la referencia los pone en y = 213; aquí 6 px más arriba, para que no toquen la tira
- * de abajo (el recuadro JAM/SEQ y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
+ * de abajo (el recuadro JAM/CUR y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
 #define CLOCK_Y 207.0f
 /* el arco de lo que se mueve solo (el vaivén; Alberto, 27/12/2026): una línea fina en el color del theme, por fuera del reloj,
  * de donde a donde va la aguja. Se abre y se cierra desde la aguja */

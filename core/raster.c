@@ -209,7 +209,7 @@ void dl_dial(int cx, int cy, int r, int g, int b)     /* el arco de un reloj, de
     (void)add(PR_DIAL, (float)(cx - DIAL_R), (float)(cy - DIAL_R), (float)(cx + DIAL_R - 1), (float)(cy + DIAL_R - 1), r, g, b, 1.0f);
 }
 
-/* las 6 cifras del marcador (0..5), las 2 palabras del recuadro (6 JAM, 7 SEQ) y SAVED (8): la misma letra */
+/* las 6 cifras del marcador (0..5), las 2 palabras del recuadro (6 JAM, 7 CUR) y SAVED (8): la misma letra */
 static const scene_font_slot_t *slot_of(int slot) { return slot < 6 ? &SCENE_FONT[slot] : &SCENE_WORD[slot - 6]; }
 
 void dl_saved(void) { dl_glyph(8, 0, 255, 255, 255); }

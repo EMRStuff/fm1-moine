@@ -611,7 +611,6 @@ expect cursor 3
 key 0 1
 key 0 0
 expect notes3 1
-expect jam3 0
 enc 2 -2
 btn 9 1
 btn 9 0
@@ -627,36 +626,36 @@ run 30
 key 7 1
 run 20
 key 7 0
-expect jam1 1
+expect notes1 1
 expect note1.0 60
 expect view 1
 run 80
 key 11 1
 run 10
 key 11 0
-expect jam2 1
+expect notes2 1
 expect note2.0 64
-expect jam1 1
+expect notes1 1
 run 200
 expect view 3
 shot cinta
 # v1.7: una vuelta entera (16 pasos) sin tocar no cambia nada (grabar solo suma)
 run 2400
-expect jam1 1
-expect jam2 1
+expect notes1 1
+expect notes2 1
 # mantener REC (más de 0,3 s) borra al paso. Se mantiene con el patrón parado (no borra nada) y se da PLAY: borra
 # el paso 1 al llegar y se suelta antes del 2 (150 ms): el 1 se queda sin lo de JAM, el 2 no. No cambia la grabación
 btn 10 1
 btn 10 0
 btn 11 1
 run 400
-expect jam1 1
+expect notes1 1
 btn 10 1
 btn 10 0
 run 100
 btn 11 0
-expect jam1 0
-expect jam2 1
+expect notes1 0
+expect notes2 1
 expect rec 1
 # también con la grabación apagada (REC corto): mantenido hasta el paso 2, lo borra
 btn 11 1
@@ -669,13 +668,12 @@ run 400
 btn 10 1
 btn 10 0
 run 100
-expect jam2 1
+expect notes2 1
 run 100
 btn 11 0
-expect jam2 0
+expect notes2 0
 expect rec 0
 expect notes3 1
-expect jam3 0
 # borrar y grabar a la vez: sustituye (lo tocado en el paso 1 mientras borra, se queda)
 btn 11 1
 btn 11 0
@@ -691,11 +689,11 @@ key 7 1
 run 20
 key 7 0
 btn 11 0
-expect jam1 1
+expect notes1 1
 expect note1.0 60
 run 200
-expect jam1 1
-# el cursor fijo con REC (también parado): el gesto sustituye lo de JAM del paso del cursor
+expect notes1 1
+# el cursor fijo con REC (también parado): el gesto se suma al paso del cursor, igual que en CUR
 btn 10 1
 btn 10 0
 btn 1 1
@@ -707,12 +705,13 @@ key 7 1
 key 11 1
 key 7 0
 key 11 0
-expect jam5 2
+expect notes5 2
 key 14 1
 key 14 0
-expect jam5 1
-expect note5.0 67
-# mandan las de SEQ: 3 de SEQ en el paso 5 echan la de JAM; luego, en JAM, ya no cabe nada
+expect notes5 3
+expect note5.0 60
+expect note5.2 67
+# el paso está lleno: en ningún modo cabe nada más
 btn 9 1
 btn 9 0
 expect rec 0
@@ -723,7 +722,8 @@ key 0 0
 key 2 0
 key 4 0
 expect notes5 3
-expect jam5 0
+expect note5.0 60
+expect note5.2 67
 btn 9 1
 btn 9 0
 btn 1 1
@@ -735,22 +735,20 @@ btn 11 0
 key 16 1
 key 16 0
 expect notes5 3
-expect jam5 0
-# en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM (v1.10.1)
+expect note5.2 67
+# en CUR, un toque de REC vacía el paso del cursor, venga de donde venga
 enc 2 1
 key 7 1
 key 7 0
-expect jam6 1
+expect notes6 1
 btn 9 1
 btn 9 0
 key 0 1
 key 0 0
 expect notes6 2
-expect jam6 1
 btn 11 1
 btn 11 0
 expect notes6 0
-expect jam6 0
 expect notes5 3
 # (otra vez una de JAM en el paso 6, para lo que sigue)
 btn 9 1
@@ -761,7 +759,7 @@ btn 11 1
 btn 11 0
 key 7 1
 key 7 0
-expect jam6 1
+expect notes6 1
 btn 11 1
 btn 11 0
 btn 9 1
@@ -776,21 +774,18 @@ btn 11 1
 run 3100
 btn 11 0
 expect rec 1
-expect jam6 1
+expect notes6 1
 expect notes5 3
 expect notes3 1
-# SAVE guarda las dos capas
-expect jam6 1
+# SAVE lo guarda todo
 btn 7 1
 btn 7 0
 run 100
 reboot
 btn 9 1
 btn 9 0
-expect jam6 1
 expect notes6 1
 expect notes5 3
-expect jam5 0
 expect rec 0
 expect follow 1
 reset
@@ -1662,7 +1657,7 @@ expect rec 0
 expect cursor 1
 expect notes1 1
 
-# v1.9.3: en SEQ, REC mantenido con el patrón en marcha borra al paso lo de SEQ; un toque, solo el paso del cursor.
+# v1.9.3: en SEQ, REC mantenido con el patrón en marcha borra al paso, también lo grabado en JAM; un toque, solo el paso del cursor.
 # A 100 BPM, 150 ms por paso. Do en los pasos 1 a 6; el 4 lleva además un Mi grabado en JAM (cursor fijo)
 reset
 ruedas 30 45 40 50
@@ -1680,7 +1675,7 @@ btn 11 0
 btn 9 1
 btn 9 0
 expect mode 1
-expect jam4 1
+expect notes4 1
 enc 2 -3
 key 7 1
 key 7 0
@@ -1726,18 +1721,17 @@ btn 11 0
 run 300
 expect notes2 1
 expect notes3 0
-expect notes4 1
-expect jam4 1
+expect notes4 0
 expect notes5 0
 expect notes6 1
 expect cursor 1
-# en marcha, 3 s mantenido no borra la capa de golpe: la vacía al paso, y lo de JAM se queda
+# en marcha, 3 s mantenido no borra la capa de golpe: la vacía al paso
 btn 11 1
 run 3100
 btn 11 0
 expect notes2 0
 expect notes6 0
-expect jam4 1
+expect notes4 0
 btn 10 1
 btn 10 0
 run 50
@@ -2134,7 +2128,7 @@ btn 7 0
 run 50
 expect saved 1
 
-# v1.10.1: en SEQ, el toque de REC, también en marcha y con el paso solo de JAM; mantenido sigue respetando lo de JAM
+# v1.12: un solo patrón, sin capas. JAM y CUR borran lo del otro. 100 BPM: 150 ms por paso
 reset
 btn 2 1
 btn 2 0
@@ -2147,46 +2141,88 @@ key 7 0
 enc 2 4
 key 9 1
 key 9 0
-expect jam1 1
-expect jam5 1
 btn 9 1
 btn 9 0
+enc 2 4
 key 11 1
 key 11 0
-expect notes5 2
-# parado, 3 s: solo lo de SEQ, en todos los pasos; tampoco vacía el del cursor
-btn 11 1
-run 3200
-btn 11 0
+expect notes1 1
 expect notes5 1
-expect jam5 1
-expect jam1 1
-# en marcha, mantenido una vuelta: lo de JAM se queda
-key 11 1
-key 11 0
-expect notes5 2
+expect notes9 1
+# en CUR, mantenido en marcha: se lleva lo de JAM (1 y 5) y lo de CUR (9)
 btn 10 1
 btn 10 0
 run 100
 btn 11 1
 run 2800
 btn 11 0
-expect notes5 1
-expect jam5 1
-expect jam1 1
-# en marcha, un toque: el paso del cursor, vacío; los demás, igual
-btn 11 1
-run 100
-btn 11 0
+expect notes1 0
 expect notes5 0
-expect jam1 1
-# en JAM, el toque sigue siendo grabar sí / no
+expect notes9 0
+btn 10 1
+btn 10 0
+# lo escrito en CUR, borrado en JAM: con el cursor en marcha y la grabación apagada
+key 11 1
+key 11 0
+expect notes9 1
 btn 9 1
 btn 9 0
+expect rec 0
+btn 10 1
+btn 10 0
+run 100
+btn 11 1
+run 2800
+btn 11 0
+expect notes9 0
+expect rec 0
+btn 10 1
+btn 10 0
+# en JAM con el cursor fijo, igual: por donde pasa el patrón, no donde está el cursor
+btn 9 1
+btn 9 0
+key 11 1
+key 11 0
+enc 2 -8
+key 7 1
+key 7 0
+btn 9 1
+btn 9 0
+btn 1 1
+btn 1 0
+expect follow 0
+btn 10 1
+btn 10 0
+run 900
+btn 11 1
+run 800
+btn 11 0
+expect notes9 0
+expect notes1 1
+# en JAM, el toque es grabar sí / no: no borra nada
 btn 11 1
 btn 11 0
 expect rec 1
-expect jam1 1
+expect notes1 1
+btn 10 1
+btn 10 0
+# en CUR y parado, 3 s: los 32 pasos
+key 7 1
+key 7 0
+enc 2 3
+key 9 1
+key 9 0
+expect notes4 1
+btn 9 1
+btn 9 0
+enc 2 6
+btn 11 1
+run 2900
+expect notes4 1
+run 300
+btn 11 0
+expect notes4 0
+expect notes1 0
 
 # v1.11: el LFO. LFO (botón 3) cambia lo que mueven las ruedas: SELECT (0) la subdivisión, ALGO (1) la fase, PRESET (2) la forma,
 # K1..K4 (3..6) la cantidad. A 100 BPM, un compás son 2400 ms
@@ -2201,9 +2237,11 @@ btn 3 1
 btn 3 0
 expect page 1
 expect leds 8
-enc 3 20
-enc 5 20
-enc 6 99
+enc 3 4
+enc 5 4
+enc 6 9
+expect lfo3 45
+enc 6 1
 expect lfo0 20
 expect lfo1 0
 expect lfo2 20
@@ -2283,7 +2321,7 @@ shot lfo_fuera
 run 5000
 btn 3 1
 btn 3 0
-enc 3 -20
+enc 3 -4
 run 400
 expect lfo0 0
 expect now0 50
@@ -2310,10 +2348,10 @@ run 6000
 expect arc1 40080
 btn 3 1
 btn 3 0
-enc 4 10
+enc 4 2
 run 3000
 expect arc1 30050
-enc 4 -10
+enc 4 -2
 run 400
 expect arc1 40080
 # SAVE lo guarda; al encender, la página del sonido
@@ -2330,3 +2368,22 @@ expect arc2 40
 reset
 expect lfo2 0
 expect lfoshape 0
+# HOME sale siempre a la pantalla del sonido; en ella, no hace nada. SEL + HOME sigue siendo la depuración
+btn 3 1
+btn 3 0
+expect page 1
+btn 6 1
+btn 6 0
+expect page 0
+btn 6 1
+btn 6 0
+expect page 0
+expect debug 0
+btn 3 1
+btn 3 0
+btn 1 1
+btn 6 1
+btn 6 0
+btn 1 0
+expect page 1
+expect debug 1

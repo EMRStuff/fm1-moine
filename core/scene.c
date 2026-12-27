@@ -409,7 +409,8 @@ static void render(uint32_t now)
                     float x = qq->x - (qq->rev ? 1.0f - u : u), W = K->w;
                     if ((x < 0.0f ? -x : x) < W * 1.6f)
                         d += qq->amp * K->a * wave(x / W, X[1]);
-                    l += qq->amp * (x > 0.0f ? m_expf(-x / tail) : G(x, W * 0.25f));
+                    if (jj == s + 2)                 /* (el brillo del trozo es el de su final) */
+                        l += qq->amp * (x > 0.0f ? m_expf(-x / tail) : G(x, W * 0.25f));
                 }
                 l = fminf_(1.0f, l);
                 o = d * am * fminf_(1.0f, fminf_(u / 0.07f, (1.0f - u) / 0.07f));
@@ -503,7 +504,7 @@ static void render(uint32_t now)
     for (i = 0; i < 4; i++) {
         float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
         tint(0.55f, 0.0f, col);
-        dl_arc(x, y, 15.0f, -120.0f * PI / 180.0f - PI / 2.0f, 120.0f * PI / 180.0f - PI / 2.0f, 2.6f, col[0], col[1], col[2]);
+        dl_dial(36 + i * 56, (int)CLOCK_Y, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
         xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
         dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);

@@ -19,12 +19,14 @@
   - **v1.9.7, instalada:** el vaivén, en las cuatro ruedas KNOB1-4, cada una por su cuenta. Una sola pieza común, `core/vaiven.c`, con los ajustes arriba (valen para las cuatro). SAVE los guarda todos y sigue cargando lo de antes. El metrónomo es un golpe seco sin nota (`METRO_*` en `core/moine.c`). Volumen de salida más bajo y con más recorrido útil para cascos (`OUT_LEVEL`). Imagen `moine-1.9.7` (`FM-1_737`).
   - **v1.9.8, instalada:** el metrónomo calla con el patrón parado; las teclas se iluminan con las notas del patrón; un arco fino en cada reloj marca lo que se repite solo; GLO mantenido 5 s pregunta "reset everything?" y KNOB4 contesta (izquierda "yes", derecha "no"). El estado de partida está en un solo sitio (`default_sound` y `default_panel`, `core/moine.c`): las cuatro ruedas al 50 % y 16 pasos. Imagen `moine-1.9.8` (`FM-1_738`).
   - **v1.9.9, instalada:** el corte de un acorde por otro cuesta menos y suena igual (diferencia de -95 dB o menos): las notas que se apagan se calculan con una fórmula corta (`rings_tail`, `core/rings.c`). En el PC, el pico baja de 47 a 38 µs. SEL + HOME enseña también `LCD` (% de la pantalla) y `FPS`, y ya no tapa el icono de la batería. Imagen `moine-1.9.9` (`FM-1_739`).
+  - **v1.10, sin instalar todavía:** la pantalla cuesta en torno a un 40 % menos en el PC, con el mismo dibujo (69 millones de puntos comparados: ninguno cambia más de un matiz, salvo las uniones de líneas largas, que antes se pintaban dos veces). Líneas rectas en un solo tramo, relojes ya calculados y lo negro sin convertir (`core/raster.c`, `moine_band_lcd`). Imagen `moine-1.10` (`FM-1_730`: M-UPGRADE solo ve tres cifras y vuelven a empezar).
+- **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
 - **Medido por Alberto en su FM-1 (v1.9.8, 27/12/2026):** uso normal, entre 18 y 26 %; acordes de 3 a 200 BPM, máximo 51 %; la animación, bastante fluida. Es la prueba de referencia. Siguen siendo 3 voces: el margen que se gane, para otra cosa, por decidir.
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
 - **Pruebas:** motor 534 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable:** `build/imagen/moine-1.9.9.fwsc` (identidad `FM-1_739010909`), con `tools/imagen.sh`, y `moine-1.9.9-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_739`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Imagen instalable:** `build/imagen/moine-1.10.fwsc` (identidad `FM-1_730011000`), con `tools/imagen.sh`, y `moine-1.10-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_730`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 - **Versiones e hitos:** la lista está en `docs/VERSIONES.md`; los archivos, en `versiones/` (solo en este ordenador). Hito 1 = v1.9.6.
@@ -32,7 +34,6 @@
 ## 2. A medias o falla
 
 - **Cifras del firmware:** flash 141,8 KB (25,0 %; +8,4 % desde lo aceptado), RAM 221,3 KB (48,5 %), audio 59 % de h1. Sin avisos.
-- **La pantalla gasta mucho procesador.** No se sabe si llega a 25 fps en el FM-1 hasta medirlo allí.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 
@@ -46,4 +47,4 @@
 
 1. Probar en el aparato las luces del teclado, los arcos y el reinicio (v1.9.8).
 1. Comprobar en el aparato, con cascos y con el altavoz, el volumen nuevo y el golpe del metrónomo. La pantalla ya sale limpia en el aparato (confirmado por Alberto).
-2. Con la v1.9.9, repetir la prueba de los acordes de 3 a 200 BPM (SEL + HOME) y apuntar `MAX`, `LCD` y `FPS`.
+2. Con la v1.10, repetir la prueba de los acordes de 3 a 200 BPM (SEL + HOME) y apuntar `MAX`, `LCD` y `FPS`.

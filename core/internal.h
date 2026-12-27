@@ -98,6 +98,10 @@ void dl_ask(int sel);                                /* reiniciar: sel -1 "yes" 
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha);
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
+#define DIAL_RAD 15.0f                               /* el arco de los relojes de mando: radio y grosor */
+#define DIAL_W 2.6f
+void dl_dial(int cx, int cy, int r, int g, int b);
+typedef uint32_t __attribute__((may_alias)) word_t;  /* mirar 4 bytes de una vez */
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
 void dl_text_right(float rx, int y, const char *s, int r, int g, int b);    /* letras de las notas, acabando en rx */

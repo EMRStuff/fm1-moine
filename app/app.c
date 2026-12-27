@@ -7,7 +7,7 @@
 #define BAND_ROWS 20
 #define NBANDS (240 / BAND_ROWS)
 /* dos, por turnos: lcd_blit deja la franja enviándose sola y vuelve; mientras sale no se puede tocar su memoria */
-static uint16_t band_mem[2][240 * BAND_ROWS] PLAT_POOL;
+static uint16_t band_mem[2][240 * BAND_ROWS] PLAT_POOL __attribute__((aligned(4)));
 static uint32_t band_turn;
 static uint32_t lcd_ticks, lcd_frames;               /* lo que ha gastado la pantalla, sin contar el audio que la interrumpe */
 static volatile uint32_t audio_ticks;                /* ni la espera a que salga la franja anterior */
@@ -15,19 +15,14 @@ static uint32_t band_sum[NBANDS];                    /* lo que se envió en cada
 
 static void screen_send(void)                        /* solo las franjas que cambiaron de verdad */
 {
-    uint32_t i, y;
+    uint32_t y;
     int y0, y1;
     moine_dirty_rows(&y0, &y1);
     if (y1 < y0)
         return;
     for (y = (uint32_t)y0 / BAND_ROWS * BAND_ROWS; y <= (uint32_t)y1 && y < 240u; y += BAND_ROWS) {
-        uint32_t h = 2166136261u;                    /* FNV-1a de la franja */
         uint16_t *band = band_mem[band_turn];        /* la que no se está enviando */
-        moine_band((int)y, BAND_ROWS, band);
-        for (i = 0; i < 240u * BAND_ROWS; i++) {
-            band[i] = (uint16_t)((band[i] >> 8) | (band[i] << 8));   /* la pantalla los quiere al revés */
-            h = (h ^ band[i]) * 16777619u;
-        }
+        uint32_t h = moine_band_lcd((int)y, band);   /* el resumen de la franja */
         if (h == band_sum[y / BAND_ROWS])
             continue;                                /* igual que la que ya está en pantalla */
         band_sum[y / BAND_ROWS] = h;

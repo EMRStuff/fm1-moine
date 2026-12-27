@@ -4,6 +4,8 @@
 
 /* 8 bits -> RGB565 redondeando (no se pierde luz): tablas en vez de 3 divisiones por píxel */
 static uint16_t lut_r[256], lut_g[256], lut_b[256];
+static uint16_t sw_r[256], sw_g[256], sw_b[256];     /* los mismos, con los bytes al revés */
+#define SWAP(v) (uint16_t)((v) >> 8 | (v) << 8)
 static void lut_init(void)
 {
     uint32_t i;
@@ -11,8 +13,12 @@ static void lut_init(void)
         lut_r[i] = (uint16_t)(((i * 31u + 127u) / 255u) << 11);
         lut_g[i] = (uint16_t)(((i * 63u + 127u) / 255u) << 5);
         lut_b[i] = (uint16_t)((i * 31u + 127u) / 255u);
+        sw_r[i] = SWAP(lut_r[i]);
+        sw_g[i] = SWAP(lut_g[i]);
+        sw_b[i] = SWAP(lut_b[i]);
     }
 }
+#define SW565(b) (uint32_t)(sw_r[(b)[0]] | sw_g[(b)[1]] | sw_b[(b)[2]])
 #define TO565(r, g, b) (uint16_t)(lut_r[r] | lut_g[g] | lut_b[b])
 
 void moine_band_rgb(int y0, int rows, uint8_t *rgb)
@@ -61,6 +67,45 @@ void moine_band(int y0, int rows, uint16_t *out)
         rows -= n;
         out += MOINE_W * n;
     }
+}
+
+/* lo mismo, listo para la pantalla del FM-1: cada color con sus dos bytes al revés, y devuelve una cifra que resume la franja (si
+ * no cambia, no hace falta enviarla). Casi todo es negro: se mira de 4 en 4 píxeles. out, alineado a 4 bytes */
+uint32_t moine_band_lcd(int y0, uint16_t *out)
+{
+    const uint8_t *tmp = raster_tmp();
+    uint32_t h = 2166136261u;
+    int r, i, xa, xb;
+    raster_band(y0, RASTER_ROWS, raster_tmp());
+    for (r = 0; r < RASTER_ROWS; r++) {
+        const word_t *s = (const word_t *)(const void *)&tmp[r * MOINE_W * 3];
+        word_t *o = (word_t *)(void *)&out[r * MOINE_W];
+        raster_span(r, &xa, &xb);                    /* xa y xb + 1, múltiplos de 4 */
+        if (xb < xa) xa = MOINE_W, xb = MOINE_W - 1;
+        for (i = 0; i < xa / 2; i++) o[i] = 0u;
+        for (i = (xb + 1) / 2; i < MOINE_W / 2; i++) o[i] = 0u;
+        s += xa / 4 * 3;
+        o += xa / 2;
+        for (i = xa; i <= xb; i += 4, s += 3, o += 2) {
+            if (!(s[0] | s[1] | s[2])) {
+                o[0] = o[1] = 0u;
+                continue;
+            }
+            {
+                const uint8_t *b = (const uint8_t *)s;
+                uint32_t p0 = SW565(b), p1 = SW565(b + 3), p2 = SW565(b + 6), p3 = SW565(b + 9);
+                p0 |= p1 << 16;                      /* (el FM-1, el PC y la web: el byte bajo, primero) */
+                p2 |= p3 << 16;
+                o[0] = p0;
+                o[1] = p2;
+                h = (h ^ p0 ^ (uint32_t)((r << 8 | i) + 1)) * 16777619u;   /* y dónde está: lo negro no cuenta */
+                h ^= h >> 15;
+                h = (h ^ p2) * 16777619u;
+                h ^= h >> 13;
+            }
+        }
+    }
+    return h;
 }
 
 /* ---- la letra: 7 filas de 5 bits por carácter ------------------------------------------------- */

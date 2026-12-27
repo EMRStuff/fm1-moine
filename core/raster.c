@@ -18,7 +18,7 @@
 #include "logo.h"
 #include "version.h"
 
-enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR, PR_LOGO, PR_SMALL };
+enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR, PR_LOGO, PR_SMALL, PR_DIAL };
 typedef struct {
     uint8_t type, r, g, b;
     uint8_t alpha;                                   /* globalAlpha, 0..255 */
@@ -30,20 +30,24 @@ typedef struct {
     float e0x, e0y, e1x, e1y;                        /* el arco: sus dos extremos (cos, sin) */
 } prim_t;
 
+#define DIAL_R 17                                    /* la caja de un reloj: su centro y 17 píxeles a cada lado */
+#define DIAL_N (2 * DIAL_R)
 #define MAXPRIM 480
 #define MAXPTS 1280                                  /* (x, y) */
 #define MAXSEG 48                                    /* tramos de una línea, como mucho (la cuerda: 48) */
 typedef struct {                                     /* la memoria de la pantalla (DISENO.md 7: hay una sola) */
     prim_t prims[MAXPRIM];
     float pts[2 * MAXPTS];
-    uint8_t tmp[MOINE_W * RASTER_ROWS * 3];          /* la franja de moine_band */
+    uint8_t tmp[MOINE_W * RASTER_ROWS * 3];          /* la franja de moine_band (alineada: detrás de los float) */
+    uint8_t dial[DIAL_N * DIAL_N];                   /* el arco de los relojes, ya calculado (dl_dial) */
     struct {                                         /* band_poly: los tramos de la línea que se dibuja */
-        float sx[MAXSEG], sy[MAXSEG], vx[MAXSEG], vy[MAXSEG], il2[MAXSEG], ivy[MAXSEG], ylo[MAXSEG], yhi[MAXSEG];
+        float sx[MAXSEG], sy[MAXSEG], vx[MAXSEG], vy[MAXSEG], il2[MAXSEG], il[MAXSEG], ivy[MAXSEG], ylo[MAXSEG], yhi[MAXSEG];
         float alo[MAXSEG], ahi[MAXSEG], drow[MOINE_W];
         int act[MAXSEG];
     } seg;
 } scene_mem_t;
 static scene_mem_t scene_mem;
+static int dial_ok;
 #define SM (&scene_mem)
 #define prims (SM->prims)
 #define pts (SM->pts)
@@ -51,6 +55,7 @@ static int nprim, npts;
 
 uint8_t *raster_tmp(void) { return SM->tmp; }
 static char text57[32];                              /* el texto del modo de depuración (uno solo) */
+static void dial_make(void);
 static int dl_ry0, dl_ry1, dl_q;
 
 void dl_begin(void)
@@ -109,12 +114,33 @@ static prim_t *add(int type, float x0, float y0, float x1, float y1, int r, int 
 #define MERGE_RGB 2
 #endif
 #define MERGE_W 0.05f
+/* un punto más al final de la línea p. Si sigue recto (el último queda a menos de STRAIGHT píxeles de la recta que va del
+ * penúltimo al nuevo), alarga el último tramo en vez de añadir otro: el mismo dibujo con muchos menos tramos */
+#define STRAIGHT 0.004f
+static void put_point(prim_t *p, float x, float y)
+{
+    if (p->np >= 2) {
+        const float *a = &pts[2 * (npts - 2)];
+        float dx = x - a[0], dy = y - a[1], ex = a[2] - a[0], ey = a[3] - a[1], cr = dx * ey - dy * ex;
+        if (cr * cr <= STRAIGHT * STRAIGHT * (dx * dx + dy * dy) && dx * ex + dy * ey > 0.0f &&
+            ex * ex + ey * ey <= dx * dx + dy * dy) {
+            pts[2 * (npts - 1)] = x;
+            pts[2 * (npts - 1) + 1] = y;
+            return;
+        }
+    }
+    pts[2 * npts] = x;
+    pts[2 * npts + 1] = y;
+    npts++;
+    p->np++;
+}
+
 static int near_(int a, int b) { return a - b <= MERGE_RGB && b - a <= MERGE_RGB; }
 static int merge_poly(prim_t *p, const float *xy, int n, float width, int r, int g, int b, float alpha)
 {
     float e = width * 0.5f + 1.0f, dw = width - p->w;
     int i, a8 = (int)(m_clampf(alpha, 0.0f, 1.0f) * 255.0f + 0.5f);
-    if (p->type != PR_POLY || p->p0 + p->np != npts || p->np + n - 1 > MAXSEG + 1 || a8 != p->alpha || dw > MERGE_W || dw < -MERGE_W ||
+    if (p->type != PR_POLY || p->p0 + p->np != npts || p->np + n - 1 > MAXSEG + 1 || npts + n > MAXPTS || a8 != p->alpha || dw > MERGE_W || dw < -MERGE_W ||
         !near_(r, p->r) || !near_(g, p->g) || !near_(b, p->b) ||
         pts[2 * (npts - 1)] != xy[0] || pts[2 * (npts - 1) + 1] != xy[1])
         return 0;
@@ -126,10 +152,7 @@ static int merge_poly(prim_t *p, const float *xy, int n, float width, int r, int
         if (y0 < p->y0) p->y0 = (int16_t)y0;
         if (x1 > p->x1) p->x1 = (int16_t)x1;
         if (y1 > p->y1) p->y1 = (int16_t)y1;
-        pts[2 * npts] = x;
-        pts[2 * npts + 1] = y;
-        npts++;
-        p->np++;
+        put_point(p, x, y);
     }
     if (!dl_q) {
         if (p->y0 < dl_ry0) dl_ry0 = p->y0;
@@ -159,10 +182,9 @@ void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alp
         return;
     p->w = width;
     p->p0 = (uint16_t)npts;
-    p->np = (uint16_t)n;
-    for (i = 0; i < 2 * n; i++)
-        pts[2 * npts + i] = xy[i];
-    npts += n;
+    p->np = 0;
+    for (i = 0; i < n; i++)
+        put_point(p, xy[2 * i], xy[2 * i + 1]);
 }
 
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha)
@@ -179,6 +201,13 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
         p->cx = cx; p->cy = cy; p->rad = rad; p->a0 = a0; p->a1 = a1; p->w = width;
         p->e0x = m_cosf(a0); p->e0y = m_sinf(a0); p->e1x = m_cosf(a1); p->e1y = m_sinf(a1);
     }
+}
+
+void dl_dial(int cx, int cy, int r, int g, int b)     /* el arco de un reloj, de -120 a 120 grados */
+{
+    if (!dial_ok)
+        dial_make();
+    (void)add(PR_DIAL, (float)(cx - DIAL_R), (float)(cy - DIAL_R), (float)(cx + DIAL_R - 1), (float)(cy + DIAL_R - 1), r, g, b, 1.0f);
 }
 
 /* las 6 cifras del marcador (0..5), las 2 palabras del recuadro (6 JAM, 7 SEQ) y SAVED (8): la misma letra */
@@ -312,7 +341,7 @@ void dl_ask(int sel)
     small_text((MOINE_W - (int)(sizeof Q - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f)) / 2, ASK_Y, Q);
     ask_button((float)MOINE_W * 0.5f - ASK_BTN_GAP * 0.5f - ASK_BTN_W, "yes", sel < 0);
     ask_button((float)MOINE_W * 0.5f + ASK_BTN_GAP * 0.5f, "no", sel > 0);
-    dl_arc(x, y, 15.0f, -210.0f * M_PI_F / 180.0f, 30.0f * M_PI_F / 180.0f, 2.6f, THEME_R * 55 / 100, THEME_G * 55 / 100, THEME_B * 55 / 100);
+    dl_dial(204, 207, THEME_R * 55 / 100, THEME_G * 55 / 100, THEME_B * 55 / 100);
     xy[0] = x + m_sinf(h) * 4.0f; xy[1] = y - m_cosf(h) * 4.0f;
     xy[2] = x + m_sinf(h) * 14.0f; xy[3] = y - m_cosf(h) * 14.0f;
     dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
@@ -336,6 +365,13 @@ static void blend(uint8_t *px, const prim_t *p, uint32_t c)   /* c: cobertura 0.
     float a;
     if (c == 255u && p->alpha == 255u) {             /* tapado del todo: el color tal cual */
         px[0] = p->r; px[1] = p->g; px[2] = p->b;
+        return;
+    }
+    if (p->alpha == 255u) {                          /* lo normal: con enteros, redondeando igual */
+        uint32_t k = 255u - c, r = px[0] * k + p->r * c + 128u, g = px[1] * k + p->g * c + 128u, b = px[2] * k + p->b * c + 128u;
+        px[0] = (uint8_t)((r + (r >> 8)) >> 8);      /* = r / 255, exacto */
+        px[1] = (uint8_t)((g + (g >> 8)) >> 8);
+        px[2] = (uint8_t)((b + (b >> 8)) >> 8);
         return;
     }
     a = (float)(c * p->alpha) * (1.0f / 65025.0f);
@@ -377,106 +413,106 @@ static void span_px(float lo, float hi, const prim_t *p, int *xa, int *xb)   /* 
     *xb = b;
 }
 
+/* una línea quebrada. Por tramo, lo que no cambia de un píxel a otro se calcula antes. A lo largo de una fila, la distancia a la
+ * recta del tramo (c) y por dónde va (t: 0 un extremo, 1 el otro) cambian siempre lo mismo de un píxel al siguiente: basta con
+ * sumar; solo en las puntas redondas hay que medir hasta el extremo. Si varios tramos tocan la fila cuenta el más cercano
+ * (= cobertura máxima, como un camino del canvas: cada píxel se pinta una vez) */
 static void band_poly(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     const float *q = &pts[2 * p->p0];
-    float hw = p->w * 0.5f, R = hw + 0.5f;
+    float hw = p->w * 0.5f, R = hw + 0.5f, R2 = R * R, in = hw - 0.5f, in2 = in > 0.0f ? in * in : -1.0f;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1;
-    int x, y, k;
-    {   /* por tramo, lo que no cambia de un píxel a otro: sin divisiones dentro del bucle. En cada fila solo
-         * cuentan los tramos que la tocan (act); la distancia es la del tramo más cercano (= cobertura máxima,
-         * como un camino del canvas: cada píxel se pinta una vez) */
-        float *sx = SM->seg.sx, *sy = SM->seg.sy, *vx = SM->seg.vx, *vy = SM->seg.vy, *il2 = SM->seg.il2;
-        float *ivy = SM->seg.ivy, *ylo = SM->seg.ylo, *yhi = SM->seg.yhi;
-        float *alo = SM->seg.alo, *ahi = SM->seg.ahi, *drow = SM->seg.drow;   /* tramos de la fila: su trozo, */
-        int *act = SM->seg.act;                                               /* y la distancia² */
-        float in2 = hw - 0.5f, out2 = (hw + 0.5f) * (hw + 0.5f);
-        int ns = p->np - 1, na, m;
-        in2 = in2 > 0.0f ? in2 * in2 : -1.0f;
-        for (k = 0; k < ns; k++) {
-            float l2;
-            sx[k] = q[2 * k]; sy[k] = q[2 * k + 1];
-            vx[k] = q[2 * k + 2] - sx[k]; vy[k] = q[2 * k + 3] - sy[k];
-            l2 = vx[k] * vx[k] + vy[k] * vy[k];
-            il2[k] = l2 > 0.0f ? 1.0f / l2 : 0.0f;
-            ivy[k] = vy[k] != 0.0f ? 1.0f / vy[k] : 0.0f;
-            ylo[k] = (vy[k] < 0.0f ? sy[k] + vy[k] : sy[k]) - R;   /* las filas que puede tocar */
-            yhi[k] = (vy[k] > 0.0f ? sy[k] + vy[k] : sy[k]) + R;
-        }
-        for (y = ya; y <= yb; y++) {
-            float yc = (float)y + 0.5f, lo = 1e30f, hi = -1e30f;
-            int xa, xb;
-            uint8_t *row = &rgb[(y - y0) * MOINE_W * 3];
-            na = 0;
-            for (k = 0; k < ns; k++) {               /* la parte del tramo a menos de R en vertical, ± R */
-                float t0 = 0.0f, t1 = 1.0f, xl, xh;
-                if (yc < ylo[k] || yc > yhi[k])
-                    continue;
-                if (vy[k] != 0.0f) {
-                    t0 = (yc - R - sy[k]) * ivy[k];
-                    t1 = (yc + R - sy[k]) * ivy[k];
-                    if (t0 > t1) { float tt = t0; t0 = t1; t1 = tt; }
-                    if (t0 < 0.0f) t0 = 0.0f;
-                    if (t1 > 1.0f) t1 = 1.0f;
-                    if (t0 > t1) continue;
-                } else if (yc - sy[k] > R || sy[k] - yc > R)
-                    continue;
-                xl = sx[k] + vx[k] * t0;
-                xh = sx[k] + vx[k] * t1;
-                if (xl > xh) { float tt = xl; xl = xh; xh = tt; }
-                if (xl - R < lo) lo = xl - R;
-                if (xh + R > hi) hi = xh + R;
-                alo[na] = xl - R;
-                ahi[na] = xh + R;
-                act[na++] = k;
-            }
-            if (hi < lo)
+    float *sx = SM->seg.sx, *sy = SM->seg.sy, *vx = SM->seg.vx, *vy = SM->seg.vy, *il2 = SM->seg.il2, *il = SM->seg.il;
+    float *ivy = SM->seg.ivy, *ylo = SM->seg.ylo, *yhi = SM->seg.yhi, *drow = SM->seg.drow;
+    float *alo = SM->seg.alo, *ahi = SM->seg.ahi;    /* los tramos de la fila (act): su trozo */
+    int *act = SM->seg.act, ns = 0, x, y, k, m;
+    float top = (float)ya + 0.5f, bot = (float)yb + 0.5f;
+    for (k = 0; k + 1 < p->np; k++) {                /* solo los tramos que tocan esta franja */
+        float x0 = q[2 * k], yy = q[2 * k + 1], dx = q[2 * k + 2] - x0, dy = q[2 * k + 3] - yy, l2;
+        float lo = (dy < 0.0f ? yy + dy : yy) - R, hi = (dy > 0.0f ? yy + dy : yy) + R;
+        if (hi < top || lo > bot)
+            continue;
+        sx[ns] = x0; sy[ns] = yy; vx[ns] = dx; vy[ns] = dy; ylo[ns] = lo; yhi[ns] = hi;
+        l2 = dx * dx + dy * dy;
+        il2[ns] = l2 > 0.0f ? 1.0f / l2 : 0.0f;
+        il[ns] = l2 > 0.0f ? il2[ns] * fast_sqrt(l2) : 0.0f;   /* 1 / largo */
+        ivy[ns] = dy != 0.0f ? 1.0f / dy : 0.0f;
+        ns++;
+    }
+    for (y = ya; y <= yb; y++) {
+        float yc = (float)y + 0.5f, lo = 1e30f, hi = -1e30f;
+        uint8_t *row = &rgb[(y - y0) * MOINE_W * 3];
+        int na = 0, xa, xb;
+        for (k = 0; k < ns; k++) {                   /* la parte del tramo a menos de R en vertical, ± R */
+            float t0 = 0.0f, t1 = 1.0f, xl, xh;
+            if (yc < ylo[k] || yc > yhi[k])
                 continue;
-            span_px(lo, hi, p, &xa, &xb);
-            if (na > 2) {                            /* muchos tramos en la fila (la cuerda tumbada): cada */
-                for (x = xa; x <= xb; x++)           /* tramo mira solo su trozo, y queda la distancia menor */
-                    drow[x] = 1e30f;
-                for (m = 0; m < na; m++) {
-                    int sa, sb;
-                    k = act[m];
-                    span_px(alo[m], ahi[m], p, &sa, &sb);
-                    for (x = sa; x <= sb; x++) {
-                        float xc = (float)x + 0.5f, wx = xc - sx[k], wy = yc - sy[k], t, e;
-                        t = (wx * vx[k] + wy * vy[k]) * il2[k];
-                        t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
-                        wx -= t * vx[k];
-                        wy -= t * vy[k];
-                        e = wx * wx + wy * wy;
-                        if (e < drow[x]) drow[x] = e;
+            if (vy[k] != 0.0f) {
+                t0 = (yc - R - sy[k]) * ivy[k];
+                t1 = (yc + R - sy[k]) * ivy[k];
+                if (t0 > t1) { float tt = t0; t0 = t1; t1 = tt; }
+                if (t0 < 0.0f) t0 = 0.0f;
+                if (t1 > 1.0f) t1 = 1.0f;
+                if (t0 > t1) continue;
+            } else if (yc - sy[k] > R || sy[k] - yc > R)
+                continue;
+            xl = sx[k] + vx[k] * t0;
+            xh = sx[k] + vx[k] * t1;
+            if (xl > xh) { float tt = xl; xl = xh; xh = tt; }
+            xl -= R; xh += R;
+            if (xl < lo) lo = xl;
+            if (xh > hi) hi = xh;
+            alo[na] = xl;
+            ahi[na] = xh;
+            act[na++] = k;
+        }
+        if (!na)
+            continue;
+        span_px(lo, hi, p, &xa, &xb);
+        if (na > 1)
+            for (x = xa; x <= xb; x++)
+                drow[x] = 1e30f;
+        for (m = 0; m < na; m++) {
+            int sa = xa, sb = xb;
+            float wy, wx, s, ds, cc, dc;
+            uint8_t *px;
+            k = act[m];
+            if (na > 1)
+                span_px(alo[m], ahi[m], p, &sa, &sb);
+            wx = (float)sa + 0.5f - sx[k];
+            wy = yc - sy[k];
+            s = (wx * vx[k] + wy * vy[k]) * il2[k];  /* por dónde del tramo, */
+            ds = vx[k] * il2[k];
+            cc = (wx * vy[k] - wy * vx[k]) * il[k];  /* y a qué distancia de su recta */
+            dc = vy[k] * il[k];
+            px = &row[sa * 3];
+            for (x = sa; x <= sb; x++, s += ds, cc += dc, px += 3) {
+                float d2;
+                if (s >= 0.0f && s <= 1.0f && il2[k] > 0.0f) {
+                    if (na == 1) {                   /* lo más normal: un solo tramo, y sin raíces */
+                        float d = R - (cc < 0.0f ? -cc : cc);
+                        if (d > 0.0f)
+                            blend(px, p, d >= 1.0f ? 255u : (uint32_t)(d * 255.0f + 0.5f));
+                        continue;
                     }
+                    d2 = cc * cc;
+                } else {                             /* la punta redonda */
+                    float ex = (float)x + 0.5f - sx[k], ey = wy;
+                    if (s > 0.0f) { ex -= vx[k]; ey -= vy[k]; }
+                    d2 = ex * ex + ey * ey;
                 }
-                for (x = xa; x <= xb; x++) {
-                    float d2 = drow[x];
-                    if (d2 < out2)
-                        blend(&row[x * 3], p, d2 <= in2 ? 255u : coverage(d2, hw));
-                }
-                continue;
-            }
-            for (x = xa; x <= xb; x++) {
-                float xc = (float)x + 0.5f, d2 = 1e30f;
-                uint32_t v;
-                for (m = 0; m < na; m++) {
-                    float wx, wy, t, e;
-                    k = act[m];
-                    wx = xc - sx[k]; wy = yc - sy[k]; t = (wx * vx[k] + wy * vy[k]) * il2[k];
-                    t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;
-                    wx -= t * vx[k];
-                    wy -= t * vy[k];
-                    e = wx * wx + wy * wy;
-                    if (e < d2) d2 = e;
-                }
-                if (d2 >= out2)
-                    continue;
-                v = d2 <= in2 ? 255u : coverage(d2, hw);
-                blend(&row[x * 3], p, v);
+                if (na > 1) {
+                    if (d2 < drow[x]) drow[x] = d2;
+                } else if (d2 < R2)
+                    blend(px, p, d2 <= in2 ? 255u : coverage(d2, hw));
             }
         }
-        return;
+        if (na > 1)
+            for (x = xa; x <= xb; x++) {
+                float d2 = drow[x];
+                if (d2 < R2)
+                    blend(&row[x * 3], p, d2 <= in2 ? 255u : coverage(d2, hw));
+            }
     }
 }
 
@@ -548,6 +584,39 @@ static void band_arc(const prim_t *p, int y0, int rows, uint8_t *rgb)
             if (v)
                 blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, v);
         }
+    }
+}
+
+/* el arco de un reloj de mando: siempre el mismo dibujo en un sitio entero, así que su cobertura se calcula una vez */
+static void dial_make(void)
+{
+    static const prim_t WHITE = {.type = PR_ARC, .r = 255, .g = 255, .b = 255, .alpha = 255};
+    prim_t p = WHITE;
+    uint8_t *tmp = SM->tmp;
+    int x, y, h;
+    p.x0 = 0; p.y0 = 0; p.x1 = DIAL_N - 1; p.y1 = DIAL_N - 1;
+    p.cx = p.cy = (float)DIAL_R; p.rad = DIAL_RAD; p.w = DIAL_W;
+    p.a0 = -210.0f * M_PI_F / 180.0f; p.a1 = 30.0f * M_PI_F / 180.0f;
+    p.e0x = m_cosf(p.a0); p.e0y = m_sinf(p.a0); p.e1x = m_cosf(p.a1); p.e1y = m_sinf(p.a1);
+    for (y = 0; y < DIAL_N; y += h) {                /* por franjas, con la memoria de siempre */
+        h = DIAL_N - y < RASTER_ROWS ? DIAL_N - y : RASTER_ROWS;
+        for (x = 0; x < h * MOINE_W * 3; x++) tmp[x] = 0;
+        band_arc(&p, y, h, tmp);
+        for (x = 0; x < h * DIAL_N; x++)
+            SM->dial[y * DIAL_N + x] = tmp[(x / DIAL_N * MOINE_W + x % DIAL_N) * 3];
+    }
+    dial_ok = 1;
+}
+
+static void band_dial(const prim_t *p, int y0, int rows, uint8_t *rgb)
+{
+    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
+    for (y = ya; y <= yb; y++) {
+        const uint8_t *m = &SM->dial[(y - p->y0) * DIAL_N];
+        uint8_t *px = &rgb[((y - y0) * MOINE_W + p->x0) * 3];
+        for (x = 0; x < DIAL_N; x++, px += 3)
+            if (m[x])
+                blend(px, p, m[x]);
     }
 }
 
@@ -690,10 +759,18 @@ void raster_band(int y0, int rows, uint8_t *rgb)
             if (p->x1 > span_b[r]) span_b[r] = p->x1;
         }
     }
-    for (r = 0; r < rows; r++) {                     /* fondo #000, solo donde hace falta */
+    for (r = 0; r < rows; r++) {                     /* fondo #000, solo donde hace falta; de 4 en 4 píxeles (3 palabras) */
         uint8_t *row = &rgb[r * MOINE_W * 3];
-        for (i = span_a[r] * 3; i <= span_b[r] * 3 + 2; i++)
-            row[i] = 0;
+        if (span_b[r] < span_a[r])
+            continue;
+        span_a[r] = (int16_t)(span_a[r] & ~3);
+        span_b[r] = (int16_t)(span_b[r] | 3);
+        if (((uintptr_t)row & 3u) == 0u) {
+            word_t *w = (word_t *)(void *)&row[span_a[r] * 3], *end = (word_t *)(void *)&row[(span_b[r] + 1) * 3];
+            while (w < end) *w++ = 0u;
+        } else
+            for (i = span_a[r] * 3; i <= span_b[r] * 3 + 2; i++)
+                row[i] = 0;
     }
     for (i = 0; i < nprim; i++) {
         const prim_t *p = &prims[i];
@@ -703,6 +780,7 @@ void raster_band(int y0, int rows, uint8_t *rgb)
         case PR_POLY: band_poly(p, y0, rows, rgb); break;
         case PR_DISC: band_disc(p, y0, rows, rgb); break;
         case PR_ARC: band_arc(p, y0, rows, rgb); break;
+        case PR_DIAL: band_dial(p, y0, rows, rgb); break;
         case PR_GLYPH: band_glyph(p, y0, rows, rgb); break;
         case PR_RECT: band_rect(p, y0, rows, rgb); break;
         case PR_LOGO: band_logo(p, y0, rows, rgb); break;

@@ -72,6 +72,8 @@ uint32_t moine_gain_q12(uint32_t pos);               /* MASTER -> volumen, la mi
 int moine_frame(uint32_t now_ms);
 void moine_dirty_rows(int *y0, int *y1);
 void moine_band(int y0, int rows, uint16_t *rgb565);     /* filas y0..y0+rows-1 en RGB565 (redondeado) */
+uint32_t moine_band_lcd(int y0, uint16_t *out);       /* 20 filas desde y0 (múltiplo de 20) para la pantalla del FM-1 (bytes al
+                                                      * revés); devuelve su resumen: igual que el de antes, igual dibujo */
 void moine_band_rgb(int y0, int rows, uint8_t *rgb);     /* lo mismo en RGB de 8 bits (pruebas) */
 
 /* luces */

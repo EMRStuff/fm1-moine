@@ -148,22 +148,26 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   Pendiente de Alberto: qué poner al final del recorrido de Espacio, y el recorrido de KNOB1-4 (ahora 2 % por clic).
   El 2026-12-23, a petición de Alberto, Claude escribió la v1.8 en `DISENO.md` (excepción a la regla 5).
 - Código de Mutable Instruments en `refs/eurorack` (+ `stmlib`), solo consulta. MIT salvo `plaits/test` y
-  `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + archivo de créditos
-  en el repositorio y enlazado al repartir el firmware (falta).
+  `rings/test` (GPL-3: no copiar). Créditos: aviso MIT en cada archivo copiado (hecho) + `CREDITOS.md`,
+  que hay que enlazar al repartir el firmware.
 - De Plaits solo se usa el ruido filtrado (`engine/noise_engine`); las partículas se quitaron en la v1.8
   (su código sigue en `core/plaits.*`, sin usar).
-- v1.9 (2026-12-27, pedida por Alberto; falta en `DISENO.md`): pantalla de entrada (`moine_splash`, `core/logo.h` de
+- v1.9 (2026-12-27, pedida por Alberto; Claude la apuntó en `DISENO.md` con su permiso): pantalla de entrada (`moine_splash`, `core/logo.h` de
   `tools/logo_vector.py`), themes (`core/theme.h`, GLO, objeto OBJ_THEME aparte de SAVE), versión en
   `core/version.h`, el cursor de JAM siempre en marcha al entrar.
 - En el ordenador de Windows de Alberto: se compila en `~/fm1-moine-build` (copia en Ubuntu, con fm1-base y
   `base/.toolchain` copiados). Ahí no hay `gcc` (sudo pide contraseña) ni hace falta: el compilador es `~/bin/cc` (zig) y
   Pillow está en `base/.venv`: `PATH=$HOME/bin:$HOME/fm1-moine-build/base/.venv/bin:$PATH`. Emscripten, en `~/emsdk`. La
-  página web no arranca abierta como archivo: servirla (`python -m http.server --directory build/web`). Se sube a GitHub desde Ubuntu (desde Windows, git se queda esperando credenciales).
+  página web no arranca abierta como archivo: servirla (`python -m http.server --directory build/web`). Para subir a GitHub, desde Git Bash:
+  `git -c credential.helper= -c credential.helper='!"/c/Program Files/GitHub CLI/gh.exe" auth git-credential' push origin main`
+  (sin eso, git se queda esperando credenciales; esa Ubuntu no las tiene).
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial, en `C:\Program Files\GitHub CLI\gh.exe`). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con
   `git push`, `gh` tiene el permiso `workflow`). Vista previa privada antigua en Claude:
   https://claude.ai/artifact/BxDpn9BykhFEvZgfm3M7WP (slug `58b13266-67b5-4868-a4f5-90f081a85f40`).
 - La web no se ha probado aún en un navegador real (solo en Node).
-- `app/fm1.toml`: `id_prefix = "FM-1_73"` es provisional; faltan licencia, autor, descripción, etc.
+- `app/fm1.toml`: `id_prefix = "FM-1_73"` es provisional. Autor `mxnk.mxnk`, licencia MIT (`LICENSE`, `CREDITOS.md`).
+- Imagen instalable: `tools/imagen.sh` (compila con `--release` la versión de `core/version.h` y ensaya la instalación en
+  un chip simulado con los V15 y V16) -> `build/imagen/`. No toca el aparato.
 - `app/words.tsv`: la dirección `# url:` es provisional.

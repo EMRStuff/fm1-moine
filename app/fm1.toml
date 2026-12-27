@@ -10,5 +10,15 @@ words = "words.tsv"
 # el pool guarda la franja de la pantalla; el framebuffer del motor (57,6 KB) va en .bss
 ram_layout = "packed"
 ble = false
-# PENDIENTES antes de una versión pública: licence, author, description, tags, install, site, screenshot
-tagline = "un sinte FM para el FM-1"
+# lo que dice de sí mismo (firmware.json); una versión (--release) lo exige todo
+tagline = "Objetos que resuenan junto al fuego"
+licence = "MIT"
+author = "mxnk.mxnk"
+title = "Moine"
+description = "Moine convierte el M-VAVE FM-1 en un instrumento de objetos que resuenan: cuerda, madera, metal y cristal. Tocar es golpear, puntear o redoblar. Cuatro ruedas dan el sonido entero (Materia, Golpe, Mano y Espacio), con tres voces en estéreo, un patrón de hasta 32 pasos y grabación al vuelo."
+tags = ["synth", "sequencer"]
+install = "https://github.com/EMRStuff/fm1-moine/blob/main/docs/INSTALAR.md"
+site = "https://emrstuff.github.io/fm1-moine/"
+repo = "https://github.com/EMRStuff/fm1-moine"
+screenshot = "docs/img/pantalla.png"
+credits = "Sonido basado en Rings y Plaits de Mutable Instruments (Emilie Gillet, MIT). Hecho sobre fm1-base (Charles Vestal) y felucca-bsp (Leo Kuroshita, Hügelton Instruments)."

@@ -2,10 +2,19 @@
   "schema": 1,
   "id": "moine",
   "name": "Moine",
-  "tagline": "un sinte FM para el FM-1",
+  "author": "mxnk.mxnk",
+  "license": "MIT",
+  "tagline": "Objetos que resuenan junto al fuego",
+  "description": "Moine convierte el M-VAVE FM-1 en un instrumento de objetos que resuenan: cuerda, madera, metal y cristal. Tocar es golpear, puntear o redoblar. Cuatro ruedas dan el sonido entero (Materia, Golpe, Mano y Espacio), con tres voces en estéreo, un patrón de hasta 32 pasos y grabación al vuelo.",
+  "tags": ["synth", "sequencer"],
+  "install": "https://github.com/EMRStuff/fm1-moine/blob/main/docs/INSTALAR.md",
+  "site": "https://emrstuff.github.io/fm1-moine/",
+  "source": "https://github.com/EMRStuff/fm1-moine",
+  "screenshot": "docs/img/pantalla.png",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
     "features": ["usb-audio-in", "usb-audio-out", "screen-reader"]
-  }
+  },
+  "credits": "Sonido basado en Rings y Plaits de Mutable Instruments (Emilie Gillet, MIT). Hecho sobre fm1-base (Charles Vestal) y felucca-bsp (Leo Kuroshita, Hügelton Instruments)."
 }

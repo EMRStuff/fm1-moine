@@ -11,15 +11,16 @@
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
 - **Pruebas:** motor 325 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
-- **Instalación ensayada en un chip simulado,** con el paquete de la v1.8 sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio. Hay que repetirla con la imagen definitiva.
+- **Instalación ensayada en un chip simulado,** con la imagen definitiva de la v1.9 sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
+- **Imagen instalable creada:** `build/imagen/moine-1.9.fwsc` (identidad `FM-1_73010900`), con `tools/imagen.sh`. No se sube a GitHub: en el otro ordenador, volver a crearla. **No está instalada.**
+- **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 ## 2. A medias o falla
 
 - **Cifras del firmware:** flash 135,2 KB (23,8 %), RAM 212,0 KB (46,5 %), audio 57 % de h1. Sin avisos.
-- **`DISENO.md` sigue en la v1.8:** falta apuntar la v1.9 (entrada, themes, GLO y cursor de JAM; la 4.4 dice lo contrario). Lo tiene que decidir Alberto.
 - **La pantalla gasta mucho procesador.** No se sabe si llega a 25 fps en el FM-1 hasta medirlo allí.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
-- **Falta el archivo de créditos** de Mutable Instruments.
+- **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 
 ## 3. Dudas de diseño para Alberto
 
@@ -29,6 +30,5 @@
 
 ## 4. Siguiente paso recomendado
 
-1. Crear la imagen instalable de la v1.9 y repetir con ella el ensayo en el chip simulado.
-2. Copia de seguridad de voces, proyectos y samples. Alberto no sabe qué versión lleva su FM-1: leerla con `--info` (no escribe).
-3. Con un «sí» de Alberto en ese momento: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla y el audio (SEL + HOME). Tiene una Raspberry Pi Pico con la que ya ha restaurado firmwares, por si todo falla.
+1. Copia de seguridad de voces, proyectos y samples. Alberto no sabe qué versión lleva su FM-1: leerla con `--info` (no escribe).
+2. Con un «sí» de Alberto en ese momento: instalar siguiendo `docs/INSTALAR.md` y medir la pantalla y el audio (SEL + HOME). Tiene una Raspberry Pi Pico con la que ya ha restaurado firmwares, por si todo falla.

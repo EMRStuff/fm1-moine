@@ -22,11 +22,11 @@ El peligro real está en **desenchufar el cable o apagar el FM-1 mientras escrib
 
 ## Lo que hay preparado en este ordenador
 
-Está en `build/instalador/`, que no se sube a GitHub. En el otro ordenador hay que prepararlo otra vez; ver el final.
+Está en `build/`, que no se sube a GitHub. En el otro ordenador hay que prepararlo otra vez; ver el final.
 
 | Archivo | Qué es |
 |---|---|
-| `app/build/moine.fwsc` | Moine (identidad `FM-1_7300`) |
+| `build/imagen/moine-1.9.fwsc` | Moine v1.9 (identidad `FM-1_73010900`). La crea y la ensaya `tools/imagen.sh`; su huella está al lado, en `moine-1.9.sha256` |
 | `build/instalador/FM-1-V16.fwsc` | El firmware de fábrica V16 de M-VAVE (comprobado: SHA-256 `d017fb65…`) |
 | `build/instalador/FM-1-V15.fwsc` | El de fábrica V15 (comprobado: SHA-256 `db1642b2…`) |
 | `build/instalador/env/` | Python 3.12 con mido 1.3.3 y python-rtmidi 1.5.8 (las versiones de fm1-base, comprobadas por su huella) |
@@ -41,9 +41,11 @@ Tiene que salir algo como `FM-1_016 [running]`.
 
 **Paso 2. Instalar.** Antes de escribir, el instalador enseña el paquete y el aparato, y pregunta `Install? [y/N]`:
 
-    build\instalador\env\Scripts\python.exe base\tools\fm1_install.py app\build\moine.fwsc
+    build\instalador\env\Scripts\python.exe base\tools\fm1_install.py build\imagen\moine-1.9.fwsc
 
-Primero el firmware que tienes lee una parte del paquete y arranca el cargador que trae Moine (el de Felucca). Luego ese cargador compara el paquete con lo que hay en el chip antes de borrar nada, y escribe solo los trozos que cambian. Tarda unos minutos. **No toques el cable.** Al final dice `done: the FM-1 runs FM-1_7300`.
+Primero el firmware que tienes lee una parte del paquete y arranca el cargador que trae Moine (el de Felucca). Luego ese cargador compara el paquete con lo que hay en el chip antes de borrar nada, y escribe solo los trozos que cambian. Tarda unos minutos. **No toques el cable.** Al final dice `done: the FM-1 runs FM-1_73010900`.
+
+**Paso 3. La primera vez que arranca.** Volumen (MASTER) bajo y sin auriculares puestos. Tiene que salir la pantalla azul con el logotipo; un toque la quita. Déjalo encendido al menos 30 segundos: hasta entonces la base no da el arranque por bueno. Con SEL + HOME se ve cuánto trabaja el procesador.
 
 ## Si algo sale mal
 

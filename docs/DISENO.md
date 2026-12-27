@@ -1,4 +1,4 @@
-# Moine: diseño v1.8
+# Moine: diseño v1.9
 
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
@@ -10,6 +10,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
 - v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
 - v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
+- v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, y en JAM el cursor siempre empieza en marcha. Cambian 1, 3, 4.4, 4.9, 6, 7 y 9.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -23,6 +24,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
   - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio), el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
+  - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
   - Si el aparato se apaga sin guardar, se pierde lo hecho desde el último SAVE.
 
@@ -48,7 +50,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **Dos capas en el mismo patrón** (v1.6): lo escrito en SEQ y lo grabado en JAM. Suenan igual y en pantalla no se distinguen, pero se borran por separado: lo que se hace en JAM nunca toca lo de SEQ, y al revés.
 - El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: SEQ (decidido por Alberto el 22/12/2026).
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
-- JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en rosa (#ff8ce2). Siempre se ve uno solo, nunca los dos.
+- JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en el color del theme (ver 7). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
 - MIDI: recibe notas por USB, cable y Bluetooth (lo que fm1-base ya permita). Escucha todos los canales. Sin seguir reloj MIDI externo en v1.
 - Las notas MIDI funcionan igual que las teclas: suenan, en SEQ escriben y en JAM con REC graban (decidido por Alberto el 22/12/2026).
@@ -82,8 +84,8 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Rueda PRESETS. Un paso por clic; al pasar del último vuelve al 1, y al revés.
 - **En SEQ, siempre fijo:** nunca avanza solo; solo lo mueve la rueda PRESETS, con el patrón sonando o parado.
 - **En JAM, SEL lo cambia** entre fijo (lo mueve PRESETS, como en SEQ) y **en marcha** (sigue al cabezal; PRESETS no hace nada). No hay más aviso en pantalla: se ve si el cursor se mueve o no. En SEQ, SEL no hace nada.
-- JAM recuerda si su cursor iba fijo o en marcha. El cursor fijo es uno solo para JAM y SEQ: al pasar de JAM en marcha a SEQ, el cursor vuelve al último paso donde se dejó a mano.
-- Al encender está fijo, en el paso 1.
+- **Al entrar en JAM, el cursor siempre va en marcha**, aunque antes se dejara fijo: así no hay que recordar cómo quedó. JAM = el tiempo, SEQ = tu cursor (decidido por Alberto el 27/12/2026). Si se fija con SEL, dura hasta salir de JAM. El cursor fijo es uno solo para JAM y SEQ: al pasar de JAM en marcha a SEQ, el cursor vuelve al último paso donde se dejó a mano.
+- Al encender (en SEQ) está fijo, en el paso 1.
 
 ### 4.5 Escribir en SEQ
 - Un gesto = desde la primera tecla pulsada hasta soltar todas. Todo lo pulsado en un gesto es un solo acorde.
@@ -209,13 +211,22 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
 - Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido 3 s borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración (pulsar HOME con SEL mantenido no cambia el cursor).
+- GLO: cambia al theme siguiente. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
 - El resto de botones, sin uso en v1.
 
 ## 7. Pantalla v1
 
 - **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
 - Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ y en el centro el grid pequeño. Las notas del paso del cursor, a la derecha, por encima de los relojes (ver 3 y 4.8; si hay diferencias, manda la 4.8).
-- Arriba, a la izquierda el tempo (blanco) y el swing (rosa); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (rosa). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
+- Arriba, a la izquierda el tempo (blanco) y el swing (el color del theme); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (el color del theme). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
+- **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, SEQ, el cursor en SEQ y la batería; el blanco, los grises y el negro no cambian. Hay dos y habrá más:
+  - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
+  - **Rosa**: `#FF8CE2`, el de antes.
+- **Pantalla de entrada** (decidido por Alberto el 27/12/2026):
+  - El logotipo (僧, "monje") en blanco, sin el círculo, sobre su azul `#0D97C6` en toda la pantalla. Un poco a la izquierda del centro, para que no parezca que pesa hacia la derecha.
+  - Abajo, pequeño y con la letra del tempo: a la izquierda la versión ("moine_v1.9") y a la derecha "by mxnk.mxnk".
+  - Debajo del logotipo, una barra de carga pequeña, de adorno: avanza en tres tropezones y se llena en 2,5 segundos.
+  - Se queda hasta que se toca algo (tecla, botón o rueda) o llega una nota MIDI. Ese primer toque solo la quita: ni suena ni escribe.
 - Estética final y "mundo": pendiente de otro brainstorm.
 
 ## 8. Límites del chip
@@ -228,5 +239,6 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 9. Pendiente para después de v1
 
 - Del secuenciador: lo que dice 4.10.
+- Más themes, y dónde se eligen (GLO es provisional).
 - El final del recorrido de Espacio (KNOB4): qué añadir en lugar de las cuerdas simpáticas (Alberto, 23/12/2026: "ya pensamos qué meter").
 - Del resto: otros usos de los botones libres, otros modos de Rings (aparte de Modal y String) y otros motores de Plaits, estética final y "mundo", nombre definitivo.

@@ -1,11 +1,11 @@
 /* Moine: la tira de abajo de la pantalla única (DISENO.md 3, 4.8 y 7, v1.5) y lo de arriba a la derecha.
- *   - a la izquierda, el recuadro: "JAM" en blanco o "SEQ" en rosa;
+ *   - a la izquierda, el recuadro: "JAM" en blanco o "SEQ" en el color del theme;
  *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, solo las de los sitios pares; con
  *     32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
  *     es un marco y el cabezal, la casilla iluminada;
  *   - las notas del paso del cursor en inglés y sin octava (C, F#...), encima del 4.º reloj y centradas con él, de
  *     grave (abajo) a aguda (arriba), con la letra del tempo (Alberto, 22/12/2026);
- *   - arriba a la derecha, en la fila del tempo: la CPU del audio (blanco) y la batería (rosa), dos barras enanas sin
+ *   - arriba a la derecha, en la fila del tempo: la CPU del audio (blanco) y la batería (el color del theme), dos barras enanas sin
  *     borde sobre una pista tenue (el color de los relojes); sin dato de batería (USB, la web), un tridente USB enano.
  *     "SAVED" las tapa mientras sale.
  * Todo va en la lista de trazos de scene.c (raster.c) como algo quieto: se dibuja en las franjas que se envían,
@@ -55,9 +55,7 @@
 #define BAR_H 2
 #define CPU_Y 12
 #define BAT_Y 16
-#define TRACK_R 140                                  /* la pista: el color apagado de los relojes (tint(.55, 0)) */
-#define TRACK_G 77
-#define TRACK_B 124
+#define TRACK(c) (((c) * 55 + 50) / 100)             /* la pista: el color apagado de los relojes (tint(.55, 0)) */
 
 /* lo que enseña la tira: si cambia, se vuelven a enviar sus filas */
 typedef struct {
@@ -84,7 +82,7 @@ static void note_name(int n, char *out)              /* 61 -> "C#": en inglés y
 static void bar(int y, int fill, int r, int g, int b)   /* una barra: la pista y, encima, fill píxeles llenos */
 {
     if (fill < BAR_W)
-        dl_rect((float)(BAR_X0 + fill), (float)y, (float)(BAR_X0 + BAR_W), (float)(y + BAR_H), TRACK_R, TRACK_G, TRACK_B);
+        dl_rect((float)(BAR_X0 + fill), (float)y, (float)(BAR_X0 + BAR_W), (float)(y + BAR_H), TRACK(THEME_R), TRACK(THEME_G), TRACK(THEME_B));
     if (fill > 0)
         dl_rect((float)BAR_X0, (float)y, (float)(BAR_X0 + fill), (float)(y + BAR_H), r, g, b);
 }
@@ -120,9 +118,9 @@ static void hud_draw(void)
     }
     bar(CPU_Y, cpu < 0 ? 0 : (cpu * BAR_W + 500) / 1000 > BAR_W ? BAR_W : (cpu * BAR_W + 500) / 1000, 255, 255, 255);
     if (bat >= 0 && bat <= 3)
-        bar(BAT_Y, bat * BAR_W / 3, SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
+        bar(BAT_Y, bat * BAR_W / 3, THEME_R, THEME_G, THEME_B);
     else
-        usb_icon(SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
+        usb_icon(THEME_R, THEME_G, THEME_B);
 }
 
 static int same(const shown_t *a, const shown_t *b)
@@ -156,7 +154,7 @@ static void frame(int x, int y, int r, int g, int b)   /* el marco del cursor: e
 void strip_draw(uint32_t now)
 {
     shown_t s;
-    int seq = g_mode == MODE_SEQ, rr = seq ? SEQ_PINK_R : 255, gg = seq ? SEQ_PINK_G : 255, bb = seq ? SEQ_PINK_B : 255;
+    int seq = g_mode == MODE_SEQ, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
     int len = g_len, head = g_head, i, k, n, notes[3];
     uint32_t w;
     float split;

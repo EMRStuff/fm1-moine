@@ -37,6 +37,9 @@ EXPORT int web_save_take(void)                       /* SAVE pulsado: los bytes 
     return moine_save_pending() ? (int)moine_save_get(save_buf) : 0;
 }
 EXPORT int web_load(int n) { return moine_load(save_buf, (uint32_t)n); }   /* al encender: lo de web_save_buf */
+/* el theme (GLO) se guarda solo: la página, aparte de SAVE. La de entrada sale al arrancar */
+EXPORT int web_theme_take(void) { return moine_theme_pending(); }
+EXPORT void web_boot(int theme) { moine_theme_set(theme); moine_splash(); }
 EXPORT void web_saved(int ok) { moine_saved(ok); }
 
 EXPORT uint8_t *web_rgba(void)                       /* la pantalla, 240 x 240 RGBA para un canvas: los */

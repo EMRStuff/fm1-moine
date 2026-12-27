@@ -2,6 +2,7 @@
 #pragma once
 #include <stdint.h>
 #include "moine.h"
+#include "theme.h"
 
 /* ---- matemáticas propias (sin libc) ---------------------------------------------------------- */
 static inline float m_exp2f(float x)                 /* 2^x, error relativo ~1e-6 */
@@ -85,8 +86,12 @@ int scene_rows(int *y0, int *y1);                    /* las filas que tocó este
 /* Una sola pantalla (DISENO.md 7, v1.5): el dibujo de scene.c. Su memoria (la lista de trazos y las franjas
  * del dibujante) vive en raster.c; ya no hay imagen de 16 colores de la pantalla del Grid. */
 uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band */
-void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (rosa) */
+void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (el color del theme) */
 void dl_begin(void);
+void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles */
+#define SPLASH_BAR_W 72                              /* la barra: ancho, y sus filas */
+#define SPLASH_BAR_Y 194
+#define SPLASH_BAR_H 3
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha);
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
@@ -136,9 +141,10 @@ int cursor_view(void);                               /* el paso que enseña el c
 enum { K_MATERIA, K_GOLPE, K_MANO, K_ESPACIO, NKNOBS };
 extern volatile int g_knob[NKNOBS];
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
-#define SEQ_PINK_R 255                               /* el rosa de SEQ (#ff8ce2), el mismo que el swing */
-#define SEQ_PINK_G 140
-#define SEQ_PINK_B 226
+extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
+#define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */
+#define THEME_G (THEMES[g_theme].c[1])
+#define THEME_B (THEMES[g_theme].c[2])
 
 /* ---- la pantalla (ui.c): de la lista de trazos a lo que se envía --------------------------------- */
 void ui_init(void);

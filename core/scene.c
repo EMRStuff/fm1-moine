@@ -20,7 +20,9 @@ static const float CX = 120.0f, CY = 94.0f;
  * de abajo (el recuadro JAM/SEQ y el grid, DISENO.md 4.8; Alberto, 22/12/2026) */
 #define CLOCK_Y 207.0f
 #define STR_LEN_MIN 0.7f                             /* la cuerda con Materia al 0 %: el 70 % de su largo al 25 % */
-static const float C[3] = {255, 140, 226}, HI[3] = {255, 226, 247};
+/* ref: C=[255,140,226],HI=[255,226,247]; aquí, los del theme elegido (theme.h; el rosa es el de la referencia) */
+#define C (THEMES[g_theme].c)
+#define HI (THEMES[g_theme].hi)
 static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2, 3}, {3, 0}, {0, 5}, {1, 5}, {2, 5}, {3, 5}};
 
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
@@ -91,7 +93,7 @@ static void tint(float k, float l, int *rgb)
 {
     int i;
     for (i = 0; i < 3; i++) {
-        float v = fminf_(255.0f, C[i] * k + (HI[i] - C[i] * k) * l);
+        float v = fminf_(255.0f, (float)C[i] * k + ((float)HI[i] - (float)C[i] * k) * l);
         int r = (int)mround(v);
         rgb[i] = r < 0 ? 0 : r > 255 ? 255 : r;
     }
@@ -509,9 +511,9 @@ static void render(uint32_t now)
         dl_glyph(0, tp / 100 % 10, 255, 255, 255);
         dl_glyph(1, tp / 10 % 10, 255, 255, 255);
         dl_glyph(2, tp % 10, 255, 255, 255);
-        dl_glyph(3, sw / 100 % 10, (int)C[0], (int)C[1], (int)C[2]);
-        dl_glyph(4, sw / 10 % 10, (int)C[0], (int)C[1], (int)C[2]);
-        dl_glyph(5, sw % 10, (int)C[0], (int)C[1], (int)C[2]);
+        dl_glyph(3, sw / 100 % 10, THEME_R, THEME_G, THEME_B);
+        dl_glyph(4, sw / 10 % 10, THEME_R, THEME_G, THEME_B);
+        dl_glyph(5, sw % 10, THEME_R, THEME_G, THEME_B);
     }
 
     strip_draw(now);                                 /* la tira de abajo (strip.c, DISENO.md 4.8; no es de la referencia) */

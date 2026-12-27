@@ -365,7 +365,9 @@ btn 10 0
 run 50
 expect head 1
 
-# 13. cambiar de modo: el patrón sigue y el cursor está igual; el cursor también se mueve en JAM
+# 13. cambiar de modo: el patrón sigue y el cursor está igual; el cursor también se mueve en JAM (fijo, con SEL)
+btn 1 1
+btn 1 0
 enc 2 4
 expect cursor 5
 btn 9 1
@@ -376,6 +378,11 @@ btn 9 1
 btn 9 0
 expect mode 0
 expect cursor 5
+# (v1.9: al entrar en JAM va en marcha; con SEL se fija y PRESETS lo mueve)
+enc 2 1
+expect cursor 5
+btn 1 1
+btn 1 0
 enc 2 1
 expect cursor 6
 expect playing 1
@@ -539,10 +546,20 @@ cpu -1 -1
 
 # 19. v1.6: grabar en JAM (DISENO.md 4.4 y 4.6). Botones: 1 SEL, 6 HOME. A 100 BPM, un paso = 150 ms
 # SEL en JAM: cursor fijo / en marcha; SEL + HOME (depuración) no lo cambia; en marcha, PRESETS no hace nada
+# v1.9: al entrar en JAM el cursor siempre va en marcha, aunque se dejara fijo
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
 expect mode 0
-expect follow 0
+expect follow 1
 btn 1 1
 btn 1 0
+expect follow 0
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
 expect follow 1
 btn 1 1
 btn 6 1
@@ -682,6 +699,9 @@ expect notes5 3
 expect jam5 0
 btn 9 1
 btn 9 0
+btn 1 1
+btn 1 0
+expect follow 0
 expect rec 0
 btn 11 1
 btn 11 0
@@ -1336,3 +1356,70 @@ run 3000
 wavstop
 run 8000
 expect voices 0
+
+# v1.9: la pantalla de entrada se queda hasta que se toca algo; ese toque solo la quita (ni suena ni escribe)
+reset
+splash
+frames 1
+expect splash 1
+shot entrada
+frames 14
+shot entrada_1
+frames 20
+shot entrada_2
+frames 30
+shot entrada_3
+run 20000
+expect splash 1
+key 4 1
+run 100
+expect splash 0
+quiet
+key 4 0
+run 50
+expect notes1 0
+key 4 1
+run 100
+loud
+key 4 0
+run 9000
+expect notes1 1
+splash
+btn 11 1
+btn 11 0
+expect splash 0
+expect notes1 1
+splash
+enc 0 5
+expect splash 0
+expect tempo 100
+splash
+midi 90 3C 64
+expect splash 0
+midi 80 3C 0
+run 50
+expect voices 0
+# v1.9: el theme. Azul de partida; GLO (botón 5) pasa al siguiente y se guarda solo, sin tocar el patrón ni SAVE
+reset
+expect theme 0
+run 200
+shot theme_azul
+btn 5 1
+btn 5 0
+expect theme 1
+run 200
+shot theme_rosa
+reboot
+expect theme 0
+btn 5 1
+btn 5 0
+run 1800
+expect saved 0
+reboot
+expect theme 1
+btn 5 1
+btn 5 0
+expect theme 0
+run 1800
+reboot
+expect theme 0

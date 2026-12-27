@@ -35,6 +35,19 @@ void moine_midi(uint8_t status, uint8_t d1, uint8_t d2);
 void moine_panic(void);                              /* todo en silencio ya */
 void moine_toast(const char *text);                  /* un mensaje corto del port en pantalla (mayúsculas) */
 
+/* la pantalla de entrada (el logotipo, la versión y la firma): el port la pide al encender, incluso antes de
+ * moine_init, y puede enviarla ya con moine_band. moine_frame mueve su barra de carga (2,5 s, de adorno) y la deja
+ * hasta que se toca una tecla, un botón o una rueda, o llega una nota MIDI: ese primer toque solo la quita. */
+void moine_splash(void);
+int moine_splash_now(void);                          /* 1: se ve (o se va a ver) la de entrada */
+
+/* el theme (los colores, core/theme.h): 0 azul (el de partida), 1 rosa. GLO pasa al siguiente. Se guarda solo, sin
+ * SAVE: moine_theme_pending da el número que hay que guardar (una vez, cuando se deja de tocar GLO) o -1. Al
+ * encender, después de moine_init, el port le da el guardado a moine_theme_set (si no vale, no cambia nada). */
+int moine_theme(void);
+void moine_theme_set(int theme);
+int moine_theme_pending(void);
+
 /* SAVE (DISENO.md 1): un solo hueco. Al pulsar SAVE, moine_save_pending da 1 (una vez); el port guarda los
  * MOINE_SAVE_BYTES de moine_save_get donde pueda (el FM-1, en su memoria flash) y llama a moine_saved(1): la
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):

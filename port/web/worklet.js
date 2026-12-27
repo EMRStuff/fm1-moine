@@ -17,6 +17,8 @@ class MoineProcessor extends AudioWorkletProcessor {
       new Uint8Array(this.x.memory.buffer, this.x.web_save_buf(), saved.length).set(saved);
       this.x.web_load(saved.length);
     }
+    const theme = options.processorOptions.theme;    // el theme de la última vez (-1: ninguno) y la pantalla de entrada
+    this.x.web_boot(Number.isInteger(theme) ? theme : -1);
     this.frames = 0;
     this.nextFrame = 0;
     this.port.onmessage = (e) => this.message(e.data);
@@ -41,6 +43,8 @@ class MoineProcessor extends AudioWorkletProcessor {
     this.frames += n;
     const ns = x.web_save_take();                   // SAVE: a la página, que lo guarda en el navegador
     if (ns > 0) this.port.postMessage({ t: 'save', bytes: Array.from(new Uint8Array(x.memory.buffer, x.web_save_buf(), ns)) });
+    const th = x.web_theme_take();                  // GLO: el theme, a la página
+    if (th >= 0) this.port.postMessage({ t: 'theme', theme: th });
     if (this.frames >= this.nextFrame) {
       this.nextFrame = this.frames + sampleRate / 60;
       if (x.moine_frame(Math.floor(this.frames * 1000 / sampleRate))) {

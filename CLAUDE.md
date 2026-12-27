@@ -152,8 +152,13 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   en el repositorio y enlazado al repartir el firmware (falta).
 - De Plaits solo se usa el ruido filtrado (`engine/noise_engine`); las partículas se quitaron en la v1.8
   (su código sigue en `core/plaits.*`, sin usar).
+- v1.9 (2026-12-27, pedida por Alberto; falta en `DISENO.md`): pantalla de entrada (`moine_splash`, `core/logo.h` de
+  `tools/logo_vector.py`), themes (`core/theme.h`, GLO, objeto OBJ_THEME aparte de SAVE), versión en
+  `core/version.h`, el cursor de JAM siempre en marcha al entrar.
 - En el ordenador de Windows de Alberto: se compila en `~/fm1-moine-build` (copia en Ubuntu, con fm1-base y
-  `base/.toolchain` copiados), y se sube a GitHub desde Ubuntu (desde Windows, git se queda esperando credenciales).
+  `base/.toolchain` copiados). Ahí no hay `gcc` (sudo pide contraseña) ni hace falta: el compilador es `~/bin/cc` (zig) y
+  Pillow está en `base/.venv`: `PATH=$HOME/bin:$HOME/fm1-moine-build/base/.venv/bin:$PATH`. Emscripten, en `~/emsdk`. La
+  página web no arranca abierta como archivo: servirla (`python -m http.server --directory build/web`). Se sube a GitHub desde Ubuntu (desde Windows, git se queda esperando credenciales).
 - GitHub: repositorio público https://github.com/EMRStuff/fm1-moine (git firma como EMRStuff con el email
   noreply de GitHub; `gh` en Windows hace de credencial, en `C:\Program Files\GitHub CLI\gh.exe`). Pages ya activado (Source: GitHub Actions):
   https://emrstuff.github.io/fm1-moine/ (funciona desde el 2026-12-20; push desde WSL con

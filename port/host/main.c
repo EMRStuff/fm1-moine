@@ -15,6 +15,7 @@
  *   knob K PCT        la rueda de sonido K (0..3) a PCT %, con decimales
  *   reset             el motor como recién encendido: patrón vacío, ruedas de partida (sin cargar nada)
  *   reboot            apagar y encender: lo de partida y después lo guardado con SAVE (si se guardó)
+ *   splash            la pantalla de entrada, como al encender
  *   scenereset        la pantalla de Instrumento como recién encendida (con las ruedas de ahora)
  *   scenenote N V     la nota N con velocidad V, solo para la pantalla (play() de la referencia), ya
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
@@ -25,7 +26,8 @@
  *                     knob0..knob3 (Materia, Golpe, Mano, Espacio: 0..100), leds (los botones encendidos),
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
  *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
- *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM)
+ *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM),
+ *                     theme (0 azul, 1 rosa), splash (1: se ve la pantalla de entrada)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -70,10 +72,13 @@ static void wav_close(void)
 /* SAVE: lo guardado vive en la memoria del programa mientras dura el guion (reboot lo carga, como el FM-1 al
  * encender) */
 static uint8_t saved[MOINE_SAVE_BYTES];
-static int have_saved;
+static int have_saved, saved_theme = -1;
 static void frame(uint32_t ms)
 {
+    int t;
     moine_frame(ms);
+    if ((t = moine_theme_pending()) >= 0)
+        saved_theme = t;
     if (moine_save_pending()) {
         moine_save_get(saved);
         have_saved = 1;
@@ -168,6 +173,8 @@ static int value_of(const char *w)
     }
     if (!strcmp(w, "debug")) return moine_debug();
     if (!strcmp(w, "toast")) return moine_toast_now()[0] != 0;
+    if (!strcmp(w, "theme")) return moine_theme();
+    if (!strcmp(w, "splash")) return moine_splash_now();
     if (!strcmp(w, "saved")) return moine_saved_now();
     if (!strcmp(w, "rec")) return moine_rec();
     if (!strcmp(w, "follow")) return moine_follow();
@@ -205,11 +212,13 @@ int main(int argc, char **argv)
         else if (!strcmp(w, "shot")) shot(a, 0);
         else if (!strcmp(w, "shot888")) shot(a, 1);
         else if (!strcmp(w, "frames")) frames(atoi(a));
+        else if (!strcmp(w, "splash")) moine_splash();
         else if (!strcmp(w, "scenereset")) moine_scene_reset();
         else if (!strcmp(w, "reset")) moine_init(SR);    /* como recién encendido (el reloj sigue) */
         else if (!strcmp(w, "reboot")) {                  /* apagar y encender: carga lo guardado con SAVE */
             moine_init(SR);
             if (have_saved) moine_load(saved, sizeof saved);
+            moine_theme_set(saved_theme);
         }
         else if (!strcmp(w, "scenenote")) moine_scene_note(atoi(a), b);
         else if (!strcmp(w, "knob")) {

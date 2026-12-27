@@ -53,7 +53,7 @@ Primero el firmware que tienes lee una parte del paquete y arranca el cargador q
 | Se cortó a medias | Vuelve a lanzar el paso 2: termina la escritura. |
 | Moine no arranca | Tras dos intentos sale **SAFE MODE**. Repite el paso 2 o vuelve a fábrica (abajo). Con **PLAY** lo intenta otra vez. |
 | Quieres volver a fábrica | `build\instalador\env\Scripts\python.exe base\tools\fm1_install.py build\instalador\FM-1-V16.fwsc`, o el programa oficial **M-UPGRADE** de M-VAVE (m-vave.com/download → PC Software). |
-| Ni SAFE MODE arranca | El FM-1 entra solo en el modo de actualización del chip, que también se abre manteniendo **REC** al encenderlo. Desde ahí lo recupera el rescate de felucca-bsp (`tools/fm1_rescue.sh`, para Mac o Linux) o el programa de M-VAVE. |
+| Ni SAFE MODE arranca | El FM-1 entra solo en el modo de actualización del chip, (con Moine instalado, encender con **REC** pulsado también lo abre, pero solo si Moine llega a arrancar). Desde ahí lo recupera el rescate de felucca-bsp (`tools/fm1_rescue.sh`), que solo funciona en Mac o Linux, no directamente en Windows. Último recurso: la Raspberry Pi Pico de Alberto. |
 
 **No instales m-bootloader** ni uses el "forced flash" (强制烧录) del programa de M-VAVE. Para esta primera prueba no hacen falta, y añaden riesgo.
 

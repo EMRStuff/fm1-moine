@@ -2,8 +2,12 @@
 #   python3 base/tools/build.py app --host
 #   app/build/host/moine_host app/tests/basic.txt app/build/host
 # Paso 3: la voz de madera, Octava - y +, el volumen MASTER y el modo de depuración.
-wait 600
+wait 3500
+expect splash 1
 shot boot.png
+tap HOME
+wait 100
+expect splash 0
 # al encender, SEQ (Alberto, 22/12/2026); las teclas de las pruebas del sonido, en JAM (no escriben)
 expect mode 1
 tap SEQ
@@ -35,6 +39,8 @@ key 7 up
 # nada guardado: al volver a encender, todo como al principio
 reboot
 wait 600
+tap HOME
+wait 30
 expect debug 0
 expect octave 0
 expect mode 1
@@ -112,6 +118,8 @@ expect saved 1
 shot saved.png
 reboot
 wait 600
+tap HOME
+wait 30
 expect notes1 1
 expect length 32
 expect tempo 110
@@ -128,11 +136,17 @@ expect notes1 0
 expect length 32
 reboot
 wait 600
+tap HOME
+wait 30
 expect notes1 1
 # v1.6: en JAM, REC enciende la grabación; con el cursor fijo, la tecla se graba en el paso del cursor al soltarla
 tap SEQ
 wait 30
 expect mode 0
+expect follow 1
+tap SEL
+wait 30
+expect follow 0
 tap REC
 wait 30
 expect rec 1
@@ -149,3 +163,29 @@ expect follow 1
 tap SEQ
 wait 30
 expect rec 0
+# v1.9: la pantalla de entrada al encender, y el theme de GLO, que se guarda solo y vuelve al encender
+wait 3000
+expect theme 0
+tap GLO
+wait 2000
+expect theme 1
+reboot
+splashshot entrada.png
+wait 200
+expect splash 1
+expect theme 1
+wait 5000
+expect splash 1
+tap GLO
+wait 100
+expect splash 0
+expect theme 1
+shot theme_rosa.png
+tap GLO
+wait 2000
+reboot
+wait 200
+tap HOME
+wait 100
+expect theme 0
+shot theme_azul.png

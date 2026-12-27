@@ -6,6 +6,8 @@
 //                                        misma letra que el tempo -> core/scene_words.h
 //   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (C, F#...) encima del reloj 4
 //                                        abajo (DISENO.md 4.8), con la letra del tempo -> core/scene_letters.h
+//   node tools/screen_ref.mjs splash     las letras pequeñas de la pantalla de entrada (versión y firma), con la letra
+//                                        del tempo -> core/splash_font.h
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
 //                                        fotogramas después de tocar -> build/screen/nota_XX.png. La
 //                                        referencia usa el mismo Math.random con semilla que el motor.
@@ -176,8 +178,21 @@ document.getElementById('out').textContent=JSON.stringify(res);
 // ---- 1c. las letras de las notas (DISENO.md 4.8, v1.5) ---------------------------------------------
 // Cada letra, en blanco, en un sitio entero (x = 10, y = WORD_Y): el motor las pone en su píxel redondeado
 // (la letra es monoespaciada: avance fijo) y en tres filas a 15 px. Una caja común para todas.
+// Las de la pantalla de entrada: más pequeñas, a un tamaño en el que cada letra avanza justo SPLASH_ADV píxeles
+// (así todas caen en un píxel entero y se ven iguales). El color lo pone quien dibuja.
+const SPLASH_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz._-", SPLASH_ADV = 7;
 export const LETTERS = "CDEFGAB#";                  // los nombres en inglés, sin octava (Alberto, 22/12/2026)
-function letters() {
+function letters() { letterSet(LETTERS, FONT, "SCENE_LETTER", "scene_letters.h", `las letras de los nombres de las notas de la tira de abajo (DISENO.md 4.8, v1.5), con la letra del
+ * tempo`, "letters"); }
+function splash() { letterSet(SPLASH_CHARS, null, "SPLASH_LETTER", "splash_font.h", `las letras pequeñas de la pantalla de entrada (la versión y la firma), con la letra
+ * del tempo`, "splash"); }
+function letterSet(LETTERS, FONT, NAME, FILE, WHAT, CMD) {
+    if (!FONT) {                                     // el tamaño cuyo avance es SPLASH_ADV
+        const w = +chrome(`<!DOCTYPE html><meta charset="utf-8"><canvas id=c></canvas><pre id="out"></pre><script>
+const g=document.getElementById('c').getContext('2d');g.font='bold 100px ui-monospace,Consolas,Menlo,monospace';
+document.getElementById('out').textContent=g.measureText('0').width;</script>`, "size.html");
+        FONT = `bold ${(SPLASH_ADV * 100 / w).toFixed(3)}px ui-monospace,Consolas,Menlo,monospace`;
+    }
     const page = `<!DOCTYPE html><meta charset="utf-8"><canvas id=c width=240 height=240></canvas><pre id="out"></pre>
 <script>
 const g=document.getElementById('c').getContext('2d');g.font=${JSON.stringify(FONT)};g.textBaseline='top';g.textAlign='left';
@@ -195,19 +210,18 @@ document.getElementById('out').textContent=JSON.stringify(res);
         }
     }));
     const w = x1 - x0 + 1, h = y1 - y0 + 1;
-    let out = `/* Moine: las letras de los nombres de las notas de la tira de abajo (DISENO.md 4.8, v1.5), con la letra del
- * tempo (${FONT}), tal como la dibuja Chrome en blanco con el texto en (${WORD_X}, ${WORD_Y}).
- * Generado por tools/screen_ref.mjs letters: no editar a mano. La cobertura (0..255) de cada letra en una caja
+    let out = `/* Moine: ${WHAT} (${FONT}), tal como la dibuja Chrome en blanco con el texto en (${WORD_X}, ${WORD_Y}).
+ * Generado por tools/screen_ref.mjs ${CMD}: no editar a mano. La cobertura (0..255) de cada letra en una caja
  * común de ${w} x ${h}, que empieza ${x0 - WORD_X} px a la derecha y ${y0 - WORD_Y} px por debajo de donde empieza el texto. */
 #pragma once
 #include <stdint.h>
-#define SCENE_LETTER_CHARS ${JSON.stringify(LETTERS)}
-#define SCENE_LETTER_W ${w}
-#define SCENE_LETTER_H ${h}
-#define SCENE_LETTER_DX ${x0 - WORD_X}
-#define SCENE_LETTER_DY ${y0 - WORD_Y}
-#define SCENE_LETTER_ADV ${res.adv}f                  /* el avance de cada letra */
-static const uint8_t SCENE_LETTER[${LETTERS.length}][${h}][${w}] = {
+#define ${NAME}_CHARS ${JSON.stringify(LETTERS)}
+#define ${NAME}_W ${w}
+#define ${NAME}_H ${h}
+#define ${NAME}_DX ${x0 - WORD_X}
+#define ${NAME}_DY ${y0 - WORD_Y}
+#define ${NAME}_ADV ${res.adv}f                  /* el avance de cada letra */
+static const uint8_t ${NAME}[${LETTERS.length}][${h}][${w}] = {
 `;
     res.m.forEach((m, k) => {
         out += "    { /* " + LETTERS[k] + " */\n";
@@ -219,8 +233,8 @@ static const uint8_t SCENE_LETTER[${LETTERS.length}][${h}][${w}] = {
         out += "    },\n";
     });
     out += "};\n";
-    fs.writeFileSync(path.join(ROOT, "core", "scene_letters.h"), out);
-    console.log("core/scene_letters.h:", LETTERS.length, "letras,", [x0, y0, w, h].join(" "), "avance", res.adv);
+    fs.writeFileSync(path.join(ROOT, "core", FILE), out);
+    console.log("core/" + FILE + ":", LETTERS.length, "letras,", [x0, y0, w, h].join(" "), "avance", res.adv);
 }
 
 // ---- 2. la comparación ------------------------------------------------------------------------------
@@ -299,7 +313,7 @@ const NOTE_CASES = [
 ];
 
 function notes() {
-    let script = "btn 9 1\nbtn 9 0\n";
+    let script = "btn 9 1\nbtn 9 0\nbtn 5 1\nbtn 5 0\n";   // GLO: el theme rosa, el de la referencia
     for (const [name, m, clicks, cap] of NOTE_CASES) {
         script += `knob 0 ${m}\n` + KNOBS.map((v, k) => `knob ${k + 1} ${v}\n`).join("") + "scenereset\n";
         let f = 0;
@@ -328,7 +342,7 @@ const HUD_CASES = [
 ];
 
 function hud() {
-    let script = "btn 9 1\nbtn 9 0\n";
+    let script = "btn 9 1\nbtn 9 0\nbtn 5 1\nbtn 5 0\n";   // GLO: el theme rosa, el de la referencia
     for (const [tp, sw, ...kn] of HUD_CASES) {
         // tempo y swing con las ruedas SELECT y ALGORITHM: primero al tope de abajo y luego hasta el valor
         script += `enc 0 -300\nenc 0 ${tp - 40}\nenc 1 -300\nenc 1 ${sw}\n` +
@@ -362,7 +376,7 @@ function hud() {
 
 function compare() {
     // el motor: un guion para port/host con lo mismo (Instrumento, ruedas, 25 fotogramas de 40 ms)
-    let script = "btn 9 1\nbtn 9 0\n";              // SEQ: Grid -> Instrumento
+    let script = "btn 9 1\nbtn 9 0\nbtn 5 1\nbtn 5 0\n";   // GLO: el theme rosa, el de la referencia              // SEQ: Grid -> Instrumento
     for (const m of MATERIA) {
         const tag = String(m).replace(".", "_");
         script += `knob 0 ${m}\n` + KNOBS.map((v, k) => `knob ${k + 1} ${v}\n`).join("") +
@@ -415,7 +429,8 @@ if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
 if (process.argv[2] === "font") font();
 else if (process.argv[2] === "words") words();
 else if (process.argv[2] === "letters") letters();
+else if (process.argv[2] === "splash") splash();
 else if (process.argv[2] === "compare") compare();
 else if (process.argv[2] === "notes") notes();
 else if (process.argv[2] === "hud") hud();
-else console.log("uso: node tools/screen_ref.mjs font | words | letters | compare | notes | hud");
+else console.log("uso: node tools/screen_ref.mjs font | words | letters | splash | compare | notes | hud");

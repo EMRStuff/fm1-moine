@@ -33,6 +33,15 @@ ok(run(40) < 0.001, "silencio al arrancar");
 const frames = p.port.sent.filter(m => m.t === "fb");
 ok(frames.length > 0 && frames[0].px.length === 240 * 240 * 4, "la pantalla llega a la página (240x240 RGBA)");
 
+// la pantalla de entrada: el azul del logotipo (#0D97C6, en RGB565 #1096C5) en la esquina
+ok(frames[0].px[0] === 16 && frames[0].px[1] === 150 && frames[0].px[2] === 197, "al arrancar, la pantalla de entrada azul");
+
+// se queda hasta que se toca algo: el primer toque solo la quita
+const touch = (t, d) => p.port.onmessage({ data: { t, k: 7, b: 6, d, v: 100 } });
+touch("btn", 1); touch("btn", 0);
+run(40);
+ok(p.port.sent.filter(m => m.t === "fb").at(-1).px[0] === 0, "un toque quita la pantalla de entrada");
+
 // una tecla golpea la voz de madera, que se apaga sola; MASTER llega al motor y se ve en pantalla
 p.port.onmessage({ data: { t: "key", k: 7, d: 1, v: 100 } });
 ok(run(40) > 0.1, "una tecla suena (madera)");
@@ -47,6 +56,13 @@ run(20);
 ok(p.port.sent.length > before, "mover MASTER redibuja la pantalla (el volumen se ve)");
 p.port.onmessage({ data: { t: "enc", e: 2, d: 1 } });
 ok(run(20) < 0.001, "girar una rueda no hace ruido");
+
+// GLO: el theme siguiente; al dejar de tocarlo, la página recibe cuál guardar
+p.port.onmessage({ data: { t: "btn", b: 5, d: 1 } }); p.port.onmessage({ data: { t: "btn", b: 5, d: 0 } });
+run(200);
+ok(!p.port.sent.some(m => m.t === "theme"), "GLO: aún no se guarda (por si se vuelve a tocar)");
+run(600);
+ok(p.port.sent.filter(m => m.t === "theme").map(m => m.theme).join() === "1", "GLO: el theme rosa se guarda solo, una vez");
 
 // el JavaScript de la página: que se pueda leer
 const page = readFileSync("build/web/index.html", "utf8");

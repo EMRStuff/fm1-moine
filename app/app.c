@@ -60,6 +60,14 @@ static void input(void)
  * vale (moine_load lo comprueba: si no, se queda lo de partida) */
 static uint8_t save_buf[MOINE_SAVE_BYTES];
 
+static uint8_t theme_buf;                            /* OBJ_THEME */
+
+void app_splash(void)                                /* lo primero al encender, antes de app_init */
+{
+    moine_splash();
+    screen_send();
+}
+
 void app_init(void)
 {
     int n;
@@ -67,6 +75,8 @@ void app_init(void)
     n = plat_store_load(OBJ_STATE, save_buf, sizeof save_buf);
     if (n > 0)
         moine_load(save_buf, (uint32_t)n);
+    if (plat_store_load(OBJ_THEME, &theme_buf, 1u) == 1)
+        moine_theme_set(theme_buf);                   /* (si no vale, se queda el azul) */
 }
 
 static void save_if_asked(void)                      /* SAVE pulsado: lo guarda fm1-base (dos copias: un corte de */
@@ -76,6 +86,15 @@ static void save_if_asked(void)                      /* SAVE pulsado: lo guarda 
         return;
     n = moine_save_get(save_buf);
     moine_saved(plat_store_save(OBJ_STATE, save_buf, n) == 0);
+}
+
+static void save_theme(void)                         /* el theme de GLO, solo: al dejar de tocarlo */
+{
+    int t = moine_theme_pending();
+    if (t < 0)
+        return;
+    theme_buf = (uint8_t)t;
+    (void)plat_store_save(OBJ_THEME, &theme_buf, 1u);
 }
 
 /* ---- la CPU del audio: cuánto del tiempo de cada bloque se gasta en calcularlo ------------------ */
@@ -110,13 +129,19 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
 
 void app_panic(void) { moine_panic(); }
 
-void app_ui_init(void) { lcd_fill(0, 0, 240, 240, 0); }
+void app_ui_init(void)                               /* sigue la pantalla de entrada (moine_frame la mueve), pero */
+{                                                    /* entre medias la base puede haber dibujado: se envía entera */
+    uint32_t i;
+    for (i = 0; i < NBANDS; i++)
+        band_sum[i] = 0;
+}
 
 void app_frame(void)
 {
     input();
     cpu_report();
     save_if_asked();
+    save_theme();
     moine_battery(plat_battery());                    /* 0..3; 4 = enchufado por USB, -1 sin leer: el tridente USB */
     if (moine_frame(plat_ms()))
         screen_send();
@@ -141,6 +166,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "volume")) *got = moine_volume();
     else if (!strcmp(what, "octave")) *got = moine_octave();
     else if (!strcmp(what, "mode")) *got = moine_mode();
+    else if (!strcmp(what, "theme")) *got = moine_theme();
+    else if (!strcmp(what, "splash")) *got = moine_splash_now();
     else if (!strcmp(what, "saved")) *got = moine_saved_now();
     else if (!strcmp(what, "rec")) *got = moine_rec();
     else if (!strcmp(what, "follow")) *got = moine_follow();

@@ -14,8 +14,11 @@
 #include "scene_font.h"
 #include "scene_words.h"
 #include "scene_letters.h"
+#include "splash_font.h"
+#include "logo.h"
+#include "version.h"
 
-enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR };
+enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR, PR_LOGO, PR_SMALL };
 typedef struct {
     uint8_t type, r, g, b;
     uint8_t alpha;                                   /* globalAlpha, 0..255 */
@@ -186,7 +189,7 @@ void dl_saved(void) { dl_glyph(8, 0, 255, 255, 255); }
 void dl_word(int seq)
 {
     if (seq)
-        dl_glyph(7, 0, SEQ_PINK_R, SEQ_PINK_G, SEQ_PINK_B);
+        dl_glyph(7, 0, THEME_R, THEME_G, THEME_B);
     else
         dl_glyph(6, 0, 255, 255, 255);
 }
@@ -234,6 +237,49 @@ void dl_text_right(float rx, int y, const char *s, int r, int g, int b)
     x0 = m_floorf(rx - (float)n * SCENE_LETTER_ADV + 0.5f);   /* (empieza en un píxel entero) */
     for (i = 0; i < n; i++)
         dl_char((int)m_floorf(x0 + (float)i * SCENE_LETTER_ADV + 0.5f), y, s[i], r, g, b);
+}
+
+/* ---- la pantalla de entrada ------------------------------------------------------------------------
+ * El azul del logotipo en toda la pantalla (siempre ese azul, con cualquier theme), el logotipo en blanco en el
+ * centro, debajo una barra de carga, y abajo la versión a la izquierda y la firma a la derecha. */
+#define SPLASH_LOGO_H 116.0f                         /* lo que mide el logotipo de alto, en píxeles */
+#define SPLASH_LOGO_X 114.0f                         /* su centro: 6 px a la izquierda del de la pantalla, porque
+                                                      * pesa más por la derecha (Alberto, 27/12/2026) */
+#define SPLASH_MARGIN 10                             /* el mismo margen que el tempo */
+#define SPLASH_TEXT_Y 219
+
+static void small_text(int x, int y, const char *s)  /* en blanco; cada letra avanza SPLASH_LETTER_ADV píxeles justos */
+{
+    static const char CH[] = SPLASH_LETTER_CHARS;
+    for (; *s; s++, x += (int)(SPLASH_LETTER_ADV + 0.5f)) {
+        int k, x0 = x + SPLASH_LETTER_DX, y0 = y + SPLASH_LETTER_DY;
+        prim_t *p;
+        for (k = 0; CH[k] && CH[k] != *s; k++)
+            ;
+        if (!CH[k])
+            continue;                                /* (el espacio) */
+        p = add(PR_SMALL, (float)x0, (float)y0, (float)(x0 + SPLASH_LETTER_W - 1), (float)(y0 + SPLASH_LETTER_H - 1), 255, 255, 255, 1.0f);
+        if (p) { p->digit = (uint8_t)k; p->cx = (float)x0; p->cy = (float)y0; }
+    }
+}
+
+void dl_splash(int bar)
+{
+    static const char BY[] = "by mxnk.mxnk";
+    float s = SPLASH_LOGO_H / (float)LOGO_H, hw = (float)LOGO_W * 0.5f * s + 1.0f, hh = SPLASH_LOGO_H * 0.5f + 1.0f;
+    prim_t *p;
+    dl_begin();
+    dl_rect(0.0f, 0.0f, (float)MOINE_W, (float)MOINE_H, LOGO_BLUE_R, LOGO_BLUE_G, LOGO_BLUE_B);
+    p = add(PR_LOGO, SPLASH_LOGO_X - hw, 120.0f - hh, SPLASH_LOGO_X + hw, 120.0f + hh, 255, 255, 255, 1.0f);
+    if (p) { p->cx = SPLASH_LOGO_X; p->cy = 120.0f; p->rad = s; }
+    {   /* la barra: la pista, un azul algo más claro (blanco al 25 %), y lo cargado en blanco; como las de CPU y batería */
+        float x0 = (float)((MOINE_W - SPLASH_BAR_W) / 2), y = (float)SPLASH_BAR_Y, y1 = y + (float)SPLASH_BAR_H;
+        dl_rect(x0 + (float)bar, y, x0 + (float)SPLASH_BAR_W, y1, LOGO_BLUE_R + (255 - LOGO_BLUE_R) / 4,
+                LOGO_BLUE_G + (255 - LOGO_BLUE_G) / 4, LOGO_BLUE_B + (255 - LOGO_BLUE_B) / 4);
+        dl_rect(x0, y, x0 + (float)bar, y1, 255, 255, 255);
+    }
+    small_text(SPLASH_MARGIN, SPLASH_TEXT_Y, "moine_v" MOINE_VERSION);
+    small_text(MOINE_W - SPLASH_MARGIN - (int)(sizeof BY - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f), SPLASH_TEXT_Y, BY);
 }
 
 void dl_text57(int x, int y, const char *s, int r, int g, int b)
@@ -490,14 +536,58 @@ static void band_rect(const prim_t *p, int y0, int rows, uint8_t *rgb)
     }
 }
 
+/* el logotipo (logo.h): contornos cerrados, regla par-impar. Cada fila son 4 líneas finas; en cada una, los
+ * cruces con los contornos, ordenados de dos en dos, cubren un trozo de cada píxel */
+static void band_logo(const prim_t *p, int y0, int rows, uint8_t *rgb)
+{
+    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y, k;
+    float *cov = SM->seg.drow, inv = 1.0f / p->rad;
+    for (y = ya; y <= yb; y++) {
+        for (x = p->x0; x <= p->x1; x++)
+            cov[x] = 0.0f;
+        for (k = 0; k < 4; k++) {
+            float yl = ((float)y + 0.125f + 0.25f * (float)k - p->cy) * inv, xs[24];
+            int n = 0, l, i, first = 0;
+            for (l = 0; l < LOGO_LOOPS; l++) {
+                int cnt = LOGO_N[l];
+                for (i = 0; i < cnt; i++) {
+                    const int16_t *a = LOGO_XY[first + i], *b = LOGO_XY[first + (i + 1 < cnt ? i + 1 : 0)];
+                    float ay = (float)a[1], by = (float)b[1], xc;
+                    int j;
+                    if ((ay <= yl) == (by <= yl) || n >= 24)
+                        continue;
+                    xc = p->cx + p->rad * ((float)a[0] + (float)(b[0] - a[0]) * (yl - ay) / (by - ay));
+                    for (j = n++; j > 0 && xs[j - 1] > xc; j--)
+                        xs[j] = xs[j - 1];
+                    xs[j] = xc;
+                }
+                first += cnt;
+            }
+            for (i = 0; i + 1 < n; i += 2) {
+                int xa = ifloor(xs[i]), xb = ifloor(xs[i + 1]);
+                if (xa < p->x0) xa = p->x0;
+                if (xb > p->x1) xb = p->x1;
+                for (x = xa; x <= xb; x++)
+                    cov[x] += 0.25f * overlap(xs[i], xs[i + 1], (float)x);
+            }
+        }
+        for (x = p->x0; x <= p->x1; x++) {
+            uint32_t c = (uint32_t)(m_clampf(cov[x], 0.0f, 1.0f) * 255.0f + 0.5f);
+            if (c)
+                blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, c);
+        }
+    }
+}
+
 static void band_char(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
-    const uint8_t *m = &SCENE_LETTER[p->digit][0][0];
+    const uint8_t *m = p->type == PR_SMALL ? &SPLASH_LETTER[p->digit][0][0] : &SCENE_LETTER[p->digit][0][0];
+    int w = p->type == PR_SMALL ? SPLASH_LETTER_W : SCENE_LETTER_W;
     int ox = (int)p->cx, oy = (int)p->cy, x, y;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1;
     for (y = ya; y <= yb; y++)
         for (x = p->x0; x <= p->x1; x++) {
-            uint32_t v = m[(y - oy) * SCENE_LETTER_W + (x - ox)];
+            uint32_t v = m[(y - oy) * w + (x - ox)];
             if (v)
                 blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, v);
         }
@@ -563,6 +653,8 @@ void raster_band(int y0, int rows, uint8_t *rgb)
         case PR_ARC: band_arc(p, y0, rows, rgb); break;
         case PR_GLYPH: band_glyph(p, y0, rows, rgb); break;
         case PR_RECT: band_rect(p, y0, rows, rgb); break;
+        case PR_LOGO: band_logo(p, y0, rows, rgb); break;
+        case PR_SMALL:
         case PR_CHAR: band_char(p, y0, rows, rgb); break;
         default: band_text57(p, y0, rows, rgb); break;
         }

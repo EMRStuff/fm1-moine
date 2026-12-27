@@ -18,6 +18,43 @@ static const int KNOB_START[NKNOBS] = {30, 45, 40, 50};   /* Espacio al 50 % (v1
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
+int g_theme = THEME_DEFAULT;                         /* los colores (theme.h); GLO los cambia */
+static int theme_changed, theme_t0_ok;               /* cambiado y sin guardar aún (moine_theme_pending) */
+static uint32_t theme_t0;
+#define THEME_SAVE_MS 1500u                          /* se guarda cuando pasa esto sin volver a tocar GLO */
+static int splash_on, splash_t0_ok, splash_sent;     /* la pantalla de entrada (moine_splash) */
+static int splash_bar;                               /* píxeles de la barra ya cargados */
+static uint32_t splash_t0;
+/* La barra de carga es de adorno: tres tropezones en 2,5 s. Cada uno, un empujón corto que frena; entre uno y otro,
+ * casi parada (avanza un poco, como si trabajara). Momento en ms y hasta dónde llega, en % */
+#define SPLASH_PUSH_MS 140
+static const struct { int16_t ms, from, to; } SPLASH_STEP[4] = {{0, 0, 0}, {450, 3, 30}, {1250, 36, 68}, {2360, 73, 100}};
+static int splash_progress(uint32_t t)               /* t: ms desde que se ve; devuelve píxeles */
+{
+    int k = 0, from, to, pct10;
+    if (t >= 2500u)
+        return SPLASH_BAR_W;
+    while (k < 3 && (int)t >= SPLASH_STEP[k + 1].ms)
+        k++;
+    from = SPLASH_STEP[k].from;
+    to = SPLASH_STEP[k].to;
+    t -= (uint32_t)SPLASH_STEP[k].ms;
+    if ((int)t < SPLASH_PUSH_MS) {
+        int u = SPLASH_PUSH_MS - (int)t;             /* frena al llegar: 1 - (1 - x)² */
+        pct10 = 10 * to - 10 * (to - from) * u * u / (SPLASH_PUSH_MS * SPLASH_PUSH_MS);
+    } else if (k < 3)                                /* hasta el siguiente empujón, despacio */
+        pct10 = 10 * to + 10 * (SPLASH_STEP[k + 1].from - to) * ((int)t - SPLASH_PUSH_MS) /
+                              (SPLASH_STEP[k + 1].ms - SPLASH_STEP[k].ms - SPLASH_PUSH_MS);
+    else
+        pct10 = 1000;
+    return (pct10 * SPLASH_BAR_W + 500) / 1000;
+}
+static int splash_dismiss(void)                      /* 1: se veía la de entrada; ese toque solo la quita */
+{
+    int was = splash_on;
+    splash_on = 0;
+    return was;
+}
 int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 
 #define NOTE_F3 53                                   /* la primera tecla del FM-1 */
@@ -128,6 +165,8 @@ void moine_init(uint32_t sample_rate)
     g_cursor = 0; g_mode = MODE_SEQ; g_octave = 0;
     save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
     g_rec = g_follow = g_erase = 0;
+    g_theme = THEME_DEFAULT;                         /* (el port da el guardado: moine_theme_set) */
+    theme_changed = theme_t0_ok = 0;
     g_saved_until = 0;   /* al encender, SEQ (Alberto, 22/12/2026) */
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
@@ -272,6 +311,8 @@ void moine_key(int key, int down, int velocity)
     (void)velocity;                                  /* las teclas del FM-1 no tienen fuerza (DISENO.md 3) */
     if (key < 0 || key >= MOINE_NKEYS)
         return;
+    if (down && splash_dismiss())
+        return;
     if (down)
         note_down(key, NOTE_F3 + key + 12 * g_octave, 127);   /* se graba con la octava activa; sin fuerza: k = 1 */
     else
@@ -281,6 +322,8 @@ void moine_key(int key, int down, int velocity)
 void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 {
     uint8_t type = status & 0xF0u;                   /* cualquier canal */
+    if (type == 0x90u && d2 > 0u && splash_dismiss())
+        return;
     if (type == 0x90u && d2 > 0u)
         note_down(32 + (d1 & 0x7F), d1 & 0x7F, d2 & 0x7F);
     else if (type == 0x80u || (type == 0x90u && d2 == 0u))
@@ -308,8 +351,15 @@ void moine_button(int btn, int down)
         }
         return;
     }
+    if (splash_dismiss())
+        return;
     btn_held |= 1u << btn;
     switch (btn) {
+    case MOINE_BTN_GLO:                              /* el theme siguiente (sitio provisional, Alberto 27/12/2026) */
+        moine_theme_set((g_theme + 1) % NTHEMES);
+        theme_changed = 1;
+        theme_t0_ok = 0;
+        break;
     case MOINE_BTN_HOME:
         if (btn_held >> MOINE_BTN_SEL & 1u) {
             sel_combo = 1;
@@ -342,6 +392,9 @@ void moine_button(int btn, int down)
         g_mode = g_mode == MODE_JAM ? MODE_SEQ : MODE_JAM;
         if (g_mode == MODE_SEQ)
             g_rec = g_erase = 0;                     /* pasar a SEQ apaga la grabación de JAM (y el borrado) */
+        else
+            g_follow = 1;                            /* entrar en JAM: el cursor siempre sigue el tiempo, sin recordar
+                                                      * cómo se dejó (Alberto, 27/12/2026); SEL lo fija mientras tanto */
         break;
     case MOINE_BTN_EDIT:                             /* el largo: 8 -> 16 -> 32 -> 8; no se borra nada */
         g_len = g_len == 8 ? 16 : g_len == 16 ? 32 : 8;
@@ -365,6 +418,8 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 void moine_encoder(int enc, int detents)
 {
     if (!detents)
+        return;
+    if (splash_dismiss())
         return;
     switch (enc) {
     case MOINE_ENC_SELECT:
@@ -526,8 +581,9 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     }
     if (g_erase != erase_seen) {                     /* empieza a borrar: el paso de ese momento, ya */
         erase_seen = g_erase;
-        if (erase_seen && tape_on() && g_head >= 0 && g_head < g_len)
-            g_step[g_head] = step_clear_layer(g_step[g_head], 1);
+        int at = g_head;
+        if (erase_seen && tape_on() && at >= 0 && at < g_len)
+            g_step[at] = step_clear_layer(g_step[at], 1);
     }
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
         running = 0;
@@ -609,6 +665,29 @@ int moine_frame(uint32_t ms)
         g_saved_until = 0;
     if (g_toast_until && (int32_t)(ms - g_toast_until) >= 0)
         g_toast_until = 0;
+    if (theme_changed && !theme_t0_ok) {
+        theme_t0 = ms;
+        theme_t0_ok = 1;
+    }
+    if (splash_on) {                                 /* la pantalla de entrada: quieta, y lo demás sigue por debajo */
+        if (!splash_t0_ok) {
+            splash_t0 = ms;
+            splash_t0_ok = 1;
+        }
+        scene_draw(ms, 0);
+        if (splash_bar < SPLASH_BAR_W || !splash_sent) {   /* al acabar se queda llena hasta que se toque algo */
+            int bar = splash_progress(ms - splash_t0), all = !splash_sent;
+            if (bar == splash_bar && !all)
+                return 0;
+            splash_bar = bar;
+            splash_sent = 1;
+            dl_splash(bar);
+            dirty_y0 = all ? 0 : SPLASH_BAR_Y;
+            dirty_y1 = all ? MOINE_H - 1 : SPLASH_BAR_Y + SPLASH_BAR_H - 1;
+            return 1;
+        }
+        return 0;
+    }
     if (!drawn) {                                    /* la primera vez: la pantalla entera */
         drawn = 1;
         scene_render_now(ms);
@@ -618,6 +697,37 @@ int moine_frame(uint32_t ms)
     }
     scene = scene_draw(ms, 1);                       /* una sola pantalla (DISENO.md 7): cada 40 ms */
     return scene && scene_rows(&dirty_y0, &dirty_y1);
+}
+
+/* La pantalla de entrada. Vale antes de moine_init (el FM-1 la enseña mientras arranca lo demás) */
+void moine_splash(void)
+{
+    ui_init();
+    dl_splash(0);
+    splash_bar = 0;
+    splash_on = 1;
+    splash_t0_ok = splash_sent = 0;
+    drawn = 0;                                       /* al quitarla, la pantalla entera */
+    dirty_y0 = 0;
+    dirty_y1 = MOINE_H - 1;
+}
+int moine_splash_now(void) { return splash_on; }
+
+/* ---- el theme: se guarda solo, aparte de SAVE -------------------------------------------------------- */
+int moine_theme(void) { return g_theme; }
+void moine_theme_set(int t)
+{
+    if (t < 0 || t >= NTHEMES)
+        return;                                      /* (lo guardado no vale: se queda el que hay) */
+    g_theme = t;
+    drawn = 0;
+}
+int moine_theme_pending(void)
+{
+    if (!theme_changed || !theme_t0_ok || now_ms - theme_t0 < THEME_SAVE_MS)
+        return -1;
+    theme_changed = 0;
+    return g_theme;
 }
 
 void moine_dirty_rows(int *y0, int *y1) { *y0 = dirty_y0; *y1 = dirty_y1; }

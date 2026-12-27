@@ -5,6 +5,7 @@ Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
 
 | Versión | Fecha | Qué cambió | Archivo para M-UPGRADE |
 |---|---|---|---|
+| 1.9.8 | 27/12/2026 | Arco en las ruedas que se mueven solas. Las teclas se iluminan con el patrón. Reiniciar: GLO 5 segundos. El metrónomo calla en pausa. Ruedas al 50 % de fábrica | `moine-1.9.8-mupgrade.fwsc` |
 | 1.9.7 | 27/12/2026 | Las cuatro ruedas repiten solas su movimiento. Metrónomo: golpe seco, sin nota. Volumen de salida más bajo | `moine-1.9.7-mupgrade.fwsc` |
 | ⭐ **1.9.6** | 27/12/2026 | **HITO 1. Todo funciona bien.** La pantalla de entrada sale en azul o rosa, según el color guardado | `moine-1.9.6-mupgrade.fwsc` |
 | 1.9.5 | 27/12/2026 | El grid marca en gris claro el principio de cada tiempo y del compás | `moine-1.9.5-mupgrade.fwsc` |

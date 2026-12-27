@@ -113,7 +113,7 @@ int moine_asking(void);                              /* la pregunta de reiniciar
 int moine_knob_range(int k, int *lo, int *hi);       /* 1: la rueda 0..3 se repite sola, entre lo y hi (0..100) */
 int moine_page(void);                                /* 1: las ruedas mueven el LFO (botón LFO) */
 int moine_lfo(int k);                                /* lo que mueve el LFO la rueda 0..3, a cada lado: 0..50 */
-int moine_lfo_shape(void);                           /* 0 rampa, 34 triángulo, 66 seno, 100 cuadrado */
+int moine_lfo_shape(void);                           /* 0 seno .. 100 cuadrado */
 int moine_lfo_div(void);                             /* 0..8: 4, 2 y 1 compases, 1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16 */
 int moine_lfo_phase(void);                           /* 0..350 grados */
 int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */

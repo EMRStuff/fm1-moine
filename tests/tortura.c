@@ -65,6 +65,13 @@ static void vaiven(int k)
     moine_button(MOINE_BTN_PLAY, 0);
     moine_button(MOINE_BTN_PLAY, 1);
     vuelta(k, from, "el vaivén guardado no vuelve entero");
+    r[4] = 5; r[272] = 100;                              /* la versión 5: la forma, de 66 (seno) a 100 (cuadrado) */
+    moine_init(44100);
+    if (moine_load(r, 275) != 0 || moine_lfo_shape() != 100)
+        fail("no convierte la forma del LFO de la versión 5", k);
+    r[272] = 30;
+    if (moine_load(r, 275) != 0 || moine_lfo_shape() != 0)
+        fail("no convierte la rampa de la versión 5", k);
     r[4] = 4;                                            /* la versión 4: sin el LFO */
     moine_init(44100);
     if (moine_load(r, 267) == 0 || moine_load(r, 268) != 0 || moine_lfo(k) != 0)

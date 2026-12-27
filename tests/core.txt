@@ -2188,13 +2188,13 @@ btn 11 0
 expect rec 1
 expect jam1 1
 
-# v1.11: el LFO. LFO (botón 3) cambia lo que mueven las ruedas: SELECT (0) la fase, ALGO (1) la subdivisión, PRESET (2) la forma,
+# v1.11: el LFO. LFO (botón 3) cambia lo que mueven las ruedas: SELECT (0) la subdivisión, ALGO (1) la fase, PRESET (2) la forma,
 # K1..K4 (3..6) la cantidad. A 100 BPM, un compás son 2400 ms
 reset
 master 4096
 ruedas 40 40 10 95
 expect page 0
-expect lfoshape 66
+expect lfoshape 0
 expect lfodiv 2
 expect lfophase 0
 btn 3 1
@@ -2229,21 +2229,26 @@ run 1200
 expect now0 20
 expect now3 0
 # contrafase: 18 clics, 180 grados. Al revés que antes
-enc 0 18
+enc 1 18
 expect lfophase 180
 run 1200
 expect now0 20
 run 1200
 expect now0 60
 # la fase da la vuelta, por los dos lados
-enc 0 18
+enc 1 18
 expect lfophase 0
-enc 0 -1
+enc 1 -1
 expect lfophase 350
-enc 0 1
+enc 1 1
 expect lfophase 0
 # el cuadrado: arriba la primera mitad, desde el mismo tiempo
-enc 2 99
+enc 2 5
+expect lfoshape 50
+shot lfo_medio
+enc 2 5
+expect lfoshape 100
+enc 2 9
 expect lfoshape 100
 run 300
 expect now0 60
@@ -2254,26 +2259,16 @@ run 600
 expect now0 20
 run 600
 expect now0 20
-# la rampa: sube todo el compás
 enc 2 -99
 expect lfoshape 0
-btn 10 1
-btn 10 0
-btn 10 1
-btn 10 0
-run 200
-expect now2 3
-run 2000
-expect now2 38
-shot lfo_rampa
 # topes de la subdivisión, y tresillo
-enc 1 99
+enc 0 99
 expect lfodiv 8
-enc 1 -3
+enc 0 -3
 expect lfodiv 5
 run 60
 shot lfo_tresillo
-enc 1 -99
+enc 0 -99
 expect lfodiv 0
 # fuera: la rueda es el centro, y no graba vaivén
 btn 3 1
@@ -2296,9 +2291,9 @@ expect arc0 0
 # con el patrón parado sigue moviéndose
 btn 10 1
 btn 10 0
-enc 1 4
-enc 2 17
-expect lfoshape 34
+enc 0 4
+enc 2 3
+expect lfoshape 30
 run 40
 expect playing 0
 shot lfo_parado
@@ -2329,9 +2324,9 @@ reboot
 expect page 0
 expect lfo2 20
 expect lfo3 50
-expect lfoshape 34
+expect lfoshape 30
 expect lfodiv 4
 expect arc2 40
 reset
 expect lfo2 0
-expect lfoshape 66
+expect lfoshape 0

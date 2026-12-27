@@ -21,24 +21,13 @@ static int count;                                    /* los pasos desde Play, 0.
 
 static float frac(float x) { return x - m_floorf(x); }
 
-/* la onda en el punto u de su vuelta (0..1), de -1 a 1. shape, 0..100: rampa (sube y cae de golpe) -> triángulo (34) -> seno
- * (66) -> cuadrado (100), poco a poco. Las tres primeras empiezan abajo; hacia el cuadrado se adelanta un cuarto, para que
- * empiece arriba justo en el tiempo (y un poco antes, para que el flanco ya haya acabado) */
+/* la onda en el punto u de su vuelta (0..1), de -1 a 1. shape, 0..100: de seno a cuadrado, poco a poco, y nada más (Alberto,
+ * 28/12/2026). El seno empieza abajo; hacia el cuadrado se adelanta un cuarto, para que empiece arriba justo en el tiempo (y
+ * un poco antes, para que el flanco ya haya acabado) */
 float lfo_wave(float u, int shape)
 {
-    float s;
-    if (shape < LFO_SENO) {
-        float x = shape < LFO_TRIANGULO ? (float)shape / (float)LFO_TRIANGULO : 1.0f, w = 0.97f - 0.47f * x;
-        u = frac(u);
-        s = u < w ? 2.0f * u / w - 1.0f : 1.0f - 2.0f * (u - w) / (1.0f - w);
-        if (shape > LFO_TRIANGULO)
-            s += (-m_cosf(2.0f * M_PI_F * u) - s) * (float)(shape - LFO_TRIANGULO) / (float)(LFO_SENO - LFO_TRIANGULO);
-        return s;
-    } else {
-        float x = (float)(shape - LFO_SENO) / (float)(100 - LFO_SENO), q = 60.0f * x * x;
-        s = -m_cosf(2.0f * M_PI_F * frac(u + 0.27f * x));
-        return m_clampf(s * m_sqrtf((1.0f + q * q) / (1.0f + q * q * s * s)), -1.0f, 1.0f);
-    }
+    float x = (float)shape * 0.01f, q = m_exp2f(5.93f * x) - 1.0f, s = -m_cosf(2.0f * M_PI_F * frac(u + 0.27f * x));
+    return m_clampf(s * m_sqrtf((1.0f + q * q) / (1.0f + q * q * s * s)), -1.0f, 1.0f);
 }
 
 float lfo_turn(void) { return frac(g_lfo_pos / PERIOD[g_lfo_div]); }   /* dónde va en su vuelta, sin contar la fase */
@@ -86,7 +75,7 @@ void lfo_default(float sample_rate)                  /* sin LFO: seno, de un com
         g_lfo_amt[k] = 0;
         amp[k] = mix[k] = val[k] = 0.0f;
     }
-    g_lfo_shape = LFO_SENO;
+    g_lfo_shape = 0;
     g_lfo_div = 2;
     g_lfo_phase = 0;
 }

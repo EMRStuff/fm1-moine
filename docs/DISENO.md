@@ -218,9 +218,9 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada rueda decide cuánto le afecta.
 - **Botón LFO:** entra y sale. Dentro, su luz está encendida y las ruedas cambian de trabajo:
   - **KNOB1-4:** cuánto mueve el LFO a esa misma rueda. Así no hay nada nuevo que memorizar.
-  - **PRESETS:** la forma, poco a poco: rampa (sube y cae de golpe) → triángulo → seno → cuadrado.
-  - **ALGORITHM:** la subdivisión: 4, 2 y 1 compases, blanca, negra, negra de tresillo, corchea, corchea de tresillo y semicorchea.
-  - **SELECT:** la fase, de 0 a 360 grados, de 10 en 10. Es la misma para las cuatro ruedas.
+  - **PRESETS:** la forma: de seno a cuadrado, con sus intermedios y ninguna otra, en 10 clics.
+  - **SELECT:** la subdivisión: 4, 2 y 1 compases, blanca, negra, negra de tresillo, corchea, corchea de tresillo y semicorchea.
+  - **ALGORITHM:** la fase, de 0 a 360 grados, de 10 en 10. Es la misma para las cuatro ruedas.
 - **El centro** es donde está la rueda en la pantalla de siempre, y se puede mover con el LFO en marcha. Rueda al 40 % y LFO al 20 %: de 20 a 60 %.
 - **Si no cabe, el centro se corre lo justo** (10 % y 20 %: de 0 a 40 %) y la onda conserva su forma. Al máximo, el LFO barre la rueda entera.
 - **Manda sobre el vaivén:** el movimiento grabado a mano no se borra; espera y vuelve al bajar el LFO a cero.
@@ -255,7 +255,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
 - Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ y en el centro el grid pequeño. (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Arriba, a la izquierda el tempo (blanco) y el swing (el color del theme); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (el color del theme). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
-- **El LFO en pantalla** (decidido por Alberto el 28/12/2026): el arco de una rueda que mueve el LFO va en blanco (el del vaivén, en el color del theme). Con el botón LFO, la aguja enseña la cantidad y un punto blanco en el arco, por dónde va. Arriba, en lugar del tempo y el swing, la fase y la subdivisión, y a su lado la onda.
+- **El LFO en pantalla** (decidido por Alberto el 28/12/2026): el arco de una rueda que mueve el LFO va en blanco (el del vaivén, en el color del theme). Con el botón LFO, las agujas se mueven igual que en la pantalla de siempre, pero con la punta en el color del theme: lo que se cambia es el arco. Arriba, en lugar del tempo y el swing, la subdivisión (blanco) y la fase (el color del theme); a la derecha, la onda, pequeña, donde la figura no la toca.
 - **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, SEQ, el cursor en SEQ y la batería; el blanco, los grises y el negro no cambian. Hay tres y habrá más:
   - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
   - **Rosa**: `#FF8CE2`, el de antes.

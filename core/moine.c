@@ -16,6 +16,7 @@ volatile int g_knob[NKNOBS];                         /* donde está cada rueda; 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
 static const int KNOB_START[NKNOBS] = {50, 50, 50, 50};   /* todas en el centro (Alberto, 27/12/2026) */
 #define LFO_PHASE 10                                 /* la fase del LFO, en grados por clic */
+#define LFO_SHAPE 10                                 /* su forma: de seno a cuadrado en 10 clics */
 #define KNOB_STEP 2                                  /* por clic: de 0 a 100 en 50 clics */
 char g_toast[20];
 uint32_t g_toast_until, g_saved_until;               /* g_saved_until: "SAVED" en pantalla hasta entonces (0: no) */
@@ -505,15 +506,15 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 static void lfo_encoder(int enc, int d)              /* con el botón LFO: lo mismo que en el sonido, pero del LFO */
 {
     switch (enc) {
-    case MOINE_ENC_SELECT:                           /* la fase, de LFO_PHASE en LFO_PHASE grados: 360 es 0, da la vuelta */
+    case MOINE_ENC_ALGO:                             /* la fase, de LFO_PHASE en LFO_PHASE grados: 360 es 0, da la vuelta */
         d = g_lfo_phase / LFO_PHASE + d % (360 / LFO_PHASE) + 360 / LFO_PHASE;
         g_lfo_phase = d % (360 / LFO_PHASE) * LFO_PHASE;
         break;
-    case MOINE_ENC_ALGO:
+    case MOINE_ENC_SELECT:                           /* la subdivisión */
         g_lfo_div = clampi(g_lfo_div + d, 0, LFO_DIVS - 1);
         break;
     case MOINE_ENC_PRESET:
-        g_lfo_shape = clampi(g_lfo_shape + KNOB_STEP * d, 0, 100);
+        g_lfo_shape = clampi(g_lfo_shape + LFO_SHAPE * d, 0, 100);
         break;
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4:
         g_lfo_amt[enc - MOINE_ENC_K1] = clampi(g_lfo_amt[enc - MOINE_ENC_K1] + d, 0, LFO_MAX);
@@ -1062,9 +1063,9 @@ int moine_step_note(int step, int i)
  *   12.. los 32 pasos, 4 bytes cada uno (la palabra del paso, el byte bajo primero). La versión 1 (sin capas: todo
  *   de SEQ) también se carga.
  *   140.. el vaivén de cada rueda (vaiven.c): 32 bytes con signo, uno por paso, para Materia, Golpe, Mano y Espacio.
- *   268.. el LFO: la cantidad de cada rueda (0..50), la forma (0..100), la subdivisión (0..8) y la fase (en decenas de grado).
- *   La versión 4 (268 bytes) no lo lleva. La versión 3 (172 bytes) solo lleva el de Mano; las anteriores (140), ninguno. Todas se siguen cargando. */
-#define SAVE_VERSION 5u                              /* v2: las capas (bit 7); v3: el vaivén de Mano; v4: el de las cuatro; v5: el LFO */
+ *   268.. el LFO: la cantidad de cada rueda (0..50), la forma (0 seno..100 cuadrado), la subdivisión (0..8) y la fase (en decenas de grado).
+ *   En la versión 5 (la v1.11) la forma empezaba en la rampa: 66 era el seno; se convierte. La versión 4 (268 bytes) no lo lleva. La versión 3 (172 bytes) solo lleva el de Mano; las anteriores (140), ninguno. Todas se siguen cargando. */
+#define SAVE_VERSION 6u                              /* v2: las capas (bit 7); v3: el vaivén de Mano; v4: el de las cuatro; v5: el LFO; v6: su forma, de seno a cuadrado */
 #define SAVE_V2_BYTES 140u
 #define SAVE_V3_BYTES 172u
 #define SAVE_V4_BYTES 268u
@@ -1117,7 +1118,7 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     if (!src || n < SAVE_V2_BYTES || src[0] != 'M' || src[1] != 'O' || src[2] != 'I' || src[3] != 'N' ||
         src[4] < 1u || src[4] > SAVE_VERSION || (src[4] == 3u && n < SAVE_V3_BYTES) ||
         (src[4] == 4u && n < SAVE_V4_BYTES) ||
-        (src[4] == 5u && n < MOINE_SAVE_BYTES))
+        (src[4] >= 5u && n < MOINE_SAVE_BYTES))
         return -1;
     k0 = src[4] == 3u ? K_MANO : 0;
     k1 = src[4] >= 4u ? NKNOBS : src[4] == 3u ? K_MANO + 1 : 0;
@@ -1125,9 +1126,9 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     if ((len != 8 && len != 16 && len != 32) || bpm < 40 || bpm > 200 || sw > 75)
         return -1;
     for (i = 0; i < NKNOBS; i++)
-        if (src[8 + i] > 100 || (src[4] == 5u && src[SAVE_V4_BYTES + (uint32_t)i] > LFO_MAX))
+        if (src[8 + i] > 100 || (src[4] >= 5u && src[SAVE_V4_BYTES + (uint32_t)i] > LFO_MAX))
             return -1;
-    if (src[4] == 5u && (src[SAVE_V4_BYTES + 4u] > 100 || src[SAVE_V4_BYTES + 5u] >= LFO_DIVS || src[SAVE_V4_BYTES + 6u] >= 36))
+    if (src[4] >= 5u && (src[SAVE_V4_BYTES + 4u] > 100 || src[SAVE_V4_BYTES + 5u] >= LFO_DIVS || src[SAVE_V4_BYTES + 6u] >= 36))
         return -1;
     for (i = 0; i < SEQ_STEPS; i++) {
         uint32_t w = (uint32_t)src[12 + 4 * i] | (uint32_t)src[13 + 4 * i] << 8 | (uint32_t)src[14 + 4 * i] << 16 |
@@ -1151,10 +1152,12 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
         for (i = 0; i < SEQ_STEPS; i++)
             vaiven_set(k, i, (int8_t)src[SAVE_V2_BYTES + (uint32_t)(SEQ_STEPS * (k - k0) + i)]);
     lfo_default(0.0f);                               /* lo guardado antes de la v1.11: sin LFO */
-    if (src[4] == 5u) {
+    if (src[4] >= 5u) {
         for (i = 0; i < NKNOBS; i++)
             g_lfo_amt[i] = src[SAVE_V4_BYTES + (uint32_t)i];
         g_lfo_shape = src[SAVE_V4_BYTES + 4u];
+        if (src[4] == 5u)
+            g_lfo_shape = g_lfo_shape <= 66 ? 0 : (g_lfo_shape - 66) * 100 / 34;
         g_lfo_div = src[SAVE_V4_BYTES + 5u];
         g_lfo_phase = src[SAVE_V4_BYTES + 6u] * 10;
     }

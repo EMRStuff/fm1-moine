@@ -23,6 +23,7 @@ static const float CX = 120.0f, CY = 94.0f;
  * de donde a donde va la aguja. Se abre y se cierra desde la aguja */
 #define ARC_R 19.5f
 #define ARC_W 1.6f
+#define TIP_R 8.0f                                   /* desde dónde es la punta de la aguja (acaba en 14) */
 #define ARC_MIN 0.02f                                /* más corto, no se dibuja */
 #define STR_LEN_MIN 0.7f                             /* la cuerda con Materia al 0 %: el 70 % de su largo al 25 % */
 /* ref: C=[255,140,226],HI=[255,226,247]; aquí, los del theme elegido (theme.h; el rosa es el de la referencia) */
@@ -34,7 +35,7 @@ static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2,
 static float X[4];                                   /* las ruedas suavizadas, 0..1 */
 static float arc_lo[4], arc_hi[4];                   /* lo que se ve del arco de cada reloj, 0..1 */
 static uint8_t arc_lfo[4];                            /* 1: ese arco es del LFO (blanco), también mientras se cierra */
-static float page_x, amt_x[4];                        /* la página del LFO (0 no, 1 sí) y sus cantidades, suavizadas, 0..1 */
+static float page_x;                                 /* la página del LFO: 0 no, 1 sí, suavizado */
 static float raw[4];                                 /* las ruedas tal cual (S[i].value), 0..100 */
 static float raw_seen[4];
 static float tm, spin, c1, cam, uT, hT;
@@ -250,30 +251,32 @@ static pe_t pe[PE_MAX];
 static int16_t pe_idx[PE_MAX];
 static int npe, pe_n[12], pe_at[12];
 
-/* arriba, en la página del LFO, lo que mueven sus ruedas: la fase en grados (SELECT, donde el tempo), la subdivisión (ALGORITHM,
- * donde el swing) y la onda (PRESETS): una vuelta entera, corrida con la fase, y un punto por donde va */
-#define WAVE_X0 120.0f
-#define WAVE_W 72.0f
+/* arriba, en la página del LFO, lo que mueven sus ruedas: la subdivisión (SELECT, en blanco, donde el tempo), la fase en grados
+ * (ALGORITHM, en el color del theme, donde el swing) y la onda (PRESETS), pequeña y junto a las barras para que la figura no
+ * la toque: una vuelta entera, corrida con la fase, y un punto por donde va */
+#define WAVE_X0 176.0f
+#define WAVE_W 34.0f
 #define WAVE_Y 15.0f
-#define WAVE_H 5.5f
+#define WAVE_H 4.0f
 static void lfo_draw(void)
 {
     static const char *const DIV[LFO_DIVS] = {"4/1", "2/1", "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16"};
     float xy[2 * 49], ph = (float)g_lfo_phase / 360.0f, u = lfo_turn();
-    int i, d = g_lfo_phase;
-    dl_glyph(0, d / 100 % 10, 255, 255, 255);
-    dl_glyph(1, d / 10 % 10, 255, 255, 255);
-    dl_glyph(2, d % 10, 255, 255, 255);
-    dl_arc(37.0f, 11.5f, 1.7f, 0.0f, 6.28f, 1.0f, 255, 255, 255);   /* el signo de grados */
-    dl_label(47, DIV[g_lfo_div], THEME_R, THEME_G, THEME_B);
+    char t[4] = {(char)('0' + g_lfo_phase / 100), (char)('0' + g_lfo_phase / 10 % 10), '0', 0};
+    int i, n = 0;
+    while (DIV[g_lfo_div][n]) n++;
+    dl_label(9, DIV[g_lfo_div], 255, 255, 255);
+    n = 9 + 8 * n + 4;                               /* (el tempo empieza en 9; cada carácter, 8) */
+    dl_label(n, t, THEME_R, THEME_G, THEME_B);
+    dl_arc((float)n + 28.0f, 11.5f, 1.7f, 0.0f, 6.28f, 1.0f, THEME_R, THEME_G, THEME_B);   /* el signo de grados */
     if (g_debug)
         return;                                      /* ahí van las cifras de depuración */
     for (i = 0; i <= 48; i++) {
         xy[2 * i] = WAVE_X0 + WAVE_W * (float)i / 48.0f;
         xy[2 * i + 1] = WAVE_Y - WAVE_H * lfo_wave((float)i / 48.0f + ph, g_lfo_shape);
     }
-    dl_poly(xy, 49, 1.6f, THEME_R, THEME_G, THEME_B, 1.0f);
-    dl_disc(WAVE_X0 + WAVE_W * u, WAVE_Y - WAVE_H * lfo_wave(u + ph, g_lfo_shape), 2.6f, 255, 255, 255, 1.0f);
+    dl_poly(xy, 49, 1.4f, THEME_R, THEME_G, THEME_B, 1.0f);
+    dl_disc(WAVE_X0 + WAVE_W * u, WAVE_Y - WAVE_H * lfo_wave(u + ph, g_lfo_shape), 2.0f, 255, 255, 255, 1.0f);
 }
 
 static void render(uint32_t now)
@@ -530,21 +533,23 @@ static void render(uint32_t now)
      *      g.beginPath();g.arc(x,y,15,an(0)-Math.PI/2,an(1)-Math.PI/2);g.stroke();const h=an(q);g.strokeStyle='#fff';
      *      g.lineWidth=2.6;g.beginPath();g.moveTo(x+Math.sin(h)*4,y-Math.cos(h)*4);g.lineTo(x+Math.sin(h)*14,y-Math.cos(h)*14);g.stroke()}); */
     for (i = 0; i < 4; i++) {
-        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * (X[i] + (amt_x[i] - X[i]) * page_x)) * PI / 180.0f, xy[4];
+        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
         tint(0.55f, 0.0f, col);
         dl_dial(36 + i * 56, (int)CLOCK_Y, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
         xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
         dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
+        if (page_x > 0.0f) {                         /* con el botón LFO, la punta en el color del theme: lo que se cambia es el
+                                                      * arco, no la rueda (Alberto, 28/12/2026) */
+            xy[0] = x + m_sinf(hh) * TIP_R; xy[1] = y - m_cosf(hh) * TIP_R;
+            xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
+            dl_poly(xy, 2, 2.6f, THEME_R, THEME_G, THEME_B, page_x);
+        }
         if (arc_hi[i] - arc_lo[i] > ARC_MIN) {
             int lfo = arc_lfo[i];                    /* el del LFO, en blanco (Alberto, 28/12/2026) */
             dl_arc(x, y, ARC_R, (-120.0f + 240.0f * arc_lo[i]) * PI / 180.0f - PI / 2.0f,
                    (-120.0f + 240.0f * arc_hi[i]) * PI / 180.0f - PI / 2.0f, ARC_W, lfo ? 255 : THEME_R, lfo ? 255 : THEME_G,
                    lfo ? 255 : THEME_B);
-            if (lfo && page_x > 0.5f) {              /* en la página del LFO la aguja es la cantidad: por dónde va, un punto */
-                hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f;
-                dl_disc(x + m_sinf(hh) * ARC_R, y - m_cosf(hh) * ARC_R, 2.6f, 255, 255, 255, 1.0f);
-            }
         }
     }
 
@@ -718,8 +723,6 @@ int scene_draw(uint32_t now, int visible)
     for (i = 0; i < 4; i++)
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
     arcs_move();
-    for (i = 0; i < 4; i++)
-        amt_x[i] += ((float)g_lfo_amt[i] / (float)LFO_MAX - amt_x[i]) * 0.2f;
     page_x += ((g_page == PAGE_LFO ? 1.0f : 0.0f) - page_x) * 0.35f;
     if (page_x < 0.004f && g_page != PAGE_LFO)
         page_x = 0.0f;

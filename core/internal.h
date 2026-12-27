@@ -161,10 +161,8 @@ int vaiven_range(int k, int *lo, int *hi);            /* la pantalla: 1 si se re
 /* el LFO (lfo.c): mueve solas las ruedas KNOB1-4, con prioridad sobre el vaivén */
 #define LFO_DIVS 9                                   /* las subdivisiones, de lenta a rápida */
 #define LFO_MAX 50                                   /* la cantidad: hasta +-50, la rueda entera */
-#define LFO_TRIANGULO 34                             /* los puntos de la forma (0 rampa, 100 cuadrado) */
-#define LFO_SENO 66
 extern volatile int g_lfo_amt[NKNOBS];               /* 0..LFO_MAX (0: esa rueda, sin LFO) */
-extern volatile int g_lfo_shape, g_lfo_div, g_lfo_phase;   /* 0..100; 0..LFO_DIVS - 1; grados, 0..359 */
+extern volatile int g_lfo_shape, g_lfo_div, g_lfo_phase;   /* 0 seno..100 cuadrado; 0..LFO_DIVS - 1; grados, 0..359 */
 extern volatile float g_lfo_pos;
 extern int g_page;                                   /* lo que mueven las ruedas: PAGE_SOUND o PAGE_LFO (botón LFO) */
 enum { PAGE_SOUND, PAGE_LFO };

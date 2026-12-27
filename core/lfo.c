@@ -84,8 +84,12 @@ void lfo_play(void) { g_lfo_pos = 0.0f; count = -1; }   /* Play: la onda, desde 
 
 void lfo_step(int head)                              /* empieza un paso: la onda, justo donde toca antes de golpear sus notas */
 {
-    count = (count + 1) & 63;
-    if (!((head | count) & 1))                       /* (los pares los mueve el swing) */
+    int len = g_len;
+    count++;
+    if (count % len != head)                         /* ha cambiado el largo (EDIT): el paso 1 vuelve a ser el principio de la */
+        count = head ? count - count % len + head : (count + len - 1) / len * len;   /* onda. Sin esto, se quedaba corrida */
+    count &= 63;
+    if (!(head & 1))                                 /* (los pares los mueve el swing) */
         g_lfo_pos = (float)count * 0.25f;
     values();
 }

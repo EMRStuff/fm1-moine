@@ -225,7 +225,7 @@ Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada ru
 - **El centro** es donde está la rueda en la pantalla de siempre, y se puede mover con el LFO en marcha. Rueda al 40 % y LFO al 20 %: de 20 a 60 %.
 - **Si no cabe, el centro se corre lo justo** (10 % y 20 %: de 0 a 40 %) y la onda conserva su forma. Al máximo, el LFO barre la rueda entera.
 - **Manda sobre el vaivén:** el movimiento grabado a mano no se borra; espera y vuelve al bajar el LFO a cero.
-- Va con el tempo, empieza de nuevo en cada Play y sigue moviéndose con el patrón parado. El swing no le afecta.
+- Va clavado al patrón: empieza de nuevo en cada Play, y si cambia el largo (EDIT) su principio vuelve a caer en el paso 1 (decidido por Alberto el 28/12/2026). Sigue moviéndose con el patrón parado. El swing no le afecta.
 - SAVE lo guarda. De fábrica: sin LFO, en seno y de un compás.
 
 **Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:

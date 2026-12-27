@@ -2387,3 +2387,37 @@ btn 6 0
 btn 1 0
 expect page 1
 expect debug 1
+
+# v1.12.1: cambiar el largo en marcha no descoloca el LFO. Un compás, seno: en el paso 1, abajo del todo (30); a los 8 pasos, arriba (70).
+# De 32 a 8 en el paso 14: el patrón salta al paso 1, y el LFO con él
+reset
+master 4096
+ruedas 50 50 50 50
+btn 4 1
+btn 4 0
+expect length 32
+btn 3 1
+btn 3 0
+enc 3 4
+btn 10 1
+btn 10 0
+run 2010
+expect head 14
+btn 4 1
+btn 4 0
+expect length 8
+run 100
+expect head 1
+expect now0 30
+run 1200
+expect head 1
+expect now0 70
+run 1200
+expect head 1
+expect now0 30
+# y otra vez, a 16
+btn 4 1
+btn 4 0
+run 2400
+expect head 1
+expect now0 30

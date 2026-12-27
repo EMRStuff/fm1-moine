@@ -33,6 +33,7 @@ static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2,
 
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
 static float X[4];                                   /* las ruedas suavizadas, 0..1 */
+static float needle[4];                              /* las agujas: como X, pero la que lleva el LFO, sin suavizar: si no, iba tarde y corta */
 static float arc_lo[4], arc_hi[4];                   /* lo que se ve del arco de cada reloj, 0..1 */
 static uint8_t arc_lfo[4];                            /* 1: ese arco es del LFO (blanco), también mientras se cierra */
 static float page_x;                                 /* la página del LFO: 0 no, 1 sí, suavizado */
@@ -533,7 +534,7 @@ static void render(uint32_t now)
      *      g.beginPath();g.arc(x,y,15,an(0)-Math.PI/2,an(1)-Math.PI/2);g.stroke();const h=an(q);g.strokeStyle='#fff';
      *      g.lineWidth=2.6;g.beginPath();g.moveTo(x+Math.sin(h)*4,y-Math.cos(h)*4);g.lineTo(x+Math.sin(h)*14,y-Math.cos(h)*14);g.stroke()}); */
     for (i = 0; i < 4; i++) {
-        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
+        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * needle[i]) * PI / 180.0f, xy[4];
         tint(0.55f, 0.0f, col);
         dl_dial(36 + i * 56, (int)CLOCK_Y, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
@@ -637,7 +638,7 @@ void scene_init(uint32_t now_ms)
     int i;
     raw_update();
     for (i = 0; i < 4; i++)
-        X[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;
+        X[i] = needle[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;
     page_x = 0.0f;
     tm = 1.0f;
     for (i = 0; i < 9; i++)
@@ -720,8 +721,10 @@ int scene_draw(uint32_t now, int visible)
         nstrs = keep;
     }
     raw_update();
-    for (i = 0; i < 4; i++)
+    for (i = 0; i < 4; i++) {
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
+        needle[i] += (raw[i] / 100.0f - needle[i]) * (g_lfo_amt[i] ? 1.0f : 0.2f);
+    }
     arcs_move();
     page_x += ((g_page == PAGE_LFO ? 1.0f : 0.0f) - page_x) * 0.35f;
     if (page_x < 0.004f && g_page != PAGE_LFO)

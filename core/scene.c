@@ -28,7 +28,7 @@ static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2,
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
 static float X[4];                                   /* las ruedas suavizadas, 0..1 */
 static float raw[4];                                 /* las ruedas tal cual (S[i].value), 0..100 */
-static int raw_seen[4];
+static float raw_seen[4];
 static float tm, spin, c1, cam, uT, hT;
 static uint32_t last;
 static uint32_t rnd_state = 0x4D6F696Eu;             /* "Moin" */
@@ -546,11 +546,11 @@ static int rows_prev0 = MOINE_H, rows_prev1 = -1, rows_y0 = MOINE_H, rows_y1 = -
 static void raw_update(void)                         /* S[i].value: las ruedas de verdad (o la de una prueba) */
 {
     int i;
-    for (i = 0; i < 4; i++)
-        if (g_knob[i] != raw_seen[i]) {
-            raw_seen[i] = g_knob[i];
-            raw[i] = (float)g_knob[i];
-        }
+    for (i = 0; i < 4; i++) {
+        float v = i == K_MANO ? mano_now() : (float)g_knob[i];   /* el reloj de Mano se mueve con su vaivén */
+        if (v != raw_seen[i])
+            raw_seen[i] = raw[i] = v;
+    }
 }
 
 void scene_knob_exact(int k, float pct)
@@ -558,7 +558,7 @@ void scene_knob_exact(int k, float pct)
     if (k < 0 || k > 3)
         return;
     g_knob[k] = (int)(pct + 0.5f);
-    raw_seen[k] = g_knob[k];
+    raw_seen[k] = (float)g_knob[k];
     raw[k] = pct;
 }
 

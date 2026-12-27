@@ -88,10 +88,12 @@ int scene_rows(int *y0, int *y1);                    /* las filas que tocó este
 uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band */
 void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 SEQ (el color del theme) */
 void dl_begin(void);
-void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles */
+void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles; llena, en su sitio dice "press any button" */
 #define SPLASH_BAR_W 72                              /* la barra: ancho, y sus filas */
-#define SPLASH_BAR_Y 194
+#define SPLASH_BAR_Y 187
 #define SPLASH_BAR_H 3
+#define SPLASH_ASK_Y 182                             /* el texto que la sustituye, y lo que ocupa de alto */
+#define SPLASH_ASK_H 12
 void dl_poly(const float *xy, int n, float width, int r, int g, int b, float alpha);
 void dl_disc(float cx, float cy, float rad, int r, int g, int b, float alpha);
 void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int r, int g, int b);
@@ -140,6 +142,7 @@ int cursor_view(void);                               /* el paso que enseña el c
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
 enum { K_MATERIA, K_GOLPE, K_MANO, K_ESPACIO, NKNOBS };
 extern volatile int g_knob[NKNOBS];
+float mano_now(void);                                /* Mano como suena ahora: la rueda más su vaivén (moine.c) */
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
 #define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */

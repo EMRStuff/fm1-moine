@@ -400,10 +400,16 @@ run 300
 shot tira_32
 btn 4 1
 btn 4 0
-run 100
+run 150
+shot tira_a8
+run 300
 shot tira_8
 btn 4 1
 btn 4 0
+run 150
+shot tira_a16
+run 300
+shot tira_16b
 expect length 16
 expect cursor 6
 
@@ -1423,3 +1429,108 @@ expect theme 0
 run 1800
 reboot
 expect theme 0
+
+# v1.9: el vaivén de Mano (KNOB3 = rueda 5). A 100 BPM un paso son 150 ms y la vuelta de 16, 2400 ms.
+# ir y volver: sube a 80 en el paso 5, vuelve a 40 en el 8; la mano suena al momento y en la vuelta siguiente se repite
+reset
+btn 10 1
+btn 10 0
+run 675
+expect head 5
+enc 5 20
+expect mano 80
+run 450
+expect head 8
+expect mano 80
+enc 5 -20
+expect mano 40
+run 1950
+expect head 5
+run 150
+expect head 6
+expect mano 80
+expect knob2 40
+run 600
+expect head 10
+expect mano 40
+# al volver al paso 1, sin salto: el punto donde se dejó
+run 1050
+expect head 1
+expect mano 40
+# parar no lo borra; girar parado solo mueve el punto de apoyo
+btn 10 1
+btn 10 0
+run 100
+expect mano 40
+enc 5 5
+run 100
+expect mano 50
+btn 10 1
+btn 10 0
+run 75
+expect head 1
+expect mano 50
+run 750
+expect head 6
+expect mano 90
+# SAVE lo guarda (la rueda donde se dejó, y el vaivén)
+btn 7 1
+btn 7 0
+run 100
+reboot
+expect mano 50
+btn 10 1
+btn 10 0
+run 825
+expect head 6
+expect mano 90
+# tocar la rueda parte de lo que suena y empieza de nuevo: dejarla quieta = una decisión, igual en todos los pasos
+enc 5 -5
+expect mano 80
+run 2700
+expect mano 80
+run 600
+expect mano 80
+run 600
+expect mano 80
+run 600
+expect mano 80
+run 600
+expect mano 80
+expect knob2 80
+# parar a media vuelta: queda lo que dio tiempo a hacer
+reset
+btn 10 1
+btn 10 0
+run 375
+enc 5 20
+run 300
+enc 5 -20
+run 300
+btn 10 1
+btn 10 0
+run 50
+expect mano 40
+btn 10 1
+btn 10 0
+run 525
+expect head 4
+expect mano 80
+run 600
+expect mano 40
+# afinar (pasarse un poco y corregir) no deja vaivén
+reset
+btn 10 1
+btn 10 0
+run 375
+enc 5 12
+run 300
+enc 5 -2
+run 3000
+expect knob2 60
+run 300
+expect mano 60
+run 300
+expect mano 60
+btn 10 1
+btn 10 0

@@ -21,6 +21,42 @@ static void fail(const char *what, double t)
     exit(1);
 }
 
+/* el vaivén de Mano: se repite, sin saltos en ningún punto de la vuelta, y se guarda; lo guardado antes (140 bytes, sin
+ * vaivén) se sigue cargando */
+static void vaiven(void)
+{
+    static int32_t lr[512];
+    uint8_t r[MOINE_SAVE_BYTES];
+    int i, last, top = 0, low = 100;
+    moine_init(44100);
+    moine_button(MOINE_BTN_PLAY, 1);
+    for (i = 0; i < 1000; i++) {                         /* 100 BPM, 16 pasos: una vuelta, 413 bloques */
+        if (i >= 100 && i < 120) moine_encoder(MOINE_ENC_K3, 1);
+        if (i >= 180 && i < 200) moine_encoder(MOINE_ENC_K3, -1);
+        moine_render(lr, 256, 4096);
+    }
+    last = moine_mano();
+    for (i = 0; i < 1300; i++) {
+        int m;
+        moine_render(lr, 256, 4096);
+        m = moine_mano();
+        if (m - last > 4 || last - m > 4)
+            fail("Mano salta al repetir su vaivén", i * 256.0 / 44100.0);
+        last = m;
+        top = m > top ? m : top;
+        low = m < low ? m : low;
+    }
+    if (top != 80 || low != 40)
+        fail("el vaivén de Mano no se repite entero", 0);
+    moine_save_get(r);
+    moine_init(44100);
+    if (moine_load(r, 140) == 0)
+        fail("acepta un registro nuevo cortado", 0);
+    r[4] = 2;
+    if (moine_load(r, 140) != 0 || moine_knob(2) != 40)
+        fail("no carga lo guardado con la versión anterior", 0);
+}
+
 int main(int argc, char **argv)
 {
     static int32_t lr[2 * 256 + 2];
@@ -92,8 +128,11 @@ int main(int argc, char **argv)
             if (band[MOINE_W * 24] != 0x5AA5)
                 fail("la pantalla escribe fuera de su franja", t);
         }
+        if (moine_mano() < 0 || moine_mano() > 100)
+            fail("Mano fuera de sitio", t);
         blocks++;
     }
+    vaiven();
     /* después de todo eso: el pánico calla y una nota vuelve a sonar */
     moine_init(44100);
     moine_panic();

@@ -318,7 +318,7 @@ static float ease(float a, float b, float t) { return a + (b - a) * (0.5f - 0.5f
 static void targets(const voice_t *p, target_t *t)
 {
     float m = (float)g_knob[K_MATERIA] * 0.01f, g = (float)g_knob[K_GOLPE] * 0.01f;
-    float h = (float)g_knob[K_MANO] * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
+    float h = mano_now() * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
     if (p->string) {
         /* la cuerda: de blanda y oscura a fina y brillante (la rigidez, en structure). Si Materia ya está en el
          * objeto, la nota sigue siendo cuerda: la más fina */
@@ -694,7 +694,7 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
 /* el redoble (Mano a la derecha): cada cuántas muestras, a tempo del Grid; 0 si Mano no está en el redoble */
 static float roll_every(void)
 {
-    float h = (float)g_knob[K_MANO] * 0.01f, beat = 60.0f / (float)g_bpm * sample_rate;   /* una negra */
+    float h = mano_now() * 0.01f, beat = 60.0f / (float)g_bpm * sample_rate;   /* una negra */
     if (h >= MANO_REDOBLE_32) return beat * 0.125f;  /* fusas */
     if (h >= MANO_REDOBLE_16) return beat * 0.25f;   /* semicorcheas */
     if (h >= MANO_REDOBLE_8) return beat * 0.5f;     /* corcheas */

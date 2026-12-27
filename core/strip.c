@@ -1,7 +1,7 @@
 /* Moine: la tira de abajo de la pantalla única (DISENO.md 3, 4.8 y 7, v1.5) y lo de arriba a la derecha.
  *   - a la izquierda, el recuadro: "JAM" en blanco o "SEQ" en el color del theme;
- *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, solo las de los sitios pares; con
- *     32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
+ *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, 8 juntas en el centro de la
+ *     pantalla: las que sobran se apagan desde el final mientras las demás se deslizan; con 32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
  *     es un marco y el cabezal, la casilla iluminada;
  *   - las notas del paso del cursor en inglés y sin octava (C, F#...), encima del 4.º reloj y centradas con él, de
  *     grave (abajo) a aguda (arriba), con la letra del tempo (Alberto, 22/12/2026);
@@ -30,7 +30,8 @@
 #define GRID_Y 228                                   /* una fila: 228..234 (el centro, 231 = el del recuadro) */
 #define SPLIT_A 224                                  /* dos filas: 224..230 y 232..238 */
 #define SPLIT_B (SPLIT_A + GRID_PITCH)
-#define SPLIT_MS 300u
+#define SPLIT_MS 300.0f                              /* lo que dura cada animación (32 pasos, y 8) */
+#define GRID_X8 88                                   /* con 8 pasos: de 88 a 150, el centro de la pantalla */
 #define STRIP_ROW0 222                               /* las filas de la tira (el recuadro y el grid) */
 #define STRIP_ROW1 239
 
@@ -61,12 +62,13 @@
 typedef struct {
     int8_t mode, len, cursor, head;
     uint8_t count[SEQ_STEPS];
-    uint16_t split;                                  /* la mitosis, 0..1000 */
+    uint16_t split, half;                            /* la mitosis y el paso a 8, 0..1000 */
     char notes[3][8];
 } shown_t;
 static shown_t shown;
-static int shown_ok, len_seen;
-static uint32_t split_t0;
+static int shown_ok;
+static float split_x, half_x;                        /* las dos animaciones, 0..1: 1 = 32 pasos; 1 = 8 pasos */
+static uint32_t anim_t;
 
 static float sm(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return x * x * (3.0f - 2.0f * x); }
 
@@ -133,10 +135,19 @@ static int same(const shown_t *a, const shown_t *b)
     return 1;
 }
 
-static void cell(int x, int y, int count, int lit)
+static float toward(float x, float to, float d)     /* x hacia to, d como mucho */
+{
+    return x < to ? (x + d > to ? to : x + d) : (x - d < to ? to : x - d);
+}
+
+static void cell(int x, int y, int count, int lit, float on)   /* on: 1 entera .. 0 apagada (la cola al pasar a 8) */
 {
     static const int8_t DX[4][3] = {{0}, {3}, {2, 4}, {1, 3, 5}};   /* la columna de cada puntito en la casilla */
     int v = lit ? CELL_LIT : CELL_GREY, d = lit ? DOT_ON_LIT : DOT_ON_GREY, i, dy = (GRID_CELL - DOT_H) / 2;
+    if (on <= 0.0f)
+        return;
+    v = (int)((float)v * on);
+    d = (int)((float)d * on);
     dl_rect((float)x, (float)y, (float)(x + GRID_CELL), (float)(y + GRID_CELL), v, v, v);
     for (i = 0; i < count; i++)
         dl_rect((float)(x + DX[count][i]), (float)(y + dy), (float)(x + DX[count][i] + DOT_W), (float)(y + dy + DOT_H), d, d, d);
@@ -157,25 +168,28 @@ void strip_draw(uint32_t now)
     int seq = g_mode == MODE_SEQ, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
     int len = g_len, head = g_head, i, k, n, notes[3];
     uint32_t w;
-    float split;
-    int ya, yb, cur;
+    float split, half, cols, d;
+    int ya, yb, gx, cur, nshow;
 
     /* lo que enseña ahora */
     for (i = 0; i < (int)sizeof s; i++)
         ((uint8_t *)&s)[i] = 0;
-    if (!shown_ok)
-        len_seen = len;                              /* al encender (o tras cargar) con 32: sin mitosis */
-    if (len == SEQ_STEPS && len_seen != SEQ_STEPS)
-        split_t0 = now;
-    len_seen = len;
-    split = len == SEQ_STEPS ? sm((float)(now - split_t0) / (float)SPLIT_MS) : 0.0f;
+    d = shown_ok ? (float)(now - anim_t) / SPLIT_MS : 1.0f;   /* la primera vez, ya en su sitio: sin animación */
+    if (d > 1.0f) d = 1.0f;
+    anim_t = now;
+    split_x = toward(split_x, len == SEQ_STEPS ? 1.0f : 0.0f, d);
+    half_x = toward(half_x, len == 8 ? 1.0f : 0.0f, d);
+    split = sm(split_x);
+    half = sm(half_x);
+    nshow = split_x > 0.0f ? SEQ_STEPS : half_x < 1.0f ? 16 : 8;   /* los pasos que se ven (también los que se van) */
     s.mode = (int8_t)seq;
     s.len = (int8_t)len;
     cur = cursor_view();                             /* en JAM con el cursor en marcha, el cabezal */
     s.cursor = (int8_t)cur;
     s.head = (int8_t)(head >= 0 && head < len ? head : -1);
     s.split = (uint16_t)(split * 1000.0f + 0.5f);
-    for (i = 0; i < len; i++)
+    s.half = (uint16_t)(half * 1000.0f + 0.5f);
+    for (i = 0; i < nshow; i++)
         s.count[i] = (uint8_t)STEP_COUNT(g_step[i]);
     w = g_step[cur];
     n = STEP_COUNT(w);
@@ -208,15 +222,15 @@ void strip_draw(uint32_t now)
     /* el grid: con 32, la fila de abajo (pasos 17..32) sale de la de arriba, de píxel en píxel */
     ya = GRID_Y + (int)m_floorf((float)(SPLIT_A - GRID_Y) * split + 0.5f);
     yb = GRID_Y + (int)m_floorf((float)(SPLIT_B - GRID_Y) * split + 0.5f);
-    if (len == SEQ_STEPS)
-        for (i = 16; i < 32; i++)
-            cell(GRID_X0 + GRID_PITCH * (i - 16), yb, s.count[i], i == s.head);
-    for (i = 0; i < (len < 16 ? len : 16); i++)
-        cell(GRID_X0 + GRID_PITCH * (len == 8 ? 2 * i : i), ya, s.count[i], i == s.head);
-    {                                                /* el cursor */
-        int c = cur, col = len == 8 ? 2 * c : c % 16;
-        frame(GRID_X0 + GRID_PITCH * col, c >= 16 ? yb : ya, rr, gg, bb);
-    }
+    gx = GRID_X0 + (int)m_floorf((float)(GRID_X8 - GRID_X0) * half + 0.5f);
+    cols = 16.0f - 8.0f * half;                      /* hasta qué columna se ve: la última, a medias */
+#define COL_ON(c) (cols - (float)(c) >= 1.0f ? 1.0f : cols - (float)(c))
+    for (i = 16; i < nshow; i++)
+        cell(gx + GRID_PITCH * (i - 16), yb, s.count[i], i == s.head, COL_ON(i - 16));
+    for (i = 0; i < (nshow < 16 ? nshow : 16); i++)
+        cell(gx + GRID_PITCH * i, ya, s.count[i], i == s.head, COL_ON(i));
+#undef COL_ON
+    frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
 
     /* las notas del paso del cursor, a la derecha, encima de los relojes */
     for (k = 0; k < n; k++)

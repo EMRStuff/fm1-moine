@@ -52,7 +52,7 @@ int moine_theme_pending(void);
  * MOINE_SAVE_BYTES de moine_save_get donde pueda (el FM-1, en su memoria flash) y llama a moine_saved(1): la
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
  * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y SEQ. */
-#define MOINE_SAVE_BYTES 140u
+#define MOINE_SAVE_BYTES 172u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
 void moine_saved(int ok);
@@ -97,6 +97,7 @@ int moine_head(void);                                /* el paso que suena, 1..32
 int moine_sounding(int note);                        /* 1: esa nota (MIDI) suena en alguna voz */
 int moine_voices_active(void);                       /* voces que suenan, 0..3 */
 int moine_knob(int k);                               /* ruedas de sonido 0..3 (Materia, Golpe, Mano, Espacio): 0..100 */
+int moine_mano(void);                                /* Mano como suena ahora (la rueda más su vaivén), 0..100 */
 int moine_step_notes(int step);                      /* cuántas notas tiene el paso (1..32) */
 int moine_step_note(int step, int i);                /* la nota i del paso (MIDI), -1 si no hay */
 const char *moine_toast_now(void);                   /* "" si no hay */

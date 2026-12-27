@@ -10,7 +10,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.5 (aprobada por Alberto el 22/12/2026): una sola pantalla y modos JAM y SEQ en lugar de Grid e Instrumento. Cambian 3, 4.5, 4.6, 4.7, 4.8 y 7; grid pequeño abajo. Voces (4.7): abre paso lo último (antes "manda el patrón").
 - v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
 - v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
-- v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, y en JAM el cursor siempre empieza en marcha. Cambian 1, 3, 4.4, 4.9, 6, 7 y 9.
+- v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de Mano (KNOB3) que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -22,7 +22,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
-  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio), el tempo y el swing.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano con su vaivén, y Espacio), el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/SEQ. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
@@ -112,7 +112,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.8 El grid pequeño
 - Va en la tira de abajo de la pantalla única (ver 7), en el centro.
-- 8 y 16 pasos ocupan el mismo ancho, en una fila. Con 8 se apagan las casillas intermedias: se ven 8 de las 16 posiciones.
+- 16 pasos: una fila de 16 casillas. 8 pasos: 8 casillas juntas, la mitad de ancho y en el centro de la pantalla, sin huecos (decidido por Alberto el 27/12/2026). Al pasar a 8, la cola que sobra se apaga desde el final mientras las otras 8 se deslizan al centro; al volver a 16, al revés.
 - 32 pasos: la fila se desdobla y aparece debajo otra de 16, con una animación corta y barata (una "mitosis" de unos 0,3 s). Con 8 o 16 no se ven casillas grises de sobra.
 - Cada casilla muestra de 0 a 3 puntitos según sus notas. Cursor = marco. Cabezal = casilla iluminada.
 - Los nombres de las notas del paso del cursor, en inglés y sin octava (por ejemplo "C", "F#"), apiladas de grave (abajo) a aguda (arriba), hasta 3: a la derecha de la pantalla, alineadas a la derecha y algo por encima del 4.º reloj, sin quedar centradas con él (que no parezca que ese reloj las controla). Con el cursor en marcha, cambian con cada paso.
@@ -184,6 +184,13 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
   - Tocando en directo, el redoble dura lo que mantienes la tecla. Al soltar, la nota se apaga con su cola.
   - En las notas del patrón (cada nota es un disparo), el redoble dura un tiempo máximo y se apaga como una ola. Ese tiempo se ajusta de oído.
   - El redoble usa la misma voz: no gasta voces extra.
+- **El vaivén** (decidido por Alberto el 27/12/2026): el movimiento de KNOB3 se repite solo en cada vuelta del patrón, sin botón de grabar. **Donde se deja la rueda, manda.**
+  - Con el patrón en marcha, el sinte escucha durante una vuelta desde que se empieza a mover la rueda. Mientras, suena la mano.
+  - Llevar la rueda a un sitio y dejarla es una decisión: todo el patrón se queda ahí y no se repite nada.
+  - Ir y volver es un vaivén: se repite en los mismos pasos, apoyado en el punto donde se dejó la rueda. Se desliza de paso a paso y no salta al volver al paso 1.
+  - Mover la rueda otra vez con el patrón en marcha parte de lo que suena y sustituye el vaivén anterior. Si se sigue moviendo más de una vuelta, vale la última. Pasarse menos de 3 clics y corregir no cuenta.
+  - **Con el patrón parado no se borra nada:** girar la rueda solo cambia el punto de apoyo. Parar a media vuelta deja lo hecho hasta ahí.
+  - Afecta también a lo que se toca en directo, igual en JAM y en SEQ. El reloj de KNOB3 se mueve con él.
 - Golpe suave + redoble = pad, una ola continua sin siseo. Golpe seco + apagado = percusión seca.
 - **Caída de tono** (decidido por Alberto el 23/12/2026): como en una percusión de verdad, al golpear la nota empieza un poco más aguda y baja a su sitio al apagarse, siguiendo la fuerza con la que vibra el objeto. No es un mando aparte: sale sola de Mano.
   - Apagado: cae rápido (golpe corto con "bup"). Libre: cae despacio con la cola. Redoble: el tono se queda un poco arriba mientras dura y cae al parar.
@@ -224,8 +231,9 @@ Antes de quitar voces, se simplifica todo lo anterior.
   - **Rosa**: `#FF8CE2`, el de antes.
 - **Pantalla de entrada** (decidido por Alberto el 27/12/2026):
   - El logotipo (僧, "monje") en blanco, sin el círculo, sobre su azul `#0D97C6` en toda la pantalla. Un poco a la izquierda del centro, para que no parezca que pesa hacia la derecha.
-  - Abajo, pequeño y con la letra del tempo: a la izquierda la versión ("moine_v1.9") y a la derecha "by mxnk.mxnk".
-  - Debajo del logotipo, una barra de carga pequeña, de adorno: avanza en tres tropezones y se llena en 2,5 segundos.
+  - El logotipo va algo por encima del centro, separado de lo de abajo.
+  - Casi en el borde inferior, pequeño y con la letra del tempo: a la izquierda la versión ("moine_v1.9") y a la derecha "by mxnk.mxnk".
+  - Debajo del logotipo, una barra de carga pequeña, de adorno: avanza en tres tropezones y se llena en 2,5 segundos. Al llenarse se cambia por el texto "press any button" (llena y quieta parecía un trazo más del símbolo).
   - Se queda hasta que se toca algo (tecla, botón o rueda) o llega una nota MIDI. Ese primer toque solo la quita: ni suena ni escribe.
 - Estética final y "mundo": pendiente de otro brainstorm.
 

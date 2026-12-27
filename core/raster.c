@@ -241,12 +241,14 @@ void dl_text_right(float rx, int y, const char *s, int r, int g, int b)
 
 /* ---- la pantalla de entrada ------------------------------------------------------------------------
  * El azul del logotipo en toda la pantalla (siempre ese azul, con cualquier theme), el logotipo en blanco en el
- * centro, debajo una barra de carga, y abajo la versión a la izquierda y la firma a la derecha. */
+ * centro, algo subido; debajo, una barra de carga que al llenarse se cambia por "press any button"; y abajo del
+ * todo la versión a la izquierda y la firma a la derecha. */
 #define SPLASH_LOGO_H 116.0f                         /* lo que mide el logotipo de alto, en píxeles */
 #define SPLASH_LOGO_X 114.0f                         /* su centro: 6 px a la izquierda del de la pantalla, porque
                                                       * pesa más por la derecha (Alberto, 27/12/2026) */
+#define SPLASH_LOGO_Y 98.0f
 #define SPLASH_MARGIN 10                             /* el mismo margen que el tempo */
-#define SPLASH_TEXT_Y 219
+#define SPLASH_TEXT_Y 227
 
 static void small_text(int x, int y, const char *s)  /* en blanco; cada letra avanza SPLASH_LETTER_ADV píxeles justos */
 {
@@ -270,9 +272,12 @@ void dl_splash(int bar)
     prim_t *p;
     dl_begin();
     dl_rect(0.0f, 0.0f, (float)MOINE_W, (float)MOINE_H, LOGO_BLUE_R, LOGO_BLUE_G, LOGO_BLUE_B);
-    p = add(PR_LOGO, SPLASH_LOGO_X - hw, 120.0f - hh, SPLASH_LOGO_X + hw, 120.0f + hh, 255, 255, 255, 1.0f);
-    if (p) { p->cx = SPLASH_LOGO_X; p->cy = 120.0f; p->rad = s; }
-    {   /* la barra: la pista, un azul algo más claro (blanco al 25 %), y lo cargado en blanco; como las de CPU y batería */
+    p = add(PR_LOGO, SPLASH_LOGO_X - hw, SPLASH_LOGO_Y - hh, SPLASH_LOGO_X + hw, SPLASH_LOGO_Y + hh, 255, 255, 255, 1.0f);
+    if (p) { p->cx = SPLASH_LOGO_X; p->cy = SPLASH_LOGO_Y; p->rad = s; }
+    if (bar >= SPLASH_BAR_W) {
+        static const char ASK[] = "press any button";
+        small_text((MOINE_W - (int)(sizeof ASK - 1u) * (int)(SPLASH_LETTER_ADV + 0.5f)) / 2, SPLASH_ASK_Y, ASK);
+    } else {   /* la barra: la pista, un azul algo más claro (blanco al 25 %), y lo cargado en blanco; como las de CPU y batería */
         float x0 = (float)((MOINE_W - SPLASH_BAR_W) / 2), y = (float)SPLASH_BAR_Y, y1 = y + (float)SPLASH_BAR_H;
         dl_rect(x0 + (float)bar, y, x0 + (float)SPLASH_BAR_W, y1, LOGO_BLUE_R + (255 - LOGO_BLUE_R) / 4,
                 LOGO_BLUE_G + (255 - LOGO_BLUE_G) / 4, LOGO_BLUE_B + (255 - LOGO_BLUE_B) / 4);

@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 27 de diciembre de 2026 · **La v1.9.2 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 27 de diciembre de 2026 · **La v1.9.3 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -12,7 +12,7 @@
   - **Vaivén de KNOB3 (Mano):** ir y volver con el patrón en marcha se repite solo en cada vuelta; dejar la rueda en un sitio es una decisión y manda. Parado no se borra. SAVE lo guarda.
   - **v1.9.1:** arreglo de la pantalla rota. La franja que se estaba enviando se dibujaba encima (`app/app.c`); ahora hay dos memorias por turnos. Prueba nueva, `tests/pantalla_dma.c`: antes fallaban 400 fotogramas de 400, ahora ninguno.
   - **v1.9.2:** al encender, siempre JAM (sin grabar y con el cursor en marcha). Imagen `moine-1.9.2` (`FM-1_732`).
-  - **v1.9.3, sin instalar todavía:** en SEQ, REC mantenido con el patrón en marcha borra al paso lo escrito en SEQ (como en JAM, cada modo su capa); un toque corto borra el paso del cursor; 3 s borra todo lo de SEQ solo con el patrón parado. Imagen `moine-1.9.3` (`FM-1_733`).
+  - **v1.9.3:** en SEQ, REC mantenido con el patrón en marcha borra al paso lo escrito en SEQ (como en JAM, cada modo su capa); un toque corto borra el paso del cursor; 3 s borra todo lo de SEQ solo con el patrón parado. Imagen `moine-1.9.3` (`FM-1_733`).
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
 - **Pruebas:** motor 402 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
@@ -35,5 +35,5 @@
 
 ## 4. Siguiente paso recomendado
 
-1. Que Alberto confirme si la pantalla de la v1.9.2 sale bien en el aparato.
+1. Que Alberto confirme si la pantalla (arreglada desde la v1.9.1) sale bien en el aparato.
 2. Medir el procesador en el aparato (SEL + HOME: `CPU` y `MAX`), sin tocar nada y con patrón y tres notas a la vez.

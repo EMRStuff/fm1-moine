@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 28 de diciembre de 2026 · **La v1.11 está instalada en el FM-1 de Alberto** (28/12/2026). Falta subirla a GitHub. La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 28 de diciembre de 2026 · **La v1.12 está instalada en el FM-1 de Alberto** (28/12/2026) y todo está subido a GitHub. La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -22,8 +22,8 @@
   - **v1.10, instalada:** la pantalla cuesta en torno a un 40 % menos en el PC, con el mismo dibujo (69 millones de puntos comparados: ninguno cambia más de un matiz, salvo las uniones de líneas largas, que antes se pintaban dos veces). Líneas rectas en un solo tramo, relojes ya calculados y lo negro sin convertir (`core/raster.c`, `moine_band_lcd`). Imagen `moine-1.10` (`FM-1_730`: M-UPGRADE solo ve tres cifras y vuelven a empezar).
   - **v1.10.1 (va dentro de la v1.11):** en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM. Mantener REC sigue borrando solo lo de SEQ. Fuera los nombres de las notas de encima del reloj de KNOB4. Las teclas se iluminan solo con el patrón en marcha: Alberto no quiere que enseñen la casilla del cursor en parado. Imagen `moine-1.10.1` (`FM-1_731`).
   - **v1.11, instalada:** el LFO (`core/lfo.c`, DISENO.md 5.2) el volumen de salida, 3 dB más (`OUT_LEVEL`), y un theme nuevo, dorado `#E6AC27` (GLO: azul → rosa → dorado). Con el LFO rápido, el reparto de los parciales daba chasquidos; ahora va en rampa (`rings_resonator_glide`). SAVE pasa a la versión 5: una versión anterior de Moine no entiende lo que guarde esta y arrancaría vacía. Imagen `moine-1.11` (`FM-1_732`).
-  - **v1.11.1, sin instalar todavía:** retoques del LFO pedidos por Alberto: forma solo de seno a cuadrado (10 clics), SELECT = subdivisión, ALGORITHM = fase, las agujas se mueven como suena y con la punta en el color del theme, y la curva pequeña a la derecha. SAVE pasa a la versión 6 (carga también lo de la v1.11). Imagen `moine-1.11.1` (`FM-1_733`).
-  - **v1.12, sin instalar todavía:** SEQ pasa a llamarse CUR y desaparecen las dos capas del patrón: los dos modos suman (3 notas por paso) y borran lo mismo. REC mantenido en marcha arrastra el borrado en los dos; el toque de REC vacía la casilla del cursor solo en CUR. HOME lleva a la pantalla del sonido. La cantidad del LFO va de 5 en 5 (10 clics). Imagen `moine-1.12` (`FM-1_734`).
+  - **v1.11.1 (va dentro de la v1.12):** retoques del LFO pedidos por Alberto: forma solo de seno a cuadrado (10 clics), SELECT = subdivisión, ALGORITHM = fase, las agujas se mueven como suena y con la punta en el color del theme, y la curva pequeña a la derecha. SAVE pasa a la versión 6 (carga también lo de la v1.11). Imagen `moine-1.11.1` (`FM-1_733`).
+  - **v1.12, instalada:** SEQ pasa a llamarse CUR y desaparecen las dos capas del patrón: los dos modos suman (3 notas por paso) y borran lo mismo. REC mantenido en marcha arrastra el borrado en los dos; el toque de REC vacía la casilla del cursor solo en CUR. HOME lleva a la pantalla del sonido. La cantidad del LFO va de 5 en 5 (10 clics). Imagen `moine-1.12` (`FM-1_734`).
 - **Los siguientes, los efectos de FX:** cuatro, uno por rueda; Alberto lo está pensando. Propuestos: Canto, Rebote, Revés y Cuenco (en la reserva: Escalera, Raíz y Deshielo). Rebote y Revés, unos 100 KB de RAM: necesitan su visto bueno.
 - **Medido por Alberto con la v1.10, misma prueba:** `CPU` 31, `MAX` 43, `LCD` 35, `FPS` 21. Quedan cerca de 34 puntos. Los 21 FPS no son falta de potencia: fm1-base llama a la app cada 16 ms y el dibujo pide 40, así que sale cada 48 (3 x 16), siempre igual.
 - **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
@@ -51,6 +51,6 @@
 
 ## 4. Siguiente paso recomendado
 
-1. Probar en el aparato las luces del teclado, los arcos y el reinicio (v1.9.8).
-1. Comprobar en el aparato, con cascos y con el altavoz, el volumen nuevo y el golpe del metrónomo. La pantalla ya sale limpia en el aparato (confirmado por Alberto).
-2. Alberto decide en qué se gasta el margen (no en una cuarta voz).
+1. Alberto prueba la v1.12 en el aparato: el LFO (y si le basta ir de 5 en 5), CUR y JAM borrando lo mismo, el theme dorado y el volumen nuevo, con cascos.
+2. Medir con SEL + HOME el caso más duro: LFO en las cuatro ruedas a semicorcheas, acordes de 3 a 200 BPM. En la v1.10, sin LFO: CPU 31, MAX 43, LCD 35, FPS 21.
+3. Alberto elige los cuatro efectos de FX (uno por rueda). Se le ofreció preparar audios de los siete, sin tocar el programa. Hacerlos de uno en uno, midiendo.

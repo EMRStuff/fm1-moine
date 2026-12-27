@@ -1,4 +1,4 @@
-# Moine: diseño v1.9
+# Moine: diseño v1.12
 
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.

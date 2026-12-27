@@ -92,8 +92,9 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - El gesto se escribe en el paso del cursor al soltar la última tecla.
 - Suma sus notas a las que ya hay en el paso, hasta 3 en total. **Mandan las de SEQ:** si el paso está lleno con notas de JAM, una de SEQ ocupa el sitio de una de JAM. Las de SEQ que pasen de 3 no se escriben ni suenan. Una nota repetida no se duplica.
 - Lo que tocas suena al pulsarlo.
-- REC borra las notas de SEQ del paso del cursor y nada más (las grabadas en JAM se quedan). El cursor no se mueve.
-- **Mantener REC 3 segundos borra una capa entera** (los 32 pasos), sin preguntar y sin mensaje: solo en SEQ: todo lo escrito en SEQ (en JAM ya no: ver 4.6, v1.7). No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
+- **REC, toque corto (menos de 0,3 s):** borra las notas de SEQ del paso del cursor y nada más (las grabadas en JAM se quedan). El cursor no se mueve.
+- **REC mantenido con el patrón en marcha borra al paso** (decidido por Alberto el 27/12/2026), igual que en JAM: desde los 0,3 s, los pasos por los que pasa el cabezal (también el de ese momento) se quedan sin lo escrito en SEQ, hasta soltar REC. El paso del cursor no se borra, salvo que el cabezal pase por él.
+- **Con el patrón parado, mantener REC 3 segundos borra una capa entera** (los 32 pasos), sin preguntar y sin mensaje: solo en SEQ: todo lo escrito en SEQ (en JAM ya no: ver 4.6, v1.7). No cambia el largo (8, 16 o 32), ni el tempo, ni el swing, ni el sonido. Lo guardado con SAVE no se toca hasta el siguiente SAVE.
 - Funciona igual con el patrón sonando o parado. Que el cabezal pase por un paso no cambia nada de lo que hay escrito.
 - Se graba con la octava activa.
 
@@ -216,7 +217,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 ## 6. Botones v1
 
 - Las ruedas ya están decididas en la sección 5. Esta sección es solo de botones.
-- Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido 3 s borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
+- Funciones: Play/Stop, REC (en SEQ, borra las notas de SEQ del paso del cursor; en JAM, toque corto = graba sí / no, y mantenido con la cinta sonando borra al paso; en SEQ, mantenido en marcha borra al paso lo de SEQ, y mantenido 3 s con el patrón parado borra todo lo de SEQ), SAVE (guarda; ver sección 1), JAM/SEQ, Octava −, Octava +, largo (8 → 16 → 32 → 8), cursor fijo / en marcha en JAM (SEL).
 - Botones físicos: JAM/SEQ = SEQ (antes "Modo"), largo = EDIT (antes "Largo"), cursor = SEL. Play/Stop, REC, SAVE y Octava −/+ usan sus botones propios del aparato. SEL + HOME = modo de depuración (pulsar HOME con SEL mantenido no cambia el cursor).
 - GLO: cambia al theme siguiente. Es un sitio provisional, a falta de otro uso (decidido por Alberto el 27/12/2026).
 - El resto de botones, sin uso en v1.

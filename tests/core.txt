@@ -1619,3 +1619,112 @@ expect follow 1
 expect rec 0
 expect cursor 1
 expect notes1 1
+
+# v1.9.3: en SEQ, REC mantenido con el patrón en marcha borra al paso lo de SEQ; un toque, solo el paso del cursor.
+# A 100 BPM, 150 ms por paso. Do en los pasos 1 a 6; el 4 lleva además un Mi grabado en JAM (cursor fijo)
+reset
+key 7 1
+key 7 0
+btn 1 1
+btn 1 0
+btn 11 1
+btn 11 0
+enc 2 3
+key 11 1
+key 11 0
+btn 11 1
+btn 11 0
+btn 9 1
+btn 9 0
+expect mode 1
+expect jam4 1
+enc 2 -3
+key 7 1
+key 7 0
+enc 2 1
+key 7 1
+key 7 0
+enc 2 1
+key 7 1
+key 7 0
+enc 2 1
+key 7 1
+key 7 0
+enc 2 1
+key 7 1
+key 7 0
+enc 2 1
+key 7 1
+key 7 0
+enc 2 1
+expect cursor 7
+expect notes4 2
+enc 2 -6
+btn 10 1
+btn 10 0
+# un toque en marcha: borra el paso del cursor al soltar, no el del cabezal
+run 225
+expect head 2
+btn 11 1
+run 50
+expect notes1 1
+btn 11 0
+expect notes1 0
+expect notes2 1
+# mantenido desde el paso 1 de la vuelta siguiente: a los 300 ms (paso 3) empieza a borrar; se suelta en el 5
+run 2200
+expect head 1
+btn 11 1
+run 200
+expect notes2 1
+run 450
+expect head 5
+btn 11 0
+run 300
+expect notes2 1
+expect notes3 0
+expect notes4 1
+expect jam4 1
+expect notes5 0
+expect notes6 1
+expect cursor 1
+# en marcha, 3 s mantenido no borra la capa de golpe: la vacía al paso, y lo de JAM se queda
+btn 11 1
+run 3100
+btn 11 0
+expect notes2 0
+expect notes6 0
+expect jam4 1
+btn 10 1
+btn 10 0
+run 50
+# parado: el toque borra ya; y con REC mantenido, darle a PLAY borra al paso sin llegar a borrarlo todo
+key 7 1
+key 7 0
+expect notes1 1
+enc 2 9
+key 7 1
+key 7 0
+enc 2 1
+btn 11 1
+run 400
+btn 10 1
+btn 10 0
+run 200
+expect notes1 0
+expect notes10 1
+btn 11 0
+run 3000
+expect notes10 1
+# pasar de JAM a SEQ con REC mantenido no borra nada de SEQ
+btn 10 1
+btn 10 0
+btn 9 1
+btn 9 0
+btn 11 1
+run 400
+btn 9 1
+btn 9 0
+run 3200
+btn 11 0
+expect notes10 1

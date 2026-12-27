@@ -92,8 +92,11 @@ int g_debug, g_cpu_avg = -1, g_cpu_max = -1, g_battery = -1;
 
 static uint32_t btn_held;
 static int save_pending;                             /* SAVE pulsado: el port guarda (moine_save_pending) */
-static int rec_down, rec_fired, rec_long;            /* REC mantenido: en SEQ, a los REC_CLEAR_MS borra lo de SEQ; en
-                                                      * JAM, a los REC_ERASE_MS ya no es un toque (y con la cinta borra) */
+static int rec_down, rec_fired, rec_long;            /* REC mantenido: a los REC_ERASE_MS ya no es un toque, y con el
+                                                      * patrón en marcha borra al paso; en SEQ y parado, a los
+                                                      * REC_CLEAR_MS borra todo lo de SEQ */
+static int rec_tape;                                 /* SEQ: el patrón ha sonado con REC pulsado (borra al paso) */
+static int rec_at = -1;                              /* SEQ en marcha: el paso que borra si es un toque; -1: ninguno */
 static int sel_combo;                                /* SEL mantenido y HOME pulsado: no cambia el cursor */
 static uint32_t rec_t0;
 static int rec_t0_ok;
@@ -193,6 +196,8 @@ void moine_init(uint32_t sample_rate)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
     g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
+    rec_tape = 0;
+    rec_at = -1;
     save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
     g_rec = g_erase = 0;
     g_follow = 1;                                    /* en JAM, el cursor sigue el tiempo */
@@ -374,6 +379,9 @@ void moine_button(int btn, int down)
         if (btn == MOINE_BTN_REC) {
             if (g_mode == MODE_JAM && !rec_long)
                 g_rec = !g_rec;                      /* JAM: REC corto = grabar sí / no (mantenido, no) */
+            if (g_mode == MODE_SEQ && !rec_long && rec_at >= 0)   /* SEQ en marcha: un toque, el paso del cursor */
+                g_step[rec_at] = step_clear_layer(g_step[rec_at], 0);
+            rec_at = -1;
             rec_down = rec_long = 0;
             g_erase = 0;
         } else if (btn == MOINE_BTN_SEL) {
@@ -405,13 +413,17 @@ void moine_button(int btn, int down)
         else {
             g_play_seq = g_play_seq + 1u;
             g_playing = 1;
+            rec_tape = 1;
         }
         break;
     case MOINE_BTN_SEL:
         sel_combo = 0;                               /* (cambia el cursor al soltarlo) */
         break;
-    case MOINE_BTN_REC:                              /* en SEQ, borra lo de SEQ del paso del cursor; en JAM, al soltar */
-        if (g_mode == MODE_SEQ)
+    case MOINE_BTN_REC:                              /* en SEQ, borra lo de SEQ del paso del cursor: parado, ya; en marcha,
+                                                      * al soltar, si fue un toque (mantenido, borra al paso) */
+        rec_tape = g_playing;
+        rec_at = g_mode == MODE_SEQ && g_playing ? g_cursor : -1;
+        if (g_mode == MODE_SEQ && !g_playing)
             g_step[g_cursor] = step_clear_layer(g_step[g_cursor], 0);
         rec_down = 1;                                /* mantenido: lo cuenta moine_frame desde su primer fotograma (el */
         rec_fired = rec_long = 0;                    /* reloj del port no se sabe aquí) */
@@ -422,6 +434,9 @@ void moine_button(int btn, int down)
         break;
     case MOINE_BTN_SEQ:                              /* JAM <-> SEQ; el patrón sigue */
         g_mode = g_mode == MODE_JAM ? MODE_SEQ : MODE_JAM;
+        rec_at = -1;                                 /* con REC pulsado: lo de un modo no sigue en el otro */
+        rec_tape = 0;
+        rec_fired = 1;
         if (g_mode == MODE_SEQ)
             g_rec = g_erase = 0;                     /* pasar a SEQ apaga la grabación de JAM (y el borrado) */
         else
@@ -514,6 +529,12 @@ static int erase_seen;                               /* el último g_erase visto
 static int skip_step = -1, skip_n, skip_note[MAX_GESTURE];
 
 static int tape_on(void) { return g_follow && g_mode == MODE_JAM && g_playing && running; }
+static int erase_layer(void)                         /* REC mantenido en marcha: la capa que borra (0 SEQ, 1 JAM); -1: no */
+{
+    if (!g_erase || !g_playing || !running)
+        return -1;
+    return g_mode == MODE_SEQ ? 0 : g_follow ? 1 : -1;
+}
 static int next_of(int h) { return h + 1 >= g_len || h < 0 ? 0 : h + 1; }
 
 static void tape_clean_next(void)
@@ -623,7 +644,7 @@ static void seq_audio_reset(void)
  * pares (2, 4, ...: el primero del par dura más y el segundo menos); al 75 %, algo más que un tresillo. */
 static void seq_step(void)
 {
-    int head = g_head, len = g_len, i, n;
+    int head = g_head, len = g_len, i, n, el;
     uint32_t w;
     float t = (float)sample_rate_u * 15.0f / (float)g_bpm, d = (float)g_swing * (0.55f / 100.0f);
     head = head + 1 >= len || head < 0 ? 0 : head + 1;   /* fuera del largo: vuelve al paso 1 */
@@ -633,8 +654,9 @@ static void seq_step(void)
     }
     g_head = head;
     mano_step(head);                                 /* antes de golpear sus notas */
-    if (tape_on() && g_erase && !next_clean)         /* borrando: el paso al que llega, sin lo de JAM */
-        g_step[head] = step_clear_layer(g_step[head], 1);
+    el = erase_layer();
+    if (el >= 0 && !(el && next_clean))              /* borrando: el paso al que llega, sin lo de ese modo */
+        g_step[head] = step_clear_layer(g_step[head], el);
     next_clean = 0;
     w = g_step[head];
     n = STEP_COUNT(w);
@@ -683,9 +705,9 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
     }
     if (g_erase != erase_seen) {                     /* empieza a borrar: el paso de ese momento, ya */
         erase_seen = g_erase;
-        int at = g_head;
-        if (erase_seen && tape_on() && at >= 0 && at < g_len)
-            g_step[at] = step_clear_layer(g_step[at], 1);
+        int at = g_head, el = erase_layer();
+        if (el >= 0 && at >= 0 && at < g_len)
+            g_step[at] = step_clear_layer(g_step[at], el);
     }
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
         running = 0;
@@ -759,9 +781,9 @@ int moine_frame(uint32_t ms)
     }
     if (rec_down && (int32_t)(ms - rec_t0) >= (int32_t)REC_ERASE_MS)
         rec_long = 1;                                /* ya no es un toque */
-    g_erase = rec_down && rec_long && g_mode == MODE_JAM && g_follow;   /* JAM: con la cinta, borra al paso (audio) */
-    if (rec_down && !rec_fired && g_mode == MODE_SEQ && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
-        int i;                                       /* SEQ: REC mantenido 3 s, lo de SEQ de los 32 pasos, sin mensaje
+    g_erase = rec_down && rec_long && (g_mode == MODE_JAM ? g_follow : rec_tape);   /* en marcha, borra al paso (audio) */
+    if (rec_down && !rec_fired && g_mode == MODE_SEQ && !rec_tape && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
+        int i;                                       /* SEQ, parado: REC mantenido 3 s, lo de SEQ de los 32 pasos, sin mensaje
                                                       * (DISENO.md 4.5). Largo, tempo, swing, sonido y lo guardado, igual */
         for (i = 0; i < SEQ_STEPS; i++)
             g_step[i] = step_clear_layer(g_step[i], 0);

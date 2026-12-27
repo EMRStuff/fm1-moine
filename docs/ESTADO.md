@@ -12,8 +12,9 @@
   - **Vaivén de KNOB3 (Mano):** ir y volver con el patrón en marcha se repite solo en cada vuelta; dejar la rueda en un sitio es una decisión y manda. Parado no se borra. SAVE lo guarda.
   - **v1.9.1:** arreglo de la pantalla rota. La franja que se estaba enviando se dibujaba encima (`app/app.c`); ahora hay dos memorias por turnos. Prueba nueva, `tests/pantalla_dma.c`: antes fallaban 400 fotogramas de 400, ahora ninguno.
   - **v1.9.2:** al encender, siempre JAM (sin grabar y con el cursor en marcha). Imagen `moine-1.9.2` (`FM-1_732`).
+  - **v1.9.3, sin instalar todavía:** en SEQ, REC mantenido con el patrón en marcha borra al paso lo escrito en SEQ (como en JAM, cada modo su capa); un toque corto borra el paso del cursor; 3 s borra todo lo de SEQ solo con el patrón parado. Imagen `moine-1.9.3` (`FM-1_733`).
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
-- **Pruebas:** motor 376 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
+- **Pruebas:** motor 402 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con la imagen definitiva de la v1.9 sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
 - **Imagen instalable creada:** `build/imagen/moine-1.9.fwsc` (identidad `FM-1_73010900`), con `tools/imagen.sh`, y `moine-1.9-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_730`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.

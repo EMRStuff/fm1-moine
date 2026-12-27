@@ -33,6 +33,8 @@ static const int E[12][2] = {{4, 0}, {4, 1}, {4, 2}, {4, 3}, {0, 1}, {1, 2}, {2,
 /* ref: let strs=[],notes=[],last=0,tm=1,spin=.5,beat=1.5,prev=-1,c1=X[0],cam=X[0],tour=0; */
 static float X[4];                                   /* las ruedas suavizadas, 0..1 */
 static float arc_lo[4], arc_hi[4];                   /* lo que se ve del arco de cada reloj, 0..1 */
+static uint8_t arc_lfo[4];                            /* 1: ese arco es del LFO (blanco), también mientras se cierra */
+static float page_x, amt_x[4];                        /* la página del LFO (0 no, 1 sí) y sus cantidades, suavizadas, 0..1 */
 static float raw[4];                                 /* las ruedas tal cual (S[i].value), 0..100 */
 static float raw_seen[4];
 static float tm, spin, c1, cam, uT, hT;
@@ -247,6 +249,32 @@ typedef struct { float x, amp; int8_t n, rev, e; } pe_t;   /* ref: {x,amp,K,rev}
 static pe_t pe[PE_MAX];
 static int16_t pe_idx[PE_MAX];
 static int npe, pe_n[12], pe_at[12];
+
+/* arriba, en la página del LFO, lo que mueven sus ruedas: la fase en grados (SELECT, donde el tempo), la subdivisión (ALGORITHM,
+ * donde el swing) y la onda (PRESETS): una vuelta entera, corrida con la fase, y un punto por donde va */
+#define WAVE_X0 120.0f
+#define WAVE_W 72.0f
+#define WAVE_Y 15.0f
+#define WAVE_H 5.5f
+static void lfo_draw(void)
+{
+    static const char *const DIV[LFO_DIVS] = {"4/1", "2/1", "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16"};
+    float xy[2 * 49], ph = (float)g_lfo_phase / 360.0f, u = lfo_turn();
+    int i, d = g_lfo_phase;
+    dl_glyph(0, d / 100 % 10, 255, 255, 255);
+    dl_glyph(1, d / 10 % 10, 255, 255, 255);
+    dl_glyph(2, d % 10, 255, 255, 255);
+    dl_arc(37.0f, 11.5f, 1.7f, 0.0f, 6.28f, 1.0f, 255, 255, 255);   /* el signo de grados */
+    dl_label(47, DIV[g_lfo_div], THEME_R, THEME_G, THEME_B);
+    if (g_debug)
+        return;                                      /* ahí van las cifras de depuración */
+    for (i = 0; i <= 48; i++) {
+        xy[2 * i] = WAVE_X0 + WAVE_W * (float)i / 48.0f;
+        xy[2 * i + 1] = WAVE_Y - WAVE_H * lfo_wave((float)i / 48.0f + ph, g_lfo_shape);
+    }
+    dl_poly(xy, 49, 1.6f, THEME_R, THEME_G, THEME_B, 1.0f);
+    dl_disc(WAVE_X0 + WAVE_W * u, WAVE_Y - WAVE_H * lfo_wave(u + ph, g_lfo_shape), 2.6f, 255, 255, 255, 1.0f);
+}
 
 static void render(uint32_t now)
 {
@@ -502,21 +530,30 @@ static void render(uint32_t now)
      *      g.beginPath();g.arc(x,y,15,an(0)-Math.PI/2,an(1)-Math.PI/2);g.stroke();const h=an(q);g.strokeStyle='#fff';
      *      g.lineWidth=2.6;g.beginPath();g.moveTo(x+Math.sin(h)*4,y-Math.cos(h)*4);g.lineTo(x+Math.sin(h)*14,y-Math.cos(h)*14);g.stroke()}); */
     for (i = 0; i < 4; i++) {
-        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f, xy[4];
+        float x = 36.0f + (float)i * 56.0f, y = CLOCK_Y, hh = (-120.0f + 240.0f * (X[i] + (amt_x[i] - X[i]) * page_x)) * PI / 180.0f, xy[4];
         tint(0.55f, 0.0f, col);
         dl_dial(36 + i * 56, (int)CLOCK_Y, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
         xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
         dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
-        if (arc_hi[i] - arc_lo[i] > ARC_MIN)
+        if (arc_hi[i] - arc_lo[i] > ARC_MIN) {
+            int lfo = arc_lfo[i];                    /* el del LFO, en blanco (Alberto, 28/12/2026) */
             dl_arc(x, y, ARC_R, (-120.0f + 240.0f * arc_lo[i]) * PI / 180.0f - PI / 2.0f,
-                   (-120.0f + 240.0f * arc_hi[i]) * PI / 180.0f - PI / 2.0f, ARC_W, THEME_R, THEME_G, THEME_B);
+                   (-120.0f + 240.0f * arc_hi[i]) * PI / 180.0f - PI / 2.0f, ARC_W, lfo ? 255 : THEME_R, lfo ? 255 : THEME_G,
+                   lfo ? 255 : THEME_B);
+            if (lfo && page_x > 0.5f) {              /* en la página del LFO la aguja es la cantidad: por dónde va, un punto */
+                hh = (-120.0f + 240.0f * X[i]) * PI / 180.0f;
+                dl_disc(x + m_sinf(hh) * ARC_R, y - m_cosf(hh) * ARC_R, 2.6f, 255, 255, 255, 1.0f);
+            }
+        }
     }
 
     /* tempo (blanco) y swing (rosa), 3 cifras cada uno
      * ref: const pad=n=>String(n).padStart(3,'0'),tp=pad(...gr-tp...),sw=pad(...gr-sw...); g.font='bold 15px ...';
      *      g.fillStyle='#fff';g.fillText(tp,10,9);g.fillStyle='rgb('+C.join(',')+')';g.fillText(sw,10+w,9) */
-    {
+    if (g_page == PAGE_LFO)
+        lfo_draw();
+    else {
         int tp = g_bpm, sw = g_swing;
         dl_glyph(0, tp / 100 % 10, 255, 255, 255);
         dl_glyph(1, tp / 10 % 10, 255, 255, 255);
@@ -579,7 +616,9 @@ static void arcs_move(void)                          /* cada fotograma, hacia el
 {
     int i, lo, hi;
     for (i = 0; i < 4; i++) {
-        int on = vaiven_range(i, &lo, &hi);
+        int on = moine_knob_range(i, &lo, &hi);
+        if (on)
+            arc_lfo[i] = g_lfo_amt[i] > 0;
         if (arc_hi[i] - arc_lo[i] <= ARC_MIN)
             arc_lo[i] = arc_hi[i] = X[i];            /* cerrado: con la aguja, para abrirse desde ella */
         arc_lo[i] += ((on ? (float)lo / 100.0f : X[i]) - arc_lo[i]) * 0.2f;
@@ -594,6 +633,7 @@ void scene_init(uint32_t now_ms)
     raw_update();
     for (i = 0; i < 4; i++)
         X[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;
+    page_x = 0.0f;
     tm = 1.0f;
     for (i = 0; i < 9; i++)
         tm_ph[i] = TMW[i] * tm;
@@ -678,6 +718,11 @@ int scene_draw(uint32_t now, int visible)
     for (i = 0; i < 4; i++)
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
     arcs_move();
+    for (i = 0; i < 4; i++)
+        amt_x[i] += ((float)g_lfo_amt[i] / (float)LFO_MAX - amt_x[i]) * 0.2f;
+    page_x += ((g_page == PAGE_LFO ? 1.0f : 0.0f) - page_x) * 0.35f;
+    if (page_x < 0.004f && g_page != PAGE_LFO)
+        page_x = 0.0f;
     hT = raw[0] >= 50.0f ? fminf_(1.0f, hT + dt / 0.5f) : fmaxf_(0.0f, hT - dt / 0.5f);
     uT = raw[0] >= 25.0f ? fminf_(1.0f, uT + dt / 0.45f) : fmaxf_(0.0f, uT - dt / 0.45f);
     k = 1.0f - m_expf(-dt * 5.0f);

@@ -27,7 +27,7 @@ typedef struct {
 } vaiven_t;
 static vaiven_t vv[NKNOBS];
 
-float knob_now(int k) { return m_clampf((float)g_knob[k] + vv[k].dev, 0.0f, 100.0f); }
+float knob_now(int k) { return lfo_knob(k, m_clampf((float)g_knob[k] + vv[k].dev, 0.0f, 100.0f)); }   /* (el LFO manda) */
 
 int vaiven_get(int k, int step) { return vv[k].loop[step]; }
 void vaiven_set(int k, int step, int d) { vv[k].loop[step] = (int8_t)d; }

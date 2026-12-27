@@ -89,11 +89,19 @@ typedef struct {
     /* por modo: g2 = 2g, rg = r + g, gh = g / (1 + rg·g) (el filtro de Plaits con una multiplicación menos) */
     float g2[RINGS_MAX_MODES], rg[RINGS_MAX_MODES], gh[RINGS_MAX_MODES], amp[RINGS_MAX_MODES];
     float s1[RINGS_MAX_MODES], s2[RINGS_MAX_MODES];  /* el estado de cada filtro */
+    /* rings_resonator_glide (no es de Rings): amp y pan van en línea recta hacia estos en las próximas `left` muestras */
+    float amp_to[RINGS_MAX_MODES], pan_to;
+    int32_t modes_to;
+    uint32_t left;                                   /* 0: quieto */
 } rings_resonator_t;
 
 void rings_resonator_init(rings_resonator_t *r);
 void rings_resonator_set_resolution(rings_resonator_t *r, int32_t resolution);
 void rings_resonator_update(rings_resonator_t *r);   /* tras cambiar frequency, structure, brightness... */
+/* lo mismo con la nota sonando: si el reparto de los modos (amp, pan) cambia de forma que se oiga, llega en n muestras, sin
+ * chasquido. Mientras left > 0, el sonido lo calcula rings_resonator_process_glide */
+void rings_resonator_glide(rings_resonator_t *r, float pan, uint32_t n);
+void rings_resonator_process_glide(rings_resonator_t *r, const float *in, float *odd, float *even, uint32_t size);
 void rings_resonator_clear(rings_resonator_t *r);    /* silencio: el estado a cero */
 /* in: la excitación; odd y even: el sonido (se SUMA a lo que haya). Como Rings: los modos 3.º, 5.º... van a odd, y
  * 2.º, 4.º... a even; su truco de estéreo es mandar cada uno a un lado. El fundamental, repartido (pan) */

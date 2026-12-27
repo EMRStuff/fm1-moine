@@ -65,6 +65,8 @@
 #define DROP_FAST 0.005f                             /* con más caída que esto (semitonos), la nota se reafina en cada
                                                       * bloque y no cada LIVE_MS: sin escalones */
 #define LIVE_MS 20.0f                                /* cada cuánto se reajusta el resonador de una nota que suena */
+#define GLIDE_N 256u                                 /* y en cuántas muestras llega el reparto de sus parciales */
+#define LIVE_FAST_MS 10.0f
 #ifndef LIVE_SMOOTH_MS
 #define LIVE_SMOOTH_MS 60.0f                         /* lo que tarda en llegar a un valor nuevo de rueda (sin escalones) */
 #endif
@@ -372,7 +374,7 @@ static void targets(const voice_t *p, target_t *t)
 }
 
 /* el resonador de la voz con lo suavizado; el brillo cae durante la cola (tail: de 1 al golpear hacia 0) */
-static void apply(voice_t *p)
+static void apply(voice_t *p, uint32_t glide)        /* glide: en cuántas muestras llega lo que haría chasquido (0: ya) */
 {
     float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
     int32_t i;
@@ -400,8 +402,8 @@ static void apply(voice_t *p)
     /* Espacio: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
      * cambia qué parciales suenan, y con ellos el reparto entre izquierda (impares) y derecha (pares) */
     p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
-    p->res.pan = 0.5f + PAN_MOVE * mv;               /* y el fundamental (que la Position no mueve) va y viene */
-    rings_resonator_update(&p->res);
+    /* y el fundamental (que la Position no mueve) va y viene */
+    rings_resonator_glide(&p->res, 0.5f + PAN_MOVE * mv, glide);
     p->lp_on = p->sm_glass > 0.002f;
     if (p->lp_on) {                                  /* el paso bajo del cristal: el corte, con la nota */
         float f0 = p->res.frequency * sample_rate, g = knob_now(K_GOLPE) * 0.01f;
@@ -434,7 +436,7 @@ static void strike(voice_t *p, int note, int live)
     p->sm_drop = t.drop;
     p->tens = 1.0f;
     p->tail = 1.0f;                                  /* baja algo antes que la cola: el brillo cae pronto */
-    apply(p);
+    apply(p, 0u);
     if (fresh) {
         p->gain_now = p->gain;
         p->str->snap = p->string;                    /* la cuerda empieza ya afinada a la nota */
@@ -582,7 +584,7 @@ static void click(voice_t *p, float *x, uint32_t n)
  * espera a la anterior, y así el procesador hace los modos mientras tanto (el resultado es el mismo). */
 /* la cuerda: primero la excitación (el mismo ruido con su envolvente, sumado a x), luego la cuerda de Rings.
  * Como en Rings, la cuerda sale por un lado (ro) y lo que se oye en el punto de punteo por el otro (re) */
-static void string_process(voice_t *p, float *x, float *ro, float *re, uint32_t n)
+static void excite(voice_t *p, float *x, uint32_t n)   /* la ráfaga de ruido con su envolvente: se suma en x */
 {
     uint32_t i;
     if (p->stage != ENV_OFF) {
@@ -616,6 +618,12 @@ static void string_process(voice_t *p, float *x, float *ro, float *re, uint32_t 
         p->stage = st;
         p->env = st == ENV_OFF ? 0.0f : env;
     }
+}
+
+static void string_process(voice_t *p, float *x, float *ro, float *re, uint32_t n)
+{
+    uint32_t i;
+    excite(p, x, n);
     {                                                /* sin parte continua (una ráfaga corta la tiene): en la
                                                       * cuerda se quedaría dando vueltas, sin sonar */
         float dx = p->dc_x, dy = p->dc_y, pole = 1.0f - 2.0f * M_PI_F * 20.0f / sample_rate;
@@ -637,6 +645,13 @@ static void voice_process(voice_t *p, float *x, float *ro, float *re, uint32_t n
     uint32_t i;
     if (p->string) {
         string_process(p, x, ro, re, n);
+        return;
+    }
+    if (r->left) {                                   /* el reparto de los parciales, en movimiento */
+        excite(p, x, n);
+        for (i = 0; i < n; i++)
+            ro[i] = re[i] = 0.0f;
+        rings_resonator_process_glide(r, x, ro, re, n);
         return;
     }
     {
@@ -776,8 +791,9 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
         move_phase -= 1.0f;
     live_left -= (float)n;
     if (live_left <= 0.0f) {                         /* notas vivas: cada LIVE_MS, hacia las ruedas de ahora */
-        float k = 1.0f - m_expf(-LIVE_MS / LIVE_SMOOTH_MS);
-        live_left += LIVE_MS * 0.001f * sample_rate;
+        float to = lfo_live_ms(LIVE_SMOOTH_MS), ms = to < LIVE_FAST_MS * 2.0f ? LIVE_FAST_MS : LIVE_MS;   /* con un LFO rápido, más a menudo */
+        float k = 1.0f - m_expf(-ms / to);
+        live_left += ms * 0.001f * sample_rate;
         for (v = 0; v < NVOICES; v++) {
             voice_t *p = &voice[v];
             target_t t;
@@ -791,7 +807,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
             p->sm_level += (t.level - p->sm_level) * k;
             p->sm_glass += (t.glass - p->sm_glass) * k;
             p->sm_drop += (t.drop - p->sm_drop) * k;
-            apply(p);
+            apply(p, GLIDE_N);
         }
         done = 1;
     }
@@ -799,7 +815,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
                                                       * bloque (sin escalones); quieta, cada LIVE_MS */
         for (v = 0; v < NVOICES; v++)
             if (voice[v].awake && voice[v].bend > DROP_FAST)
-                apply(&voice[v]);
+                apply(&voice[v], GLIDE_N);
     for (v = 0; v < NVOICES; v++) {                  /* las voces fantasma: se apagan en línea recta, sin golpe */
         ghost_t *g = &ghost[v];
         uint32_t m = g->left < (int32_t)n ? (uint32_t)g->left : n;

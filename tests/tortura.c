@@ -65,6 +65,10 @@ static void vaiven(int k)
     moine_button(MOINE_BTN_PLAY, 0);
     moine_button(MOINE_BTN_PLAY, 1);
     vuelta(k, from, "el vaivén guardado no vuelve entero");
+    r[4] = 4;                                            /* la versión 4: sin el LFO */
+    moine_init(44100);
+    if (moine_load(r, 267) == 0 || moine_load(r, 268) != 0 || moine_lfo(k) != 0)
+        fail("no carga bien lo guardado con la versión 4", k);
     if (k == 2) {                                        /* la versión 3: solo el de Mano, a partir del byte 140 */
         memmove(r + 140, r + 140 + 64, 32);
         r[4] = 3;

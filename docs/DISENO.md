@@ -11,6 +11,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.7 (decidida por Alberto el 22/12/2026): la cinta de JAM ya no borra sola. Grabar solo suma notas; mantener REC (más de 0,3 s) con la cinta sonando borra lo de JAM de los pasos por los que pasa, hasta soltar (como el borrado de la MPC). En JAM, mantener REC 3 s ya no borra todo. Cambian 4.5, 4.6 y 6.
 - v1.8 (decidida por Alberto el 23/12/2026): KNOB4 pasa de Brasa a **Espacio** (estéreo y Calor al revés; sin chispas ni cuerdas simpáticas; al encender, 50 %). KNOB3 Mano suma la caída de tono. Filtro automático del cristal. Regla general: ningún mando enciende ni apaga nada de golpe, todo con curvas. Cambian 1, 2, 5, 5.1, 7 y 9.
 - v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de las ruedas KNOB1-4, que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
+- v1.11 (decidida por Alberto el 28/12/2026): un LFO para las ruedas KNOB1-4, en el botón LFO. El volumen de salida sube 3 dB. Cambian 5, 5.2, 6 y 7.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -212,6 +213,20 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 
 **Sonido de partida:** las cuatro ruedas al 50 % (decidido por Alberto el 27/12/2026).
 
+### 5.2 El LFO (decidido por Alberto el 28/12/2026)
+
+Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada rueda decide cuánto le afecta.
+- **Botón LFO:** entra y sale. Dentro, su luz está encendida y las ruedas cambian de trabajo:
+  - **KNOB1-4:** cuánto mueve el LFO a esa misma rueda. Así no hay nada nuevo que memorizar.
+  - **PRESETS:** la forma, poco a poco: rampa (sube y cae de golpe) → triángulo → seno → cuadrado.
+  - **ALGORITHM:** la subdivisión: 4, 2 y 1 compases, blanca, negra, negra de tresillo, corchea, corchea de tresillo y semicorchea.
+  - **SELECT:** la fase, de 0 a 360 grados, de 10 en 10. Es la misma para las cuatro ruedas.
+- **El centro** es donde está la rueda en la pantalla de siempre, y se puede mover con el LFO en marcha. Rueda al 40 % y LFO al 20 %: de 20 a 60 %.
+- **Si no cabe, el centro se corre lo justo** (10 % y 20 %: de 0 a 40 %) y la onda conserva su forma. Al máximo, el LFO barre la rueda entera.
+- **Manda sobre el vaivén:** el movimiento grabado a mano no se borra; espera y vuelve al bajar el LFO a cero.
+- Va con el tempo, empieza de nuevo en cada Play y sigue moviéndose con el patrón parado. El swing no le afecta.
+- SAVE lo guarda. De fábrica: sin LFO, en seno y de un compás.
+
 **Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
 1. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
 2. más tarde, el plan B: el resonador de objeto pasa al Modal de Plaits, que es más ligero.
@@ -231,6 +246,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **GLO, mantenido 5 segundos: reiniciar el aparato** (decidido por Alberto el 27/12/2026). Pregunta en inglés, "reset everything?", en una pantalla limpia, sin nada superpuesto: "yes" a la izquierda y "no" a la derecha, los dos en gris.
   - Se contesta solo con KNOB4: un clic hacia el lado del botón. El elegido se ilumina medio segundo con el color del theme, el texto en blanco, y se hace. Mientras pregunta, el resto del panel no hace nada.
   - "yes" borra el patrón, lo grabado en las ruedas y lo guardado con SAVE, y deja todo como de fábrica (ver 4.9), con el theme azul. "no" no cambia nada, tampoco el metrónomo.
+- **LFO:** entra y sale de los ajustes del LFO (ver 5.2) (decidido por Alberto el 28/12/2026).
 - El resto de botones, sin uso en v1.
 - **Las teclas se iluminan** con las notas que va tocando el patrón, para ver en qué escala está al improvisar (decidido por Alberto el 27/12/2026). Lo que tocas tú no las enciende. Si una nota cae fuera del teclado con la octava activa, se ilumina la misma nota en la octava más cercana.
 
@@ -239,6 +255,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **Una sola pantalla**, igual en JAM y en SEQ. La de inicio es la animación (cristal/cámara v16): un objeto que vibra con cada nota, cambia de aspecto con Materia (también la cuerda).
 - Abajo, una tira pequeña: a la izquierda el recuadro JAM/SEQ y en el centro el grid pequeño. (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Arriba, a la izquierda el tempo (blanco) y el swing (el color del theme); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (el color del theme). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
+- **El LFO en pantalla** (decidido por Alberto el 28/12/2026): el arco de una rueda que mueve el LFO va en blanco (el del vaivén, en el color del theme). Con el botón LFO, la aguja enseña la cantidad y un punto blanco en el arco, por dónde va. Arriba, en lugar del tempo y el swing, la fase y la subdivisión, y a su lado la onda.
 - **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, SEQ, el cursor en SEQ y la batería; el blanco, los grises y el negro no cambian. Hay dos y habrá más:
   - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
   - **Rosa**: `#FF8CE2`, el de antes.

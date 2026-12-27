@@ -29,6 +29,7 @@
  *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM),
  *                     theme (0 azul, 1 rosa), splash (1: se ve la pantalla de entrada),
  *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
+ *                     page (1: la página del LFO), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -183,6 +184,11 @@ static int value_of(const char *w)
     if (!strcmp(w, "ask")) return moine_asking();
     if (!strcmp(w, "keys")) return (int)moine_key_leds();   /* las teclas iluminadas */
     if (!strncmp(w, "arc", 3)) { int lo, hi; return moine_knob_range(w[3] - '0', &lo, &hi) ? lo * 1000 + hi : 0; }   /* 20080: de 20 a 80 */
+    if (!strcmp(w, "page")) return moine_page();
+    if (!strcmp(w, "lfoshape")) return moine_lfo_shape();
+    if (!strcmp(w, "lfodiv")) return moine_lfo_div();
+    if (!strcmp(w, "lfophase")) return moine_lfo_phase();
+    if (!strncmp(w, "lfo", 3)) return moine_lfo(atoi(w + 3));
     if (!strcmp(w, "follow")) return moine_follow();
     if (!strcmp(w, "view")) return moine_cursor_view();
     if (!strncmp(w, "jam", 3)) return moine_step_jam(atoi(w + 3));

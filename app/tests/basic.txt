@@ -223,3 +223,19 @@ expect tempo 100
 expect length 16
 expect theme 0
 expect knob0 50
+press LFO
+release LFO
+wait 100
+expect page 1
+turn K1 10
+wait 200
+expect lfo0 10
+expect knob0 50
+tap SAVE
+wait 300
+reboot
+wait 200
+tap HOME
+wait 100
+expect page 0
+expect lfo0 10

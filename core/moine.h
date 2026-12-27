@@ -53,7 +53,7 @@ int moine_theme_pending(void);
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
  * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. Reiniciar (GLO 5 s, "yes") también pide
  * guardar: el estado de partida, sin "SAVED". */
-#define MOINE_SAVE_BYTES 268u
+#define MOINE_SAVE_BYTES 275u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
 void moine_saved(int ok);
@@ -111,6 +111,11 @@ int moine_rec(void);                                 /* 1: grabando en JAM (la l
 int moine_metro(void);                               /* 1: el metrónomo, encendido (GLO mantenido); suena con el patrón */
 int moine_asking(void);                              /* la pregunta de reiniciar (GLO 5 s): 0 no se ve, 1 abierta, 2 yes, 3 no */
 int moine_knob_range(int k, int *lo, int *hi);       /* 1: la rueda 0..3 se repite sola, entre lo y hi (0..100) */
+int moine_page(void);                                /* 1: las ruedas mueven el LFO (botón LFO) */
+int moine_lfo(int k);                                /* lo que mueve el LFO la rueda 0..3, a cada lado: 0..50 */
+int moine_lfo_shape(void);                           /* 0 rampa, 34 triángulo, 66 seno, 100 cuadrado */
+int moine_lfo_div(void);                             /* 0..8: 4, 2 y 1 compases, 1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16 */
+int moine_lfo_phase(void);                           /* 0..350 grados */
 int moine_follow(void);                              /* 1: el cursor de JAM va en marcha (sigue al cabezal) */
 int moine_cursor_view(void);                         /* el paso que enseña el cursor, 1..32 */
 int moine_step_jam(int step);                        /* cuántas notas del paso (1..32) están grabadas en JAM */

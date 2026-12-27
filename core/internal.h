@@ -103,6 +103,7 @@ void dl_arc(float cx, float cy, float rad, float a0, float a1, float width, int 
 void dl_dial(int cx, int cy, int r, int g, int b);
 typedef uint32_t __attribute__((may_alias)) word_t;  /* mirar 4 bytes de una vez */
 void dl_glyph(int slot, int digit, int r, int g, int b);
+void dl_label(int x, const char *s, int r, int g, int b);   /* cifras, '/' y 'T' con la letra del tempo, en su fila */
 void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
 void dl_quiet(int on);                               /* 1: lo que sigue no cuenta para dl_rows (la tira de abajo) */
 void dl_touch(int y0, int y1);                       /* estas filas cambiaron (lo quieto que cambia) */
@@ -157,6 +158,25 @@ void vaiven_stop(void);                              /* y al parar */
 int vaiven_get(int k, int step);                     /* SAVE */
 void vaiven_set(int k, int step, int d);
 int vaiven_range(int k, int *lo, int *hi);            /* la pantalla: 1 si se repite sola, y entre qué valores */
+/* el LFO (lfo.c): mueve solas las ruedas KNOB1-4, con prioridad sobre el vaivén */
+#define LFO_DIVS 9                                   /* las subdivisiones, de lenta a rápida */
+#define LFO_MAX 50                                   /* la cantidad: hasta +-50, la rueda entera */
+#define LFO_TRIANGULO 34                             /* los puntos de la forma (0 rampa, 100 cuadrado) */
+#define LFO_SENO 66
+extern volatile int g_lfo_amt[NKNOBS];               /* 0..LFO_MAX (0: esa rueda, sin LFO) */
+extern volatile int g_lfo_shape, g_lfo_div, g_lfo_phase;   /* 0..100; 0..LFO_DIVS - 1; grados, 0..359 */
+extern volatile float g_lfo_pos;
+extern int g_page;                                   /* lo que mueven las ruedas: PAGE_SOUND o PAGE_LFO (botón LFO) */
+enum { PAGE_SOUND, PAGE_LFO };
+float lfo_wave(float u, int shape);
+float lfo_turn(void);
+float lfo_knob(int k, float v);
+int lfo_range(int k, int *lo, int *hi);
+float lfo_live_ms(float slow);
+void lfo_default(float sample_rate);
+void lfo_play(void);
+void lfo_step(int head);
+void lfo_move(uint32_t n);
 enum { MODE_JAM, MODE_SEQ };                         /* DISENO.md 3: JAM toca; SEQ también escribe */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
 #define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de SEQ, el swing y la batería */

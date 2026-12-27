@@ -226,7 +226,27 @@ void dl_glyph(int slot, int digit, int r, int g, int b)
 {
     const scene_font_slot_t *s = slot_of(slot);
     prim_t *p = add(PR_GLYPH, (float)s->x, (float)s->y, (float)(s->x + s->w - 1), (float)(s->y + s->h - 1), r, g, b, 1.0f);
-    if (p) { p->slot = (uint8_t)slot; p->digit = (uint8_t)digit; }
+    if (p) { p->slot = (uint8_t)slot; p->digit = (uint8_t)digit; p->cx = 0.0f; }
+}
+
+#define LABEL_ADV 8                                  /* lo que avanza cada carácter (el del tempo: 8,25) */
+void dl_label(int x, const char *s, int r, int g, int b)
+{
+    const scene_font_slot_t *f = slot_of(3);         /* (la del primer sitio del swing, corrida) */
+    float y0 = (float)f->y, y1 = (float)(f->y + f->h);
+    for (; *s; s++, x += LABEL_ADV) {
+        float x0 = (float)x;
+        if (*s == '/') {
+            float xy[4] = {x0 + 1.5f, y1 - 0.5f, x0 + 6.5f, y0 + 0.5f};
+            dl_poly(xy, 2, 1.6f, r, g, b, 1.0f);
+        } else if (*s == 'T') {
+            dl_rect(x0 + 1.0f, y0, x0 + 8.0f, y0 + 2.0f, r, g, b);
+            dl_rect(x0 + 3.5f, y0 + 2.0f, x0 + 5.5f, y1, r, g, b);
+        } else {
+            prim_t *p = add(PR_GLYPH, x0, y0, x0 + (float)f->w - 1.0f, y1 - 1.0f, r, g, b, 1.0f);
+            if (p) { p->slot = 3; p->digit = (uint8_t)(*s - '0'); p->cx = (float)(x - f->x); }
+        }
+    }
 }
 
 /* un rectángulo relleno de x0 a x1 y de y0 a y1 (bordes con decimales: suavizados por el área cubierta) */
@@ -595,10 +615,10 @@ static void band_glyph(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
     const scene_font_slot_t *s = slot_of(p->slot);
     const uint8_t *m = s->mask + (uint32_t)p->digit * (uint32_t)(s->w * s->h);
-    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y;
+    int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1, x, y, ox = s->x + (int)p->cx;
     for (y = ya; y <= yb; y++)
         for (x = p->x0; x <= p->x1; x++) {
-            uint32_t v = m[(y - s->y) * s->w + (x - s->x)];
+            uint32_t v = m[(y - s->y) * s->w + (x - ox)];
             if (v)
                 blend(&rgb[((y - y0) * MOINE_W + x) * 3], p, v);
         }

@@ -4,8 +4,6 @@
 //                                        (bold 15px ui-monospace, Consolas, ...) -> core/scene_font.h
 //   node tools/screen_ref.mjs words      las palabras JAM (blanco) y SEQ (rosa) del recuadro de abajo, y SAVED, con la
 //                                        misma letra que el tempo -> core/scene_words.h
-//   node tools/screen_ref.mjs letters    las letras de los nombres de las notas (C, F#...) encima del reloj 4
-//                                        abajo (DISENO.md 4.8), con la letra del tempo -> core/scene_letters.h
 //   node tools/screen_ref.mjs splash     las letras pequeñas de la pantalla de entrada (versión y firma), con la letra
 //                                        del tempo -> core/splash_font.h
 //   node tools/screen_ref.mjs notes      lo mismo con notas (play): cuerda, placa, metal y cristal, unos
@@ -181,9 +179,6 @@ document.getElementById('out').textContent=JSON.stringify(res);
 // Las de la pantalla de entrada: más pequeñas, a un tamaño en el que cada letra avanza justo SPLASH_ADV píxeles
 // (así todas caen en un píxel entero y se ven iguales). El color lo pone quien dibuja.
 const SPLASH_CHARS = "0123456789abcdefghijklmnopqrstuvwxyz._-?", SPLASH_ADV = 7;
-export const LETTERS = "CDEFGAB#";                  // los nombres en inglés, sin octava (Alberto, 22/12/2026)
-function letters() { letterSet(LETTERS, FONT, "SCENE_LETTER", "scene_letters.h", `las letras de los nombres de las notas de la tira de abajo (DISENO.md 4.8, v1.5), con la letra del
- * tempo`, "letters"); }
 function splash() { letterSet(SPLASH_CHARS, null, "SPLASH_LETTER", "splash_font.h", `las letras pequeñas de la pantalla de entrada (la versión y la firma), con la letra
  * del tempo`, "splash"); }
 function letterSet(LETTERS, FONT, NAME, FILE, WHAT, CMD) {
@@ -428,9 +423,8 @@ function compare() {
 if (!CHROME) throw new Error("no encuentro Chrome: pon su ruta en CHROME");
 if (process.argv[2] === "font") font();
 else if (process.argv[2] === "words") words();
-else if (process.argv[2] === "letters") letters();
 else if (process.argv[2] === "splash") splash();
 else if (process.argv[2] === "compare") compare();
 else if (process.argv[2] === "notes") notes();
 else if (process.argv[2] === "hud") hud();
-else console.log("uso: node tools/screen_ref.mjs font | words | letters | splash | compare | notes | hud");
+else console.log("uso: node tools/screen_ref.mjs font | words | splash | compare | notes | hud");

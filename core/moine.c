@@ -82,7 +82,7 @@ static int rec_down, rec_fired, rec_long;            /* REC mantenido: a los REC
                                                       * patrón en marcha borra al paso; en SEQ y parado, a los
                                                       * REC_CLEAR_MS borra todo lo de SEQ */
 static int rec_tape;                                 /* SEQ: el patrón ha sonado con REC pulsado (borra al paso) */
-static int rec_at = -1;                              /* SEQ en marcha: el paso que borra si es un toque; -1: ninguno */
+static int rec_at = -1;                              /* SEQ: el paso que vacía si es un toque; -1: ninguno */
 static int sel_combo;                                /* SEL mantenido y HOME pulsado: no cambia el cursor */
 static uint32_t rec_t0;
 static int rec_t0_ok;
@@ -403,8 +403,10 @@ void moine_button(int btn, int down)
         if (btn == MOINE_BTN_REC) {
             if (g_mode == MODE_JAM && !rec_long)
                 g_rec = !g_rec;                      /* JAM: REC corto = grabar sí / no (mantenido, no) */
-            if (g_mode == MODE_SEQ && !rec_long && rec_at >= 0)   /* SEQ en marcha: un toque, el paso del cursor */
-                g_step[rec_at] = step_clear_layer(g_step[rec_at], 0);
+            /* SEQ: un toque vacía el paso del cursor, también lo grabado en JAM (Alberto, 28/12/2026). En marcha, si no
+             * llegó a borrar al paso; parado, si no llegó a los 3 s (que solo borran lo de SEQ) */
+            if (g_mode == MODE_SEQ && rec_at >= 0 && !(rec_tape ? rec_long : rec_fired))
+                g_step[rec_at] = 0u;
             rec_at = -1;
             rec_down = rec_long = 0;
             g_erase = 0;
@@ -449,10 +451,10 @@ void moine_button(int btn, int down)
     case MOINE_BTN_SEL:
         sel_combo = 0;                               /* (cambia el cursor al soltarlo) */
         break;
-    case MOINE_BTN_REC:                              /* en SEQ, borra lo de SEQ del paso del cursor: parado, ya; en marcha,
-                                                      * al soltar, si fue un toque (mantenido, borra al paso) */
+    case MOINE_BTN_REC:                              /* en SEQ, vacía el paso del cursor, al soltar, si fue un toque (parado, lo de
+                                                      * SEQ ya, al pulsar). Mantenido: en marcha borra al paso; parado, 3 s */
         rec_tape = g_playing;
-        rec_at = g_mode == MODE_SEQ && g_playing ? g_cursor : -1;
+        rec_at = g_mode == MODE_SEQ ? g_cursor : -1;
         if (g_mode == MODE_SEQ && !g_playing)
             g_step[g_cursor] = step_clear_layer(g_step[g_cursor], 0);
         rec_down = 1;                                /* mantenido: lo cuenta moine_frame desde su primer fotograma (el */

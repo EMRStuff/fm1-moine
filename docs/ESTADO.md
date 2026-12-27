@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 27 de diciembre de 2026 · **La v1.10 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 28 de diciembre de 2026 · **La v1.10 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -20,6 +20,7 @@
   - **v1.9.8, instalada:** el metrónomo calla con el patrón parado; las teclas se iluminan con las notas del patrón; un arco fino en cada reloj marca lo que se repite solo; GLO mantenido 5 s pregunta "reset everything?" y KNOB4 contesta (izquierda "yes", derecha "no"). El estado de partida está en un solo sitio (`default_sound` y `default_panel`, `core/moine.c`): las cuatro ruedas al 50 % y 16 pasos. Imagen `moine-1.9.8` (`FM-1_738`).
   - **v1.9.9, instalada:** el corte de un acorde por otro cuesta menos y suena igual (diferencia de -95 dB o menos): las notas que se apagan se calculan con una fórmula corta (`rings_tail`, `core/rings.c`). En el PC, el pico baja de 47 a 38 µs. SEL + HOME enseña también `LCD` (% de la pantalla) y `FPS`, y ya no tapa el icono de la batería. Imagen `moine-1.9.9` (`FM-1_739`).
   - **v1.10, instalada:** la pantalla cuesta en torno a un 40 % menos en el PC, con el mismo dibujo (69 millones de puntos comparados: ninguno cambia más de un matiz, salvo las uniones de líneas largas, que antes se pintaban dos veces). Líneas rectas en un solo tramo, relojes ya calculados y lo negro sin convertir (`core/raster.c`, `moine_band_lcd`). Imagen `moine-1.10` (`FM-1_730`: M-UPGRADE solo ve tres cifras y vuelven a empezar).
+  - **v1.10.1, sin instalar todavía:** en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM. Mantener REC sigue borrando solo lo de SEQ. Fuera los nombres de las notas de encima del reloj de KNOB4. Imagen `moine-1.10.1` (`FM-1_731`).
 - **Medido por Alberto con la v1.10, misma prueba:** `CPU` 31, `MAX` 43, `LCD` 35, `FPS` 21. Quedan cerca de 34 puntos. Los 21 FPS no son falta de potencia: fm1-base llama a la app cada 16 ms y el dibujo pide 40, así que sale cada 48 (3 x 16), siempre igual.
 - **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
 - **Medido por Alberto en su FM-1 (v1.9.8, 27/12/2026):** uso normal, entre 18 y 26 %; acordes de 3 a 200 BPM, máximo 51 %; la animación, bastante fluida. Es la prueba de referencia. Siguen siendo 3 voces: el margen que se gane, para otra cosa, por decidir.
@@ -27,7 +28,7 @@
 - **Pruebas:** motor 534 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable:** `build/imagen/moine-1.10.fwsc` (identidad `FM-1_730011000`), con `tools/imagen.sh`, y `moine-1.10-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_730`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Imagen instalable:** `build/imagen/moine-1.10.1.fwsc` (identidad `FM-1_731011001`), con `tools/imagen.sh`, y `moine-1.10.1-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_731`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 - **Versiones e hitos:** la lista está en `docs/VERSIONES.md`; los archivos, en `versiones/` (solo en este ordenador). Hito 1 = v1.9.6.

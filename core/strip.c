@@ -3,8 +3,6 @@
  *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, 8 juntas en el centro de la
  *     pantalla: las que sobran se apagan desde el final mientras las demás se deslizan; con 32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
  *     es un marco y el cabezal, la casilla iluminada;
- *   - las notas del paso del cursor en inglés y sin octava (C, F#...), encima del 4.º reloj y centradas con él, de
- *     grave (abajo) a aguda (arriba), con la letra del tempo (Alberto, 22/12/2026);
  *   - arriba a la derecha, en la fila del tempo: la CPU del audio (blanco) y la batería (el color del theme), dos barras enanas sin
  *     borde sobre una pista tenue (el color de los relojes); sin dato de batería (USB, la web), un tridente USB enano.
  *     "SAVED" las tapa mientras sale.
@@ -44,13 +42,6 @@
 #define DOT_W 1                                      /* cada puntito: DOT_W x DOT_H píxeles, nítido */
 #define DOT_H 1
 
-/* las notas (DISENO.md v1.6, 4.8): alineadas a la derecha en NOTE_RX (el mismo borde que SAVED), la de abajo con
- * su texto en NOTE_Y (las letras ocupan de NOTE_Y + 1 a NOTE_Y + 10: 12 px por encima del reloj, que empieza en
- * y ~190) y las demás NOTE_PITCH px más arriba cada una */
-#define NOTE_RX 230.0f
-#define NOTE_Y 168
-#define NOTE_PITCH 13
-
 /* las barras de arriba a la derecha, pixel perfect: BAR_W x BAR_H px, acabando en x = 229 (como SAVED); la CPU en
  * y = CPU_Y y la batería en y = BAT_Y, dentro de la fila del tempo (sus cifras: y 10..19) */
 #define BAR_X0 218
@@ -65,7 +56,6 @@ typedef struct {
     int8_t mode, len, cursor, head;
     uint8_t count[SEQ_STEPS];
     uint16_t split, half;                            /* la mitosis y el paso a 8, 0..1000 */
-    char notes[3][8];
 } shown_t;
 static shown_t shown;
 static int shown_ok;
@@ -73,15 +63,6 @@ static float split_x, half_x;                        /* las dos animaciones, 0..
 static uint32_t anim_t;
 
 static float sm(float x) { x = x < 0.0f ? 0.0f : x > 1.0f ? 1.0f : x; return x * x * (3.0f - 2.0f * x); }
-
-static void note_name(int n, char *out)              /* 61 -> "C#": en inglés y sin octava */
-{
-    static const char *const NAME[12] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
-    const char *s = NAME[n % 12];
-    int k = 0;
-    while (*s) out[k++] = *s++;
-    out[k] = 0;
-}
 
 static void bar(int y, int fill, int r, int g, int b)   /* una barra: la pista y, encima, fill píxeles llenos */
 {
@@ -171,8 +152,7 @@ void strip_draw(uint32_t now)
 {
     shown_t s;
     int seq = g_mode == MODE_SEQ, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
-    int len = g_len, head = g_head, i, k, n, notes[3];
-    uint32_t w;
+    int len = g_len, head = g_head, i;
     float split, half, cols, d;
     int ya, yb, gx, cur, nshow;
 
@@ -196,23 +176,9 @@ void strip_draw(uint32_t now)
     s.half = (uint16_t)(half * 1000.0f + 0.5f);
     for (i = 0; i < nshow; i++)
         s.count[i] = (uint8_t)STEP_COUNT(g_step[i]);
-    w = g_step[cur];
-    n = STEP_COUNT(w);
-    for (i = 0; i < n; i++) {                        /* de grave a aguda */
-        int v = STEP_NOTE(w, i), j = i;
-        while (j > 0 && notes[j - 1] > v) { notes[j] = notes[j - 1]; j--; }
-        notes[j] = v;
-    }
-    for (i = 0; i < n; i++)
-        note_name(notes[i], s.notes[i]);
-
     hud_draw();
-    if (!shown_ok || !same(&s, &shown)) {            /* cambió: se envían sus filas (y las de las notas de antes) */
-        int top = STRIP_ROW0, k0;
-        for (k0 = 0; k0 < 3; k0++)
-            if ((s.notes[k0][0] || (shown_ok && shown.notes[k0][0])) && NOTE_Y - NOTE_PITCH * k0 < top)
-                top = NOTE_Y - NOTE_PITCH * k0;
-        dl_touch(top, STRIP_ROW1);
+    if (!shown_ok || !same(&s, &shown)) {            /* cambió: se envían sus filas */
+        dl_touch(STRIP_ROW0, STRIP_ROW1);
         shown = s;
         shown_ok = 1;
     }
@@ -236,9 +202,5 @@ void strip_draw(uint32_t now)
         cell(gx + GRID_PITCH * i, ya, i, s.count[i], i == s.head, COL_ON(i));
 #undef COL_ON
     frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
-
-    /* las notas del paso del cursor, a la derecha, encima de los relojes */
-    for (k = 0; k < n; k++)
-        dl_text_right(NOTE_RX, NOTE_Y - NOTE_PITCH * k, s.notes[k], 255, 255, 255);
     dl_quiet(0);
 }

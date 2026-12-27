@@ -104,10 +104,9 @@ void dl_dial(int cx, int cy, int r, int g, int b);
 typedef uint32_t __attribute__((may_alias)) word_t;  /* mirar 4 bytes de una vez */
 void dl_glyph(int slot, int digit, int r, int g, int b);
 void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b);   /* relleno, bordes suavizados */
-void dl_text_right(float rx, int y, const char *s, int r, int g, int b);    /* letras de las notas, acabando en rx */
 void dl_quiet(int on);                               /* 1: lo que sigue no cuenta para dl_rows (la tira de abajo) */
 void dl_touch(int y0, int y1);                       /* estas filas cambiaron (lo quieto que cambia) */
-void strip_draw(uint32_t now_ms);                    /* la tira de abajo (strip.c): recuadro, grid pequeño y notas */
+void strip_draw(uint32_t now_ms);                    /* la tira de abajo (strip.c): recuadro y grid pequeño */
 void dl_text57(int x, int y, const char *s, int r, int g, int b);
 void dl_rows(int *y0, int *y1);                      /* las filas que ocupa lo dibujado (y1 < y0: nada) */
 void raster_band(int y0, int rows, uint8_t *rgb);    /* rows <= RASTER_ROWS; RGB de 8 bits, solo de */

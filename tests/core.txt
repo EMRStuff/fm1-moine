@@ -736,7 +736,7 @@ key 16 1
 key 16 0
 expect notes5 3
 expect jam5 0
-# en SEQ, REC borra solo lo de SEQ del paso del cursor: una de JAM en el paso 6 se queda
+# en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM (v1.10.1)
 enc 2 1
 key 7 1
 key 7 0
@@ -746,10 +746,26 @@ btn 9 0
 key 0 1
 key 0 0
 expect notes6 2
+expect jam6 1
 btn 11 1
 btn 11 0
-expect notes6 1
+expect notes6 0
+expect jam6 0
+expect notes5 3
+# (otra vez una de JAM en el paso 6, para lo que sigue)
+btn 9 1
+btn 9 0
+btn 1 1
+btn 1 0
+btn 11 1
+btn 11 0
+key 7 1
+key 7 0
 expect jam6 1
+btn 11 1
+btn 11 0
+btn 9 1
+btn 9 0
 # v1.7: mantener REC 3 s en JAM (parado) ya no borra nada, ni cambia la grabación
 btn 9 1
 btn 9 0
@@ -2112,3 +2128,57 @@ btn 7 1
 btn 7 0
 run 50
 expect saved 1
+
+# v1.10.1: en SEQ, el toque de REC, también en marcha y con el paso solo de JAM; mantenido sigue respetando lo de JAM
+reset
+btn 2 1
+btn 2 0
+btn 1 1
+btn 1 0
+btn 11 1
+btn 11 0
+key 7 1
+key 7 0
+enc 2 4
+key 9 1
+key 9 0
+expect jam1 1
+expect jam5 1
+btn 9 1
+btn 9 0
+key 11 1
+key 11 0
+expect notes5 2
+# parado, 3 s: solo lo de SEQ, en todos los pasos; tampoco vacía el del cursor
+btn 11 1
+run 3200
+btn 11 0
+expect notes5 1
+expect jam5 1
+expect jam1 1
+# en marcha, mantenido una vuelta: lo de JAM se queda
+key 11 1
+key 11 0
+expect notes5 2
+btn 10 1
+btn 10 0
+run 100
+btn 11 1
+run 2800
+btn 11 0
+expect notes5 1
+expect jam5 1
+expect jam1 1
+# en marcha, un toque: el paso del cursor, vacío; los demás, igual
+btn 11 1
+run 100
+btn 11 0
+expect notes5 0
+expect jam1 1
+# en JAM, el toque sigue siendo grabar sí / no
+btn 9 1
+btn 9 0
+btn 11 1
+btn 11 0
+expect rec 1
+expect jam1 1

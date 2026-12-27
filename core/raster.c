@@ -13,12 +13,11 @@
 #include "internal.h"
 #include "scene_font.h"
 #include "scene_words.h"
-#include "scene_letters.h"
 #include "splash_font.h"
 #include "logo.h"
 #include "version.h"
 
-enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_CHAR, PR_LOGO, PR_SMALL, PR_DIAL };
+enum { PR_POLY, PR_DISC, PR_ARC, PR_GLYPH, PR_TEXT57, PR_RECT, PR_LOGO, PR_SMALL, PR_DIAL };
 typedef struct {
     uint8_t type, r, g, b;
     uint8_t alpha;                                   /* globalAlpha, 0..255 */
@@ -238,34 +237,6 @@ void dl_rect(float x0, float y0, float x1, float y1, int r, int g, int b)
         return;
     p = add(PR_RECT, x0, y0, x1 - 0.001f, y1 - 0.001f, r, g, b, 1.0f);
     if (p) { p->cx = x0; p->cy = y0; p->rad = x1; p->a0 = y1; }
-}
-
-/* una letra de las notas (scene_letters.h) con su texto empezando en (x, y): devuelve 0 si no la hay */
-static int dl_char(int x, int y, char ch, int r, int g, int b)
-{
-    static const char CH[] = SCENE_LETTER_CHARS;
-    int k;
-    prim_t *p;
-    for (k = 0; CH[k] && CH[k] != ch; k++)
-        ;
-    if (!CH[k])
-        return 0;
-    x += SCENE_LETTER_DX;
-    y += SCENE_LETTER_DY;
-    p = add(PR_CHAR, (float)x, (float)y, (float)(x + SCENE_LETTER_W - 1), (float)(y + SCENE_LETTER_H - 1), r, g, b, 1.0f);
-    if (p) { p->digit = (uint8_t)k; p->cx = (float)x; p->cy = (float)y; }
-    return 1;
-}
-
-/* un texto con las letras de las notas centrado en cx (cada letra en su píxel redondeado) */
-void dl_text_right(float rx, int y, const char *s, int r, int g, int b)
-{
-    int n = 0, i;
-    float x0;
-    while (s[n]) n++;
-    x0 = m_floorf(rx - (float)n * SCENE_LETTER_ADV + 0.5f);   /* (empieza en un píxel entero) */
-    for (i = 0; i < n; i++)
-        dl_char((int)m_floorf(x0 + (float)i * SCENE_LETTER_ADV + 0.5f), y, s[i], r, g, b);
 }
 
 /* ---- la pantalla de entrada ------------------------------------------------------------------------
@@ -702,8 +673,8 @@ static void band_logo(const prim_t *p, int y0, int rows, uint8_t *rgb)
 
 static void band_char(const prim_t *p, int y0, int rows, uint8_t *rgb)
 {
-    const uint8_t *m = p->type == PR_SMALL ? &SPLASH_LETTER[p->digit][0][0] : &SCENE_LETTER[p->digit][0][0];
-    int w = p->type == PR_SMALL ? SPLASH_LETTER_W : SCENE_LETTER_W;
+    const uint8_t *m = &SPLASH_LETTER[p->digit][0][0];
+    int w = SPLASH_LETTER_W;
     int ox = (int)p->cx, oy = (int)p->cy, x, y;
     int ya = p->y0 > y0 ? p->y0 : y0, yb = p->y1 < y0 + rows - 1 ? p->y1 : y0 + rows - 1;
     for (y = ya; y <= yb; y++)
@@ -784,8 +755,7 @@ void raster_band(int y0, int rows, uint8_t *rgb)
         case PR_GLYPH: band_glyph(p, y0, rows, rgb); break;
         case PR_RECT: band_rect(p, y0, rows, rgb); break;
         case PR_LOGO: band_logo(p, y0, rows, rgb); break;
-        case PR_SMALL:
-        case PR_CHAR: band_char(p, y0, rows, rgb); break;
+        case PR_SMALL: band_char(p, y0, rows, rgb); break;
         default: band_text57(p, y0, rows, rgb); break;
         }
     }

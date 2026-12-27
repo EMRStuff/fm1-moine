@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 28 de diciembre de 2026 · **La v1.10 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 28 de diciembre de 2026 · **La v1.11 está instalada en el FM-1 de Alberto** (28/12/2026). Falta subirla a GitHub. La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -20,14 +20,14 @@
   - **v1.9.8, instalada:** el metrónomo calla con el patrón parado; las teclas se iluminan con las notas del patrón; un arco fino en cada reloj marca lo que se repite solo; GLO mantenido 5 s pregunta "reset everything?" y KNOB4 contesta (izquierda "yes", derecha "no"). El estado de partida está en un solo sitio (`default_sound` y `default_panel`, `core/moine.c`): las cuatro ruedas al 50 % y 16 pasos. Imagen `moine-1.9.8` (`FM-1_738`).
   - **v1.9.9, instalada:** el corte de un acorde por otro cuesta menos y suena igual (diferencia de -95 dB o menos): las notas que se apagan se calculan con una fórmula corta (`rings_tail`, `core/rings.c`). En el PC, el pico baja de 47 a 38 µs. SEL + HOME enseña también `LCD` (% de la pantalla) y `FPS`, y ya no tapa el icono de la batería. Imagen `moine-1.9.9` (`FM-1_739`).
   - **v1.10, instalada:** la pantalla cuesta en torno a un 40 % menos en el PC, con el mismo dibujo (69 millones de puntos comparados: ninguno cambia más de un matiz, salvo las uniones de líneas largas, que antes se pintaban dos veces). Líneas rectas en un solo tramo, relojes ya calculados y lo negro sin convertir (`core/raster.c`, `moine_band_lcd`). Imagen `moine-1.10` (`FM-1_730`: M-UPGRADE solo ve tres cifras y vuelven a empezar).
-  - **v1.10.1, sin instalar todavía:** en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM. Mantener REC sigue borrando solo lo de SEQ. Fuera los nombres de las notas de encima del reloj de KNOB4. Las teclas se iluminan solo con el patrón en marcha: Alberto no quiere que enseñen la casilla del cursor en parado. Imagen `moine-1.10.1` (`FM-1_731`).
-  - **v1.11, sin instalar todavía:** el LFO (`core/lfo.c`, DISENO.md 5.2) y el volumen de salida, 3 dB más (`OUT_LEVEL`). Con el LFO rápido, el reparto de los parciales daba chasquidos; ahora va en rampa (`rings_resonator_glide`). SAVE pasa a la versión 5: una versión anterior de Moine no entiende lo que guarde esta y arrancaría vacía. Imagen `moine-1.11` (`FM-1_732`).
+  - **v1.10.1 (va dentro de la v1.11):** en SEQ, un toque de REC vacía el paso del cursor, también lo grabado en JAM. Mantener REC sigue borrando solo lo de SEQ. Fuera los nombres de las notas de encima del reloj de KNOB4. Las teclas se iluminan solo con el patrón en marcha: Alberto no quiere que enseñen la casilla del cursor en parado. Imagen `moine-1.10.1` (`FM-1_731`).
+  - **v1.11, instalada:** el LFO (`core/lfo.c`, DISENO.md 5.2) el volumen de salida, 3 dB más (`OUT_LEVEL`), y un theme nuevo, dorado `#E6AC27` (GLO: azul → rosa → dorado). Con el LFO rápido, el reparto de los parciales daba chasquidos; ahora va en rampa (`rings_resonator_glide`). SAVE pasa a la versión 5: una versión anterior de Moine no entiende lo que guarde esta y arrancaría vacía. Imagen `moine-1.11` (`FM-1_732`).
 - **Los siguientes, los efectos de FX:** cuatro, uno por rueda; Alberto lo está pensando. Propuestos: Canto, Rebote, Revés y Cuenco (en la reserva: Escalera, Raíz y Deshielo). Rebote y Revés, unos 100 KB de RAM: necesitan su visto bueno.
 - **Medido por Alberto con la v1.10, misma prueba:** `CPU` 31, `MAX` 43, `LCD` 35, `FPS` 21. Quedan cerca de 34 puntos. Los 21 FPS no son falta de potencia: fm1-base llama a la app cada 16 ms y el dibujo pide 40, así que sale cada 48 (3 x 16), siempre igual.
 - **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
 - **Medido por Alberto en su FM-1 (v1.9.8, 27/12/2026):** uso normal, entre 18 y 26 %; acordes de 3 a 200 BPM, máximo 51 %; la animación, bastante fluida. Es la prueba de referencia. Siguen siendo 3 voces: el margen que se gane, para otra cosa, por decidir.
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
-- **Pruebas:** motor 610 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
+- **Pruebas:** motor 611 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
 - **Imagen instalable:** `build/imagen/moine-1.11.fwsc` (identidad `FM-1_732011100`), con `tools/imagen.sh`, y `moine-1.11-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_732`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
@@ -37,7 +37,7 @@
 
 ## 2. A medias o falla
 
-- **Cifras del firmware (v1.11):** flash 146,0 KB (25,7 %; **+11,7 % desde lo aceptado: AVISO, falta el visto bueno de Alberto**), RAM 224,7 KB (49,3 %), audio 55 % de h1.
+- **Cifras del firmware (v1.11):** flash 146,0 KB (25,7 %), RAM 224,7 KB (49,3 %), audio 61 % de h1. Aceptadas por Alberto el 28/12/2026: son la nueva referencia.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 

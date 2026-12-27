@@ -83,8 +83,8 @@ Herramientas:
   (peor bloque) del audio, en % del tiempo del bloque, medido por `app/app.c` con `plat_ticks24`. `MAX` en
   naranja a partir del 70 %.
 
-Cifras aceptadas (2026-12-23, v1.7 + filtro del cristal): flash 133 872 B (23,0 %), RAM 226 308 B (48,5 %),
-audio = 65,6 % de la media de h1 (la fuente es `perf/budget.json`). Ojo: h1 mide con mucho ruido en este PC
+Cifras aceptadas (2026-12-28, v1.11): flash 149 504 B (25,7 %), RAM 230 088 B (49,3 %),
+audio = 60,9 % de la media de h1 (la fuente es `perf/budget.json`). Ojo: h1 mide con mucho ruido en este PC
 (41-50 µs); para ver si un cambio gasta más, comparar el programa de antes y el de ahora en la misma tanda.
 
 ## Organización del proyecto (como h1)
@@ -158,7 +158,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - **Versiones e hitos** (pedido por Alberto, 2026-12-27): cada imagen que se instala lleva un número nuevo, se guarda con
   `tools/archivar.sh X.Y.Z` en `versiones/` (fuera de git; nunca se reemplaza ni se borra) y se apunta en `docs/VERSIONES.md` con
   una línea sencilla. Los hitos los decide Alberto; llevan ⭐ y una etiqueta de git (`hito-1` = v1.9.6).
-- v1.10 (2026-12-27), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
+- v1.11 (2026-12-28), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
   tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
   `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).
   En el FM-1, `lcd_blit` vuelve antes de acabar de enviar: no tocar esa memoria (prueba `tests/pantalla_dma.c`; el simulador no lo ve).

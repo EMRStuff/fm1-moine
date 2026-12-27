@@ -41,7 +41,7 @@ void moine_toast(const char *text);                  /* un mensaje corto del por
 void moine_splash(void);
 int moine_splash_now(void);                          /* 1: se ve (o se va a ver) la de entrada */
 
-/* el theme (los colores, core/theme.h): 0 azul (el de partida), 1 rosa. Un toque de GLO pasa al siguiente. Se guarda solo, sin
+/* el theme (los colores, core/theme.h): 0 azul (el de partida), 1 rosa, 2 dorado. Un toque de GLO pasa al siguiente. Se guarda solo, sin
  * SAVE: moine_theme_pending da el número que hay que guardar (una vez, cuando se deja de tocar GLO) o -1. Al
  * encender, después de moine_init, el port le da el guardado a moine_theme_set (si no vale, no cambia nada). */
 int moine_theme(void);

@@ -1499,6 +1499,11 @@ btn 9 0
 expect theme 1
 btn 5 1
 btn 5 0
+expect theme 2
+run 200
+shot theme_dorado
+btn 5 1
+btn 5 0
 expect theme 0
 run 1800
 reboot

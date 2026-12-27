@@ -27,7 +27,7 @@
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
  *                     rec (1: grabando en JAM), follow (1: el cursor de JAM en marcha), view (el paso que enseña el
  *                     cursor, 1..32), jamP (cuántas notas del paso P están grabadas en JAM),
- *                     theme (0 azul, 1 rosa), splash (1: se ve la pantalla de entrada),
+ *                     theme (0 azul, 1 rosa, 2 dorado), splash (1: se ve la pantalla de entrada),
  *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
  *                     page (1: la página del LFO), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato

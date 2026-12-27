@@ -27,11 +27,22 @@ Está en `build/`, que no se sube a GitHub. En el otro ordenador hay que prepara
 | Archivo | Qué es |
 |---|---|
 | `build/imagen/moine-1.9.fwsc` | Moine v1.9 (identidad `FM-1_73010900`). La crea y la ensaya `tools/imagen.sh`; su huella está al lado, en `moine-1.9.sha256` |
+| `build/imagen/moine-1.9-mupgrade.fwsc` | Lo mismo, para el programa oficial **M-UPGRADE**. Solo cambia el nombre que lee el programa (`FM-1_730`); lo que llega al aparato es idéntico |
 | `build/instalador/FM-1-V16.fwsc` | El firmware de fábrica V16 de M-VAVE (comprobado: SHA-256 `d017fb65…`) |
 | `build/instalador/FM-1-V15.fwsc` | El de fábrica V15 (comprobado: SHA-256 `db1642b2…`) |
 | `build/instalador/env/` | Python 3.12 con mido 1.3.3 y python-rtmidi 1.5.8 (las versiones de fm1-base, comprobadas por su huella) |
 
-## Instalar (en PowerShell, desde la carpeta `fm1-moine`)
+## Opción A: instalar con M-UPGRADE (3.11, el programa oficial)
+
+**Paso 1. Ver si acepta el archivo, con el FM-1 DESCONECTADO.** Abre M-UPGRADE y elige `build\imagen\moine-1.9-mupgrade.fwsc`. Tiene que decir `Firmware ready: FM-1_730`. Si lo rechaza, no fuerces nada: usa la opción B.
+
+**Paso 2. Instalar** (después de la copia de seguridad). Conecta el FM-1, espera a que aparezca e inicia la actualización. No actives "Force upgrade". No toques el cable hasta que diga `Upgrade complete. Verified FM-1_730`.
+
+**Paso 3.** El de la primera vez que arranca, más abajo.
+
+M-UPGRADE solo ve `FM-1_730` en cualquier Moine 1.x o posterior: con una versión nueva puede decir que ya está instalada.
+
+## Opción B: instalar con el instalador de fm1-base (en PowerShell, desde la carpeta `fm1-moine`)
 
 **Paso 1. Que el ordenador vea el FM-1.** Este paso no escribe nada:
 

@@ -51,7 +51,7 @@ int moine_theme_pending(void);
 /* SAVE (DISENO.md 1): un solo hueco. Al pulsar SAVE, moine_save_pending da 1 (una vez); el port guarda los
  * MOINE_SAVE_BYTES de moine_save_get donde pueda (el FM-1, en su memoria flash) y llama a moine_saved(1): la
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
- * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y SEQ. */
+ * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. */
 #define MOINE_SAVE_BYTES 172u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */

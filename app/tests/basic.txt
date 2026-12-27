@@ -8,10 +8,7 @@ shot boot.png
 tap HOME
 wait 100
 expect splash 0
-# al encender, SEQ (Alberto, 22/12/2026); las teclas de las pruebas del sonido, en JAM (no escriben)
-expect mode 1
-tap SEQ
-wait 30
+# al encender, JAM (Alberto, 27/12/2026): las teclas suenan y no escriben
 expect mode 0
 expect volume 50
 # MASTER: el simulador de fm1-base la mueve; la app se la pasa al motor
@@ -43,9 +40,6 @@ tap HOME
 wait 30
 expect debug 0
 expect octave 0
-expect mode 1
-tap SEQ
-wait 30
 expect mode 0
 # SEL + HOME: el modo de depuración, con la CPU del audio medida por app.c
 press SEL
@@ -111,7 +105,7 @@ tap PLAY
 wait 30
 expect playing 0
 # SAVE con la memoria flash de verdad del simulador (DISENO.md 1): "SAVED"; al volver a encender (reboot: la flash
-# se queda) vuelven el patrón, el largo, el tempo y el swing, en SEQ y parado
+# se queda) vuelven el patrón, el largo, el tempo y el swing, en JAM y parado
 tap SAVE
 wait 100
 expect saved 1
@@ -124,9 +118,12 @@ expect notes1 1
 expect length 32
 expect tempo 110
 expect swing 20
-expect mode 1
+expect mode 0
 expect playing 0
 expect cursor 1
+tap SEQ
+wait 30
+expect mode 1
 # mantener REC 3 s en SEQ: todo lo escrito en SEQ, sin tocar lo guardado
 press REC
 wait 3200
@@ -140,8 +137,6 @@ tap HOME
 wait 30
 expect notes1 1
 # v1.6: en JAM, REC enciende la grabación; con el cursor fijo, la tecla se graba en el paso del cursor al soltarla
-tap SEQ
-wait 30
 expect mode 0
 expect follow 1
 tap SEL

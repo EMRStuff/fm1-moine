@@ -48,7 +48,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **JAM:** tocar, y grabar al vuelo con REC (ver 4.6).
 - **SEQ:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
 - **Dos capas en el mismo patrón** (v1.6): lo escrito en SEQ y lo grabado en JAM. Suenan igual y en pantalla no se distinguen, pero se borran por separado: lo que se hace en JAM nunca toca lo de SEQ, y al revés.
-- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: SEQ (decidido por Alberto el 22/12/2026).
+- El botón SEQ (antes "Modo") cambia entre JAM y SEQ. Al encender: siempre JAM (decidido por Alberto el 27/12/2026; antes, SEQ). Lo primero que apetece es tocar, y en SEQ las pruebas se quedaban escritas y llenaban el paso en 3 notas.
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
 - JAM y SEQ se ven igual. Solo cambia el recuadro: "JAM" en blanco o "SEQ" en el color del theme (ver 7). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
@@ -85,7 +85,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - **En SEQ, siempre fijo:** nunca avanza solo; solo lo mueve la rueda PRESETS, con el patrón sonando o parado.
 - **En JAM, SEL lo cambia** entre fijo (lo mueve PRESETS, como en SEQ) y **en marcha** (sigue al cabezal; PRESETS no hace nada). No hay más aviso en pantalla: se ve si el cursor se mueve o no. En SEQ, SEL no hace nada.
 - **Al entrar en JAM, el cursor siempre va en marcha**, aunque antes se dejara fijo: así no hay que recordar cómo quedó. JAM = el tiempo, SEQ = tu cursor (decidido por Alberto el 27/12/2026). Si se fija con SEL, dura hasta salir de JAM. El cursor fijo es uno solo para JAM y SEQ: al pasar de JAM en marcha a SEQ, el cursor vuelve al último paso donde se dejó a mano.
-- Al encender (en SEQ) está fijo, en el paso 1.
+- Al encender, en JAM y en marcha. El cursor fijo, el de SEQ, está en el paso 1.
 
 ### 4.5 Escribir en SEQ
 - Un gesto = desde la primera tecla pulsada hasta soltar todas. Todo lo pulsado en un gesto es un solo acorde.
@@ -121,7 +121,7 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 ### 4.9 Al encender
 - Si hay algo guardado: el patrón, el largo, el sonido, el tempo y el swing tal como se guardaron, y el patrón parado.
 - Si no: patrón vacío, largo 16, tempo 100, swing 0 y el sonido de partida.
-- Siempre: parado, cursor fijo en el paso 1, octava 0, modo SEQ, sin grabar.
+- Siempre: parado, modo JAM con el cursor en marcha, el cursor fijo en el paso 1, octava 0, sin grabar.
 
 ### 4.10 Fuera de v1
 - Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, varios patrones o espacios de guardado, escalas, copiar y pegar pasos.

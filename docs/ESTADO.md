@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 27 de diciembre de 2026 · **La v1.9 está instalada en el FM-1 de Alberto** (con M-UPGRADE, el 27/12/2026): arranca y suena; la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 27 de diciembre de 2026 · **La v1.9.2 está instalada en el FM-1 de Alberto** (27/12/2026). La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -10,9 +10,10 @@
   - **Cursor de JAM:** al entrar en JAM siempre sigue el tiempo. SEL lo fija, pero solo hasta salir de JAM.
   - **Grid de 8 pasos:** 8 casillas juntas y centradas; la cola se apaga al pasar de 16 a 8.
   - **Vaivén de KNOB3 (Mano):** ir y volver con el patrón en marcha se repite solo en cada vuelta; dejar la rueda en un sitio es una decisión y manda. Parado no se borra. SAVE lo guarda.
-  - **v1.9.1, sin instalar todavía:** arreglo de la pantalla rota. La franja que se estaba enviando se dibujaba encima (`app/app.c`); ahora hay dos memorias por turnos. Prueba nueva, `tests/pantalla_dma.c`: antes fallaban 400 fotogramas de 400, ahora ninguno. Imagen `moine-1.9.1-mupgrade.fwsc` (`FM-1_731`).
+  - **v1.9.1:** arreglo de la pantalla rota. La franja que se estaba enviando se dibujaba encima (`app/app.c`); ahora hay dos memorias por turnos. Prueba nueva, `tests/pantalla_dma.c`: antes fallaban 400 fotogramas de 400, ahora ninguno.
+  - **v1.9.2:** al encender, siempre JAM (sin grabar y con el cursor en marcha). Imagen `moine-1.9.2` (`FM-1_732`).
 - **Hasta la v1.8:** sonido completo, pantalla única, JAM/SEQ, SAVE, grabar en JAM, cristal sin chirrido, Espacio con Calor y caída de tono.
-- **Pruebas:** motor 361 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
+- **Pruebas:** motor 376 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con la imagen definitiva de la v1.9 sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
 - **Imagen instalable creada:** `build/imagen/moine-1.9.fwsc` (identidad `FM-1_73010900`), con `tools/imagen.sh`, y `moine-1.9-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_730`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
@@ -33,5 +34,5 @@
 
 ## 4. Siguiente paso recomendado
 
-1. Con un «sí» de Alberto en ese momento: instalar la v1.9.1 con M-UPGRADE (`docs/INSTALAR.md`, opción A) y ver si la pantalla sale bien.
+1. Que Alberto confirme si la pantalla de la v1.9.2 sale bien en el aparato.
 2. Medir el procesador en el aparato (SEL + HOME: `CPU` y `MAX`), sin tocar nada y con patrón y tres notas a la vez.

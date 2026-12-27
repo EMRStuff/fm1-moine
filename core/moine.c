@@ -180,7 +180,7 @@ uint32_t moine_gain_q12(uint32_t pos)                /* la curva de fm1-base (AP
     return pos * pos >> 12;
 }
 
-/* ---- al encender (DISENO.md 4.9): modo SEQ --------------------------------------------------- */
+/* ---- al encender (DISENO.md 4.9): modo JAM --------------------------------------------------- */
 static uint32_t sample_rate_u = 44100u;
 static void seq_audio_reset(void);
 
@@ -192,12 +192,13 @@ void moine_init(uint32_t sample_rate)
     for (i = 0; i < SEQ_STEPS; i++)
         g_step[i] = 0;
     g_len = 16; g_bpm = 100; g_swing = 0; g_playing = 0; g_head = -1;
-    g_cursor = 0; g_mode = MODE_SEQ; g_octave = 0;
+    g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
     save_pending = rec_down = rec_fired = rec_long = sel_combo = 0;
-    g_rec = g_follow = g_erase = 0;
+    g_rec = g_erase = 0;
+    g_follow = 1;                                    /* en JAM, el cursor sigue el tiempo */
     g_theme = THEME_DEFAULT;                         /* (el port da el guardado: moine_theme_set) */
     theme_changed = theme_t0_ok = 0;
-    g_saved_until = 0;   /* al encender, SEQ (Alberto, 22/12/2026) */
+    g_saved_until = 0;
     for (i = 0; i < NKNOBS; i++)
         g_knob[i] = KNOB_START[i];                   /* al encender, siempre el sonido de partida */
     mano_clear();

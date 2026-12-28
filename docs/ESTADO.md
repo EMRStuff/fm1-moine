@@ -1,6 +1,6 @@
 # Estado de Moine
 
-**Fecha:** 28 de diciembre de 2026 · **La v1.12 está instalada en el FM-1 de Alberto** (28/12/2026) y todo está subido a GitHub. La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
+**Fecha:** 28 de diciembre de 2026 · **La v1.12.2 está instalada en el FM-1 de Alberto** (28/12/2026) y todo está subido a GitHub. La v1.9, instalada antes, arrancaba y sonaba, pero la pantalla salía rota. (El estado más detallado de días anteriores está en el historial de git de este archivo.)
 
 ## 1. Hecho y funciona (en el simulador)
 
@@ -24,7 +24,8 @@
   - **v1.11, instalada:** el LFO (`core/lfo.c`, DISENO.md 5.2) el volumen de salida, 3 dB más (`OUT_LEVEL`), y un theme nuevo, dorado `#E6AC27` (GLO: azul → rosa → dorado). Con el LFO rápido, el reparto de los parciales daba chasquidos; ahora va en rampa (`rings_resonator_glide`). SAVE pasa a la versión 5: una versión anterior de Moine no entiende lo que guarde esta y arrancaría vacía. Imagen `moine-1.11` (`FM-1_732`).
   - **v1.11.1 (va dentro de la v1.12):** retoques del LFO pedidos por Alberto: forma solo de seno a cuadrado (10 clics), SELECT = subdivisión, ALGORITHM = fase, las agujas se mueven como suena y con la punta en el color del theme, y la curva pequeña a la derecha. SAVE pasa a la versión 6 (carga también lo de la v1.11). Imagen `moine-1.11.1` (`FM-1_733`).
   - **v1.12, instalada:** SEQ pasa a llamarse CUR y desaparecen las dos capas del patrón: los dos modos suman (3 notas por paso) y borran lo mismo. REC mantenido en marcha arrastra el borrado en los dos; el toque de REC vacía la casilla del cursor solo en CUR. HOME lleva a la pantalla del sonido. La cantidad del LFO va de 5 en 5 (10 clics). Imagen `moine-1.12` (`FM-1_734`).
-  - **v1.12.1, sin instalar todavía:** el LFO se descolocaba del patrón al cambiar el largo (EDIT) en marcha, hasta el siguiente Play; arreglado (`lfo_step`). La aguja de una rueda con LFO iba tarde y recorría solo parte del arco (con la negra, el 41 %); ahora va sin suavizar. Duda para Alberto: el vaivén estéreo de Espacio (`MOVE_HZ`, 5,9 s) no sigue el tempo ni se reinicia con Play. Imagen `moine-1.12.1` (`FM-1_735`).
+  - **v1.12.1 (va dentro de la v1.12.2):** el LFO se descolocaba del patrón al cambiar el largo (EDIT) en marcha, hasta el siguiente Play; arreglado (`lfo_step`). La aguja de una rueda con LFO iba tarde y recorría solo parte del arco (con la negra, el 41 %); ahora va sin suavizar. Imagen `moine-1.12.1` (`FM-1_735`).
+  - **v1.12.2, instalada:** Espacio (KNOB4) ya no se mueve solo, por decisión de Alberto: tardaba 5,9 s y no seguía al patrón. Solo cambia si se gira, con su vaivén o con el LFO. El fundamental queda quieto en el centro; de media, izquierda y derecha pesan casi igual (0,6 dB), pero según el Golpe un sonido puede pesar más a un lado. Imagen `moine-1.12.2` (`FM-1_736`).
 - **Los siguientes, los efectos de FX:** cuatro, uno por rueda; Alberto lo está pensando. Propuestos: Canto, Rebote, Revés y Cuenco (en la reserva: Escalera, Raíz y Deshielo). Rebote y Revés, unos 100 KB de RAM: necesitan su visto bueno.
 - **Medido por Alberto con la v1.10, misma prueba:** `CPU` 31, `MAX` 43, `LCD` 35, `FPS` 21. Quedan cerca de 34 puntos. Los 21 FPS no son falta de potencia: fm1-base llama a la app cada 16 ms y el dibujo pide 40, así que sale cada 48 (3 x 16), siempre igual.
 - **Medido por Alberto con la v1.9.9, misma prueba:** `CPU` 31, `MAX` 40, `LCD` 45, `FPS` 21, estable mucho rato. Lo que más gasta es la pantalla. Está contento con cómo fluye y se ve: no reducir la calidad.
@@ -33,14 +34,14 @@
 - **Pruebas:** motor 628 comprobaciones, 0 fallos; `app/` y web, bien. La web, probada por primera vez en un Chrome de verdad.
 - **Prueba nueva, `tests/tortura.sh`:** todo al azar y datos guardados corruptos, sin fallos.
 - **Instalación ensayada en un chip simulado,** con cada imagen, sobre los V15 y V16 de fábrica: bien, sin tocar el arranque ni escribir fuera de sitio.
-- **Imagen instalable:** `build/imagen/moine-1.12.1.fwsc` (identidad `FM-1_735011201`), con `tools/imagen.sh`, y `moine-1.12.1-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_735`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
+- **Imagen instalable:** `build/imagen/moine-1.12.2.fwsc` (identidad `FM-1_736011202`), con `tools/imagen.sh`, y `moine-1.12.2-mupgrade.fwsc`, la misma con el nombre corto (`FM-1_736`) que pide el programa oficial M-UPGRADE. No se suben a GitHub: en el otro ordenador, volver a crearla.
 - **Autor `mxnk.mxnk`, licencia MIT** (`LICENSE`), créditos en `CREDITOS.md`, y la v1.9 apuntada en `DISENO.md`.
 
 - **Versiones e hitos:** la lista está en `docs/VERSIONES.md`; los archivos, en `versiones/` (solo en este ordenador). Hito 1 = v1.9.6.
 
 ## 2. A medias o falla
 
-- **Cifras del firmware (v1.12):** flash 145,1 KB (25,5 %), RAM 224,7 KB (49,3 %), audio 61 % de h1. Aceptadas por Alberto el 28/12/2026: son la nueva referencia.
+- **Cifras del firmware (v1.12.2):** flash 144,9 KB (25,5 %), RAM 224,7 KB (49,3 %), audio 58 % de h1. Por debajo de lo aceptado por Alberto (v1.11).
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 
@@ -52,6 +53,6 @@
 
 ## 4. Siguiente paso recomendado
 
-1. Alberto prueba la v1.12 en el aparato: el LFO (y si le basta ir de 5 en 5), CUR y JAM borrando lo mismo, el theme dorado y el volumen nuevo, con cascos.
+1. Alberto prueba la v1.12.2 en el aparato: si después de tocar un rato todo sigue a tiempo, cómo suena Espacio quieto (con cascos), el LFO (y si le basta ir de 5 en 5), CUR y JAM borrando lo mismo, el theme dorado y el volumen nuevo, con cascos.
 2. Medir con SEL + HOME el caso más duro: LFO en las cuatro ruedas a semicorcheas, acordes de 3 a 200 BPM. En la v1.10, sin LFO: CPU 31, MAX 43, LCD 35, FPS 21.
 3. Alberto elige los cuatro efectos de FX (uno por rueda). Se le ofreció preparar audios de los siete, sin tocar el programa. Hacerlos de uno en uno, midiendo.

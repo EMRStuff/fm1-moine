@@ -37,7 +37,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Digital, cálido y limpio. Sin FM, sin filtro analógico clásico, sin granular ni lo-fi. La única saturación es el **Calor** de Espacio (ver 5.1): cálida y gorda, sin que se note la distorsión (decidido por Alberto el 23/12/2026).
 - **Todo con curvas** (decidido por Alberto el 23/12/2026): ningún mando enciende ni apaga nada de golpe. Cada cosa que mueve una rueda entra y sale siguiendo una curva suave, sin tramos que se oigan.
 - **Estéreo.** El objeto se abre en estéreo con el truco de Rings: la mitad de los parciales va a un lado y la otra mitad al otro.
-- **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se abre y se mueve (ver Espacio).
+- **Sin reverb.** El espacio fijo se quita del todo (decidido por Alberto el 21/12/2026) porque no cabe en el chip. La sensación de espacio sale del estéreo que se abre (ver Espacio).
 - Polifonía: 3 voces. Subir a 4 solo si el chip aguanta.
 - Si faltan voces, abre paso lo último (ver 4.7): se corta la nota que empezó a sonar antes y la nueva siempre suena. **Cuando se corta una nota, se apaga en pocos milisegundos, nunca de golpe, para que no se oiga un clic.**
 - **Misma nota otra vez:** si suena una nota que ya está sonando, se vuelve a golpear la misma voz sin cortar su resonancia. El golpe nuevo se suma, como en una campana de verdad. Vale en el patrón y en directo.
@@ -206,11 +206,12 @@ Plaits excita y Rings resuena. De Plaits se usa un motor: Filtered noise, que es
 
 **Espacio (KNOB4): dónde está.** Sustituye a Brasa (decidido por Alberto el 23/12/2026). Se quitan las chispas y las cuerdas simpáticas.
 - Izquierda: **cerca y caliente.** Mono y delante, con el máximo de **Calor**: el sonido cálido y gordo, sin que se note la distorsión.
-- Al subir, a la vez y con curvas: el estéreo se abre y se mueve despacio (la Position de Rings animada lentamente y el fundamental yendo de un lado a otro), y el Calor baja.
+- Al subir, a la vez y con curvas: el estéreo se abre y el Calor baja.
+- **No se mueve solo:** funciona igual que las otras tres ruedas. Solo cambia si se gira, con su vaivén o con el LFO (decidido por Alberto el 28/12/2026; antes tenía un movimiento propio de 5,9 s que no seguía al patrón).
 - Derecha: **lejos, abierto y limpio.** El estéreo, abierto del todo; sin Calor.
 - Así, en los momentos de más espacio el sonido es el menos caliente.
 - El final del recorrido queda libre: más adelante se decide si se añade algo más (ver 9).
-- No hay reverb: el estéreo que se mueve es lo que da la sensación de espacio.
+- No hay reverb: el estéreo que se abre es lo que da la sensación de espacio.
 
 **Sonido de partida:** las cuatro ruedas al 50 % (decidido por Alberto el 27/12/2026).
 

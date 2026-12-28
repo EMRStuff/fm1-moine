@@ -158,7 +158,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 - **Versiones e hitos** (pedido por Alberto, 2026-12-27): cada imagen que se instala lleva un número nuevo, se guarda con
   `tools/archivar.sh X.Y.Z` en `versiones/` (fuera de git; nunca se reemplaza ni se borra) y se apunta en `docs/VERSIONES.md` con
   una línea sencilla. Los hitos los decide Alberto; llevan ⭐ y una etiqueta de git (`hito-1` = v1.9.6).
-- v1.12 (2026-12-28), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
+- v1.12.2 (2026-12-28), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
   tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
   `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).
   En el FM-1, `lcd_blit` vuelve antes de acabar de enviar: no tocar esa memoria (prueba `tests/pantalla_dma.c`; el simulador no lo ve).

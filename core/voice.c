@@ -35,13 +35,6 @@
 #define WIDTH_CERRADO 0.0f                           /* la apertura con Espacio a 0 (0: mono, delante) */
 #define WIDTH_ABIERTO 0.9f                           /* y a 100 (1: impares solo a la izquierda, pares solo a la
                                                       * derecha; el fundamental, solo por un lado) */
-#ifndef MOVE_DEPTH
-#define MOVE_DEPTH 0.10f                             /* cuánto se mueve la Position de Rings (abierto del todo) */
-#endif
-#ifndef PAN_MOVE
-#define PAN_MOVE 0.35f                               /* cuánto va y viene el fundamental de un lado a otro (0,5: del todo) */
-#endif
-#define MOVE_HZ 0.17f                                /* a qué velocidad (vueltas por segundo); cada voz, desfasada */
 #ifndef CALOR_DRIVE
 #define CALOR_DRIVE 1.5f                             /* el Calor a tope: la señal entra x(1 + esto) en la curva suave
                                                       * (los picos, ~-3 dB, se redondean; lo flojo, igual) */
@@ -169,11 +162,10 @@ static rings_string_t strings[NVOICES + 1];
 static float sample_rate = 44100.0f;
 static uint32_t clock_age;
 static float live_left;                              /* muestras hasta el próximo reajuste de las notas vivas */
-static float move_phase;                             /* Espacio: el movimiento lento del estéreo (0..1) */
 static float width_now;                              /* la apertura del estéreo de ahora (se acerca bloque a bloque) */
 static float cal_c, cal_d, cal_b, cal_off, cal_nrm;  /* el Calor de ahora (ver calor_set) */
 
-/* Espacio, 0..1: cuánto abierto (y movido), con una curva que sube rápido al principio, y cuánto Calor (al revés) */
+/* Espacio, 0..1: cuánto abierto, con una curva que sube rápido al principio, y cuánto Calor (al revés) */
 static float espacio(void) { return knob_now(K_ESPACIO) * 0.01f; }
 static float espacio_open(void) { float x = espacio(); return x * (2.0f - x); }
 static float calor(void) { return 1.0f - espacio(); }
@@ -223,7 +215,6 @@ void voices_init(uint32_t sr)
     sample_rate = (float)sr;
     clock_age = 0;
     live_left = 0.0f;
-    move_phase = 0.0f;
     width_now = lerp(WIDTH_CERRADO, WIDTH_ABIERTO, espacio_open());
     calor_set(calor(), &cal_c, &cal_d, &cal_b, &cal_off, &cal_nrm);
     for (v = 0; v < NVOICES; v++) {
@@ -378,7 +369,6 @@ static void apply(voice_t *p, uint32_t glide)        /* glide: en cuántas muest
 {
     float bright = m_clampf(p->sm_bright * (TAIL_BRIGHT + (1.0f - TAIL_BRIGHT) * p->tail), 0.05f, 0.95f);
     int32_t i;
-    float mv = espacio_open() * m_sinf(2.0f * M_PI_F * (move_phase + (float)(p - voice) * (1.0f / 3.0f)));
     p->bend = p->sm_drop * p->tens * p->tens;        /* la caída de tono: con la fuerza de la vibración, al cuadrado */
     p->res.frequency = 440.0f * semitones_to_ratio((float)p->note - 69.0f + p->bend) / sample_rate;
     p->gain = OUT_GAIN * p->sm_level;
@@ -391,7 +381,7 @@ static void apply(voice_t *p, uint32_t glide)        /* glide: en cuántas muest
         c->dispersion = p->sm_structure;
         c->brightness = bright;
         c->damping = lf;
-        c->position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);   /* Espacio: el punto se mueve */
+        c->position = m_clampf(p->sm_position, 0.02f, 0.98f);
         lf *= 2.0f - lf;                             /* lo que dura (el RT60 de Rings): la cola, al mismo paso */
         p->tail_c = coef(0.07f * semitones_to_ratio(lf * 96.0f) * 0.05f);
         return;
@@ -399,11 +389,8 @@ static void apply(voice_t *p, uint32_t glide)        /* glide: en cuántas muest
     p->res.structure = m_clampf(p->sm_structure, 0.0f, 0.99f);
     p->res.brightness = bright * bright;             /* (Rings le pasa el brillo al cuadrado) */
     p->res.damping = m_clampf(p->sm_damping, 0.0f, 0.995f);
-    /* Espacio: la Position se mueve despacio alrededor de la del Golpe (cada voz, a un tercio de vuelta de la otra):
-     * cambia qué parciales suenan, y con ellos el reparto entre izquierda (impares) y derecha (pares) */
-    p->res.position = m_clampf(p->sm_position + MOVE_DEPTH * mv, 0.02f, 0.98f);
-    /* y el fundamental (que la Position no mueve) va y viene */
-    rings_resonator_glide(&p->res, 0.5f + PAN_MOVE * mv, glide);
+    p->res.position = m_clampf(p->sm_position, 0.02f, 0.98f);
+    rings_resonator_glide(&p->res, 0.5f, glide);     /* el fundamental, en el centro: Espacio no se mueve solo (v1.12.2) */
     p->lp_on = p->sm_glass > 0.002f;
     if (p->lp_on) {                                  /* el paso bajo del cristal: el corte, con la nota */
         float f0 = p->res.frequency * sample_rate, g = knob_now(K_GOLPE) * 0.01f;
@@ -786,9 +773,6 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n)
     uint32_t i;
     for (i = 0; i < n; i++)
         odd[i] = even[i] = 0.0f;
-    move_phase += MOVE_HZ * (float)n / sample_rate;
-    if (move_phase >= 1.0f)
-        move_phase -= 1.0f;
     live_left -= (float)n;
     if (live_left <= 0.0f) {                         /* notas vivas: cada LIVE_MS, hacia las ruedas de ahora */
         float to = lfo_live_ms(LIVE_SMOOTH_MS), ms = to < LIVE_FAST_MS * 2.0f ? LIVE_FAST_MS : LIVE_MS;   /* con un LFO rápido, más a menudo */

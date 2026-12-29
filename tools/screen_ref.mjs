@@ -134,7 +134,7 @@ function words() {
 const g=document.getElementById('c').getContext('2d');g.font=${JSON.stringify(FONT)};g.textBaseline='top';g.textAlign='left';
 const res={w:g.measureText('JAM').width,m:[]};
 for(const [t,col,x,y] of [['JAM','#fff',${WORD_X},${WORD_Y}],['CUR','rgb(${C.join(",")})',${WORD_X},${WORD_Y}],
-  ['SAVED','#fff',${SAVED_X1}-g.measureText('SAVED').width,${SAVED_Y}]]){g.fillStyle='#000';g.fillRect(0,0,240,240);g.fillStyle=col;
+  ['SAVED','#fff',${SAVED_X1}-g.measureText('SAVED').width,${SAVED_Y}],['DRM','rgb(${C.join(",")})',${WORD_X},${WORD_Y}]]){g.fillStyle='#000';g.fillRect(0,0,240,240);g.fillStyle=col;
  g.fillText(t,x,y);const p=g.getImageData(0,0,240,240).data,m=[];for(let i=0;i<240*240;i++)m.push(p[4*i]);res.m.push(m)}
 document.getElementById('out').textContent=JSON.stringify(res);
 </script>`;
@@ -166,7 +166,7 @@ document.getElementById('out').textContent=JSON.stringify(res);
         }
         out += "}};\n";
     });
-    out += "static const scene_font_slot_t SCENE_WORD[3] = {\n" + boxes.map(([x, y, w, h], k) =>
+    out += "static const scene_font_slot_t SCENE_WORD[4] = {\n" + boxes.map(([x, y, w, h], k) =>
         `    {${x}, ${y}, ${w}, ${h}, &SCENE_WORD_${k}[0][0][0]},`).join("\n") +
         `\n};\n#define SCENE_WORD_W ${res.w}f                 /* lo que mide "JAM" (= "CUR") */\n`;
     fs.writeFileSync(path.join(ROOT, "core", "scene_words.h"), out);

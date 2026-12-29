@@ -2,7 +2,8 @@
  *   - a la izquierda, el recuadro: "JAM" en blanco o "CUR" en el color del theme;
  *   - en el centro, el grid pequeño: una fila de 16 casillas (con 8 pasos, 8 juntas en el centro de la
  *     pantalla: las que sobran se apagan desde el final mientras las demás se deslizan; con 32, una segunda fila que sale de la primera, la "mitosis"). Cada casilla, de 0 a 3 puntitos; el cursor
- *     es un marco y el cabezal, la casilla iluminada;
+ *     es un marco y el cabezal, la casilla iluminada. En DRM enseña el sonido elegido de la batería: sus golpes, casillas en el
+ *     color del theme; con 32 pasos, la mitad que no están enseñando las teclas, más apagada;
  *   - arriba a la derecha, en la fila del tempo: la CPU del audio (blanco) y la batería (el color del theme), dos barras enanas sin
  *     borde sobre una pista tenue (el color de los relojes); sin dato de batería (USB, la web), un tridente USB enano.
  *     "SAVED" las tapa mientras sale.
@@ -53,7 +54,7 @@
 
 /* lo que enseña la tira: si cambia, se vuelven a enviar sus filas */
 typedef struct {
-    int8_t mode, len, cursor, head;
+    int8_t mode, len, cursor, head, drum;
     uint8_t count[SEQ_STEPS];
     uint16_t split, half;                            /* la mitosis y el paso a 8, 0..1000 */
 } shown_t;
@@ -125,7 +126,7 @@ static float toward(float x, float to, float d)     /* x hacia to, d como mucho 
     return x < to ? (x + d > to ? to : x + d) : (x - d < to ? to : x - d);
 }
 
-static void cell(int x, int y, int step, int count, int lit, float on)   /* on: 1 entera .. 0 apagada (la cola al pasar a 8) */
+static void cell(int x, int y, int step, int count, int lit, float on, int hit)   /* on: 1 entera .. 0 apagada (la cola al pasar a 8); hit: un golpe de batería */
 {
     static const int8_t DX[4][3] = {{0}, {3}, {2, 4}, {1, 3, 5}};   /* la columna de cada puntito en la casilla */
     int v = lit ? CELL_LIT : step % 16 == 0 ? CELL_BAR : step % 4 == 0 ? CELL_BEAT : CELL_GREY;
@@ -134,6 +135,16 @@ static void cell(int x, int y, int step, int count, int lit, float on)   /* on: 
         return;
     v = (int)((float)v * on);
     d = (int)((float)d * on);
+    if (hit) {
+        if (!lit) {
+            dl_rect((float)x, (float)y, (float)(x + GRID_CELL), (float)(y + GRID_CELL), (int)((float)THEME_R * on),
+                    (int)((float)THEME_G * on), (int)((float)THEME_B * on));
+            return;
+        }
+        dl_rect((float)x, (float)y, (float)(x + GRID_CELL), (float)(y + GRID_CELL), v, v, v);   /* el cabezal: el golpe, dentro */
+        dl_rect((float)(x + 2), (float)(y + 2), (float)(x + GRID_CELL - 2), (float)(y + GRID_CELL - 2), THEME_R, THEME_G, THEME_B);
+        return;
+    }
     dl_rect((float)x, (float)y, (float)(x + GRID_CELL), (float)(y + GRID_CELL), v, v, v);
     for (i = 0; i < count; i++)
         dl_rect((float)(x + DX[count][i]), (float)(y + dy), (float)(x + DX[count][i] + DOT_W), (float)(y + dy + DOT_H), d, d, d);
@@ -151,7 +162,7 @@ static void frame(int x, int y, int r, int g, int b)   /* el marco del cursor: e
 void strip_draw(uint32_t now)
 {
     shown_t s;
-    int seq = g_mode == MODE_CUR, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
+    int seq = g_mode != MODE_JAM, drm = g_mode == MODE_DRM, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
     int len = g_len, head = g_head, i;
     float split, half, cols, d;
     int ya, yb, gx, cur, nshow;
@@ -167,15 +178,18 @@ void strip_draw(uint32_t now)
     split = sm(split_x);
     half = sm(half_x);
     nshow = split_x > 0.0f ? SEQ_STEPS : half_x < 1.0f ? 16 : 8;   /* los pasos que se ven (también los que se van) */
-    s.mode = (int8_t)seq;
+    s.mode = (int8_t)g_mode;
+    s.drum = (int8_t)(drm ? 1 + g_drum_sel : 0);
     s.len = (int8_t)len;
     cur = cursor_view();                             /* en JAM con el cursor en marcha, el cabezal */
+    if (drm)
+        cur = 16 * g_drum_page;                      /* (en DRM no hay cursor: la mitad que se ve en las teclas) */
     s.cursor = (int8_t)cur;
     s.head = (int8_t)(head >= 0 && head < len ? head : -1);
     s.split = (uint16_t)(split * 1000.0f + 0.5f);
     s.half = (uint16_t)(half * 1000.0f + 0.5f);
     for (i = 0; i < nshow; i++)
-        s.count[i] = (uint8_t)STEP_COUNT(g_step[i]);
+        s.count[i] = (uint8_t)(drm ? g_drum[i] >> g_drum_sel & 1 : STEP_COUNT(g_step[i]));
     hud_draw();
     if (!shown_ok || !same(&s, &shown)) {            /* cambió: se envían sus filas */
         dl_touch(STRIP_ROW0, STRIP_ROW1);
@@ -187,7 +201,7 @@ void strip_draw(uint32_t now)
     {                                                /* el recuadro */
         float bx[10] = {BOX_X0, BOX_Y0, BOX_X1, BOX_Y0, BOX_X1, BOX_Y1, BOX_X0, BOX_Y1, BOX_X0, BOX_Y0};
         dl_poly(bx, 5, BOX_LINE, rr, gg, bb, 1.0f);
-        dl_word(seq);
+        dl_word(g_mode);
     }
 
     /* el grid: con 32, la fila de abajo (pasos 17..32) sale de la de arriba, de píxel en píxel */
@@ -195,12 +209,17 @@ void strip_draw(uint32_t now)
     yb = GRID_Y + (int)m_floorf((float)(SPLIT_B - GRID_Y) * split + 0.5f);
     gx = GRID_X0 + (int)m_floorf((float)(GRID_X8 - GRID_X0) * half + 0.5f);
     cols = 16.0f - 8.0f * half;                      /* hasta qué columna se ve: la última, a medias */
+#define HALF_ON(i) (drm && nshow > 16 && (i) / 16 != g_drum_page ? 0.45f : 1.0f)
+#define COUNT(i) (drm ? 0 : s.count[i]), i == s.head
 #define COL_ON(c) (cols - (float)(c) >= 1.0f ? 1.0f : cols - (float)(c))
     for (i = 16; i < nshow; i++)
-        cell(gx + GRID_PITCH * (i - 16), yb, i, s.count[i], i == s.head, COL_ON(i - 16));
+        cell(gx + GRID_PITCH * (i - 16), yb, i, COUNT(i), COL_ON(i - 16) * HALF_ON(i), drm && s.count[i]);
     for (i = 0; i < (nshow < 16 ? nshow : 16); i++)
-        cell(gx + GRID_PITCH * i, ya, i, s.count[i], i == s.head, COL_ON(i));
+        cell(gx + GRID_PITCH * i, ya, i, COUNT(i), COL_ON(i) * HALF_ON(i), drm && s.count[i]);
 #undef COL_ON
-    frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
+#undef COUNT
+#undef HALF_ON
+    if (!drm)
+        frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
     dl_quiet(0);
 }

@@ -81,8 +81,41 @@ expect head 3
 tap EDIT
 wait 30
 expect length 32
+# DRM: la batería; la segunda tecla negra (Sol#) elige la caja y las blancas ponen y quitan golpes
 tap SEQ
 wait 30
+expect mode 2
+key 3 down
+wait 30
+key 3 up
+key 0 down
+wait 30
+key 0 up
+wait 30
+expect drumsel 1
+expect drumstep1 2
+turn K2 5
+wait 30
+expect drumknob1 40
+expect knob1 50
+wait 600
+shot drm.png
+key 0 down
+wait 30
+key 0 up
+wait 30
+expect drumstep1 0
+tap FX
+turn K4 10
+turn K1 10
+wait 30
+expect page 2
+expect fx3 20
+expect fx0 0
+turn K4 -10
+tap HOME
+wait 30
+expect page 0
 expect mode 0
 turn SELECT 10
 turn ALGO 20

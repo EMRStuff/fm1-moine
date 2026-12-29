@@ -5,7 +5,8 @@ Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
 
 | Versión | Fecha | Qué cambió | Archivo para M-UPGRADE |
 |---|---|---|---|
-| 1.12.2 | 28/12/2026 | Espacio (KNOB4) ya no se mueve solo: funciona como las otras tres ruedas | `moine-1.12.2-mupgrade.fwsc` |
+| 1.13 | 29/12/2026 | Batería: SEQ pasa también a DRM, con bombo, caja, platos y percusión. Botón FX: KNOB4 baja el volumen de las notas agudas | `moine-1.13-mupgrade.fwsc` |
+| ⭐ **1.12.2** | 28/12/2026 | **HITO 2. Antes de la batería: todo funciona bien.** Espacio (KNOB4) ya no se mueve solo: funciona como las otras tres ruedas | `moine-1.12.2-mupgrade.fwsc` |
 | 1.12.1 | 28/12/2026 | *(Guardada; no se instaló por separado, va dentro de la 1.12.2.)* El LFO ya no se descoloca al cambiar el largo en marcha. Con el LFO, las agujas van justo con el sonido | `moine-1.12.1-mupgrade.fwsc` |
 | 1.12 | 28/12/2026 | SEQ se llama ahora CUR. Un solo patrón: JAM y CUR suman y borran lo mismo. HOME vuelve siempre a la pantalla del sonido. La cantidad del LFO, en 10 clics | `moine-1.12-mupgrade.fwsc` |
 | 1.11.1 | 28/12/2026 | *(Guardada; no se instaló por separado, va dentro de la 1.12.)* LFO: solo de seno a cuadrado, en 10 clics; SELECT = subdivisión y ALGORITHM = fase; las agujas se mueven como suena, con la punta de color; la curva, más pequeña y a la derecha | `moine-1.11.1-mupgrade.fwsc` |
@@ -27,4 +28,4 @@ Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
 Pídeselo a Claude ("vuelve al hito 1") o instala su archivo de `versiones/` con M-UPGRADE.
 Se cambia solo el programa. Ojo con lo guardado con SAVE: una versión antigua puede no entender lo que guardó una más nueva; en ese caso arranca vacía.
 
-El código de cada hito también está marcado en git: `hito-1` = v1.9.6.
+El código de cada hito también está marcado en git: `hito-1` = v1.9.6, `hito-2` = v1.12.2.

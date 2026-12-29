@@ -139,7 +139,7 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
 
 ## Pendiente
 
-- **El sinte: seguir `docs/DISENO.md` (ahora v1.12, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
+- **El sinte: seguir `docs/DISENO.md` (ahora v1.13, regla 5).** Alberto es el dueño del proyecto (el usuario): lo
   que diga vale como aprobado. El estado al día está en `docs/ESTADO.md`; la historia, en git.
   Hecho hasta la v1.8 (2026-12-23): sonido (cuerda/madera/metal/cristal en Materia, Golpe, Mano con
   apagado/libre/redoble y caída de tono, Espacio = estéreo + Calor), filtro automático del cristal, pantalla
@@ -157,8 +157,8 @@ configura; `include/plat.h` es la interfaz con el hardware. `tools/fm1_install.p
   `core/version.h`, el cursor de JAM siempre en marcha al entrar.
 - **Versiones e hitos** (pedido por Alberto, 2026-12-27): cada imagen que se instala lleva un número nuevo, se guarda con
   `tools/archivar.sh X.Y.Z` en `versiones/` (fuera de git; nunca se reemplaza ni se borra) y se apunta en `docs/VERSIONES.md` con
-  una línea sencilla. Los hitos los decide Alberto; llevan ⭐ y una etiqueta de git (`hito-1` = v1.9.6).
-- v1.12.2 (2026-12-28), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
+  una línea sencilla. Los hitos los decide Alberto; llevan ⭐ y una etiqueta de git (`hito-1` = v1.9.6, `hito-2` = v1.12.2).
+- v1.13 (2026-12-29), instalada en el FM-1 de Alberto. Para instalar otra (cada vez con su «sí»): subir `core/version.h` y la
   tercera cifra de `id_prefix` en `app/fm1.toml`, `tools/imagen.sh`, y con M-UPGRADE cerrado
   `build/instalador/env/Scripts/python.exe base/tools/fm1_install.py build/imagen/moine-X.fwsc --yes` (`--info` solo lee la versión).
   En el FM-1, `lcd_blit` vuelve antes de acabar de enviar: no tocar esa memoria (prueba `tests/pantalla_dma.c`; el simulador no lo ve).

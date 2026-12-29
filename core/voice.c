@@ -308,7 +308,7 @@ typedef struct { float structure, bright, damping, position, level, dur_mul, gla
 /* una curva suave (coseno) de a (t = 0) a b (t = 1) */
 static float ease(float a, float b, float t) { return a + (b - a) * (0.5f - 0.5f * m_cosf(M_PI_F * t)); }
 
-static void targets(const voice_t *p, target_t *t)
+static void targets_knobs(const voice_t *p, target_t *t)
 {
     float m = knob_now(K_MATERIA) * 0.01f, g = knob_now(K_GOLPE) * 0.01f;
     float h = knob_now(K_MANO) * 0.01f, x = m_clampf(h / MANO_LIBRE, 0.0f, 1.0f);
@@ -362,6 +362,26 @@ static void targets(const voice_t *p, target_t *t)
      * (4 décadas en 0..1 de Damping) */
     t->damping = lerp(DAMP_APAGADO, DAMP_LIBRE, m_sqrtf(x)) + m_log2f(t->dur_mul) * (0.30103f / 4.0f);
     t->bright -= APAGADO_DARK * (1.0f - x);
+}
+
+/* el efecto de KNOB4 en FX (Alberto, 29/12/2026): baja el volumen de las notas agudas, no sus frecuencias: la nota grave guarda
+ * su brillo y la melodía de arriba queda detrás. Una curva suave entre dos notas; a tope, FAR_DB a las de arriba */
+#define FAR_LOW 48.0f                                /* hasta aquí (Do3), ni se tocan */
+#define FAR_HIGH 72.0f                               /* desde aquí (Do5), del todo */
+#define FAR_DB 24.0f
+volatile int g_fx[NFX];
+static float far_gain(int note)
+{
+    float u = m_clampf(((float)note - FAR_LOW) / (FAR_HIGH - FAR_LOW), 0.0f, 1.0f);
+    if (!g_fx[FX_LEJOS])
+        return 1.0f;
+    return m_exp2f(-(float)g_fx[FX_LEJOS] * 0.01f * (FAR_DB / 6.0206f) * u * u * (3.0f - 2.0f * u));
+}
+
+static void targets(const voice_t *p, target_t *t)
+{
+    targets_knobs(p, t);
+    t->level *= far_gain(p->note);
 }
 
 /* el resonador de la voz con lo suavizado; el brillo cae durante la cola (tail: de 1 al golpear hacia 0) */

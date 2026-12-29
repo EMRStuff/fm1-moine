@@ -37,6 +37,7 @@ int plat_midi_in(uint32_t *p, int *port) { (void)p; (void)port; return 0; }
 int plat_battery(void) { return 3; }
 void plat_glow(int on) { (void)on; }
 void plat_leds(uint32_t a, uint32_t b) { (void)a; (void)b; }
+void plat_lights_mid(uint32_t b, uint32_t k) { (void)b; (void)k; }
 uint32_t plat_lock(void) { return 0; }
 void plat_unlock(uint32_t f) { (void)f; }
 int plat_store_load(uint32_t o, void *p, uint32_t n) { (void)o; (void)p; (void)n; return -1; }

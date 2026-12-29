@@ -214,10 +214,10 @@ static const scene_font_slot_t *slot_of(int slot) { return slot < 6 ? &SCENE_FON
 
 void dl_saved(void) { dl_glyph(8, 0, 255, 255, 255); }
 
-void dl_word(int seq)
+void dl_word(int mode)
 {
-    if (seq)
-        dl_glyph(7, 0, THEME_R, THEME_G, THEME_B);
+    if (mode != MODE_JAM)
+        dl_glyph(mode == MODE_DRM ? 9 : 7, 0, THEME_R, THEME_G, THEME_B);
     else
         dl_glyph(6, 0, 255, 255, 255);
 }

@@ -21,6 +21,8 @@ btn 9 0
 expect mode 1
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 expect mode 0
 
 # una tecla golpea la voz de madera: suena fuerte, sin pasarse, y se apaga sola (soltar no la corta)
@@ -344,6 +346,8 @@ key 11 0
 key 14 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 expect mode 0
 run 3000
 btn 10 1
@@ -382,6 +386,8 @@ btn 9 1
 btn 9 0
 expect mode 1
 expect playing 1
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 expect mode 0
@@ -475,6 +481,8 @@ expect saved 0
 #     no se toca. Soltarlo antes de 3 s no borra nada más (en SEQ, al pulsar ya se borró el paso del cursor)
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 expect mode 0
 btn 11 1
 run 3100
@@ -526,6 +534,8 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 
 # 17. en JAM, tocar seguido nunca deja una tecla muda: 3 notas cuyas colas siguen sonando, y una 4.ª y una 5.ª
 #     suenan, cortando cada vez la más antigua (antes de arreglarlo, la 4.ª no sonaba hasta que callaba una cola)
@@ -558,6 +568,8 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 
 # 18. arriba a la derecha (Alberto, 22/12/2026): CPU (blanco) y batería (rosa) en barras enanas; sin dato de batería,
 #     un tridente USB; SAVED las tapa. build/test/arriba_*.ppm
@@ -578,11 +590,15 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 expect mode 0
 expect follow 1
 btn 1 1
 btn 1 0
 expect follow 0
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -612,6 +628,8 @@ key 0 1
 key 0 0
 expect notes3 1
 enc 2 -2
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 expect follow 1
@@ -726,6 +744,8 @@ expect note5.0 60
 expect note5.2 67
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 btn 1 1
 btn 1 0
 expect follow 0
@@ -753,6 +773,8 @@ expect notes5 3
 # (otra vez una de JAM en el paso 6, para lo que sigue)
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 btn 1 1
 btn 1 0
 btn 11 1
@@ -765,6 +787,8 @@ btn 11 0
 btn 9 1
 btn 9 0
 # v1.7: mantener REC 3 s en JAM (parado) ya no borra nada, ni cambia la grabación
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 11 1
@@ -789,6 +813,8 @@ expect notes5 3
 expect rec 0
 expect follow 1
 reset
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -866,6 +892,8 @@ btn 11 1
 btn 11 0
 key 7 1
 key 7 0
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 enc 0 -60
@@ -992,11 +1020,15 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 master 4096
 btn 9 1
 btn 9 0
 key 7 1
 key 7 0
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 run 3000
@@ -1021,6 +1053,8 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 master 4096
 knob 1 0
 knob 2 100
@@ -1028,6 +1062,8 @@ btn 9 1
 btn 9 0
 key 12 1
 key 12 0
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 run 3000
@@ -1054,6 +1090,8 @@ wavstop
 # (sin notas vivas sigue sonando a -44 dB a 1,3 s, y a -53 dB a 1,8 s)
 reset
 ruedas 30 45 40 50
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -1101,6 +1139,8 @@ wavstop
 # (build/test/redoble_8.wav, _16, _32; tools/redoble.py build/test/redoble_16.wav 0 2.1 cuenta los golpes)
 reset
 ruedas 30 45 40 50
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -1153,6 +1193,8 @@ btn 9 1
 btn 9 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 master 4096
 knob 2 50
 knob 3 0
@@ -1193,6 +1235,8 @@ quiet
 # apagando (pizzicato), a 1 s ya calla. build/test/cuerda_blanda.wav, cuerda_fina.wav, pizzicato.wav
 reset
 ruedas 30 45 40 50
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -1319,6 +1363,8 @@ key 12 1
 key 12 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 run 3000
 wav corte_cuerda
 key 0 1
@@ -1346,6 +1392,8 @@ expect voices 0
 # tools/caida.py WAV mide el tono a lo largo de la nota)
 reset
 ruedas 30 45 40 50
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 9 1
@@ -1758,6 +1806,8 @@ btn 10 1
 btn 10 0
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 btn 11 1
 run 400
 btn 9 1
@@ -2167,6 +2217,8 @@ key 11 0
 expect notes9 1
 btn 9 1
 btn 9 0
+btn 9 1
+btn 9 0
 expect rec 0
 btn 10 1
 btn 10 0
@@ -2186,6 +2238,8 @@ key 11 0
 enc 2 -8
 key 7 1
 key 7 0
+btn 9 1
+btn 9 0
 btn 9 1
 btn 9 0
 btn 1 1
@@ -2421,3 +2475,208 @@ btn 4 0
 run 2400
 expect head 1
 expect now0 30
+
+# ---- v1.13: DRM (la batería) y FX (Alberto, 29/12/2026) ----------------------------------------------------------
+# las blancas van de Fa a Sol: 16, los pasos. Las negras 1, 3, 5 y 8 eligen bombo, caja, platos y percusión y los tocan
+reset
+run 100
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+expect mode 2
+frames 3
+# vacío: el bombo elegido (tecla 1); tenues, los otros tres (3, 5, 8) y el principio de cada tiempo (0, 7, 14, 21)
+expect keys 2
+expect dim 2113961
+quiet
+key 1 1
+key 1 0
+run 60
+loud
+mono
+expect voices 0
+expect drum1 0
+key 0 1
+key 0 0
+key 7 1
+key 7 0
+expect drum1 1
+expect drum5 1
+expect notes1 0
+expect keys 131
+key 3 1
+key 3 0
+expect drumsel 1
+key 7 1
+key 7 0
+expect drum5 3
+key 7 1
+key 7 0
+expect drum5 1
+key 5 1
+key 5 0
+expect drumsel 2
+key 8 1
+key 8 0
+expect drumsel 3
+# las otras negras, nada
+key 10 1
+key 10 0
+expect drumsel 3
+# las ruedas son los cuatro sonidos, no las del sinte
+enc 3 5
+enc 4 -5
+enc 5 100
+enc 6 3
+expect drumknob0 40
+expect drumknob1 20
+expect drumknob2 100
+expect drumknob3 6
+expect knob0 50
+expect knob3 50
+frames 20
+shot drm
+# suena con el patrón y no gasta voces del sinte
+run 6000
+run 50
+quiet
+btn 10 1
+btn 10 0
+run 200
+loud
+expect voices 0
+btn 10 1
+btn 10 0
+run 6000
+run 50
+quiet
+# con 8 pasos, las teclas de más no escriben; con 32, PRESETS elige la mitad
+btn 4 1
+btn 4 0
+expect length 32
+enc 2 1
+key 26 1
+key 26 0
+expect drum32 8
+expect drum16 0
+frames 20
+shot drm32
+enc 2 -1
+btn 4 1
+btn 4 0
+expect length 8
+key 14 1
+key 14 0
+expect drum9 0
+btn 4 1
+btn 4 0
+expect length 16
+# SAVE la guarda entera
+btn 7 1
+btn 7 0
+frames 3
+reboot
+expect mode 0
+expect drum1 1
+expect drum32 8
+expect drumknob2 100
+# REC mantenido en marcha borra solo el sonido elegido; parado, 3 s, toda la batería. Las notas, igual
+btn 9 1
+btn 9 0
+key 7 1
+key 7 0
+expect notes1 1
+btn 9 1
+btn 9 0
+key 3 1
+key 3 0
+key 0 1
+key 0 0
+expect drum1 3
+btn 10 1
+btn 10 0
+btn 11 1
+run 3000
+btn 11 0
+btn 10 1
+btn 10 0
+run 100
+expect drum1 1
+expect drum5 1
+expect notes1 1
+btn 11 1
+run 3200
+btn 11 0
+expect drum1 0
+expect drum32 0
+expect notes1 1
+# HOME vuelve a la pantalla del sonido, en JAM
+btn 6 1
+btn 6 0
+expect mode 0
+# borrar notas no toca la batería: CUR, REC 3 s
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+key 0 1
+key 0 0
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+expect mode 1
+btn 11 1
+run 3200
+btn 11 0
+expect notes1 0
+expect drum1 2
+# FX: solo KNOB4 tiene efecto; otra vez FX o HOME, fuera. LFO y FX no van a la vez
+reset
+btn 0 1
+btn 0 0
+expect page 2
+expect leds 1
+enc 3 5
+enc 6 50
+expect fx0 0
+expect fx3 100
+expect knob0 50
+expect knob3 50
+frames 20
+shot fx
+btn 3 1
+btn 3 0
+expect page 1
+btn 0 1
+btn 0 0
+btn 0 1
+btn 0 0
+expect page 0
+# a tope, la nota aguda baja mucho y la grave no
+midi 90 54 7f
+run 300
+level aguda_lejos
+midi 80 54 0
+run 9000
+midi 90 24 7f
+run 300
+level grave_lejos
+midi 80 24 0
+btn 7 1
+btn 7 0
+frames 3
+reboot
+expect fx3 100
+reset
+run 100
+midi 90 54 7f
+run 300
+level aguda
+midi 80 54 0
+run 9000
+midi 90 24 7f
+run 300
+level grave
+midi 80 24 0

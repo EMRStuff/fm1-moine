@@ -49,7 +49,7 @@ class MoineProcessor extends AudioWorkletProcessor {
       this.nextFrame = this.frames + sampleRate / 60;
       if (x.moine_frame(Math.floor(this.frames * 1000 / sampleRate))) {
         const px = new Uint8ClampedArray(x.memory.buffer, x.web_rgba(), 240 * 240 * 4).slice();
-        this.port.postMessage({ t: 'fb', px, keys: x.moine_key_leds(), btns: x.moine_button_leds() }, [px.buffer]);
+        this.port.postMessage({ t: 'fb', px, keys: x.moine_key_leds(), dim: x.moine_key_dim(), btns: x.moine_button_leds() }, [px.buffer]);
       }
     }
     return true;

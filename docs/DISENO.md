@@ -13,6 +13,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.9 (decidida por Alberto el 27/12/2026): pantalla de entrada con el logotipo, themes de color (azul de partida, y rosa) en el botón GLO, en JAM el cursor siempre empieza en marcha, el grid de 8 pasos centrado, y el vaivén de las ruedas KNOB1-4, que se repite solo. Cambian 1, 3, 4.4, 4.8, 4.9, 5.1, 6, 7 y 9.
 - v1.11 (decidida por Alberto el 28/12/2026): un LFO para las ruedas KNOB1-4, en el botón LFO. El volumen de salida sube 3 dB. Cambian 5, 5.2, 6 y 7.
 - v1.12 (decidida por Alberto el 28/12/2026): el modo SEQ pasa a llamarse **CUR** (de cursor) y desaparecen las dos capas: un solo patrón y dos maneras de editarlo. HOME lleva siempre a la pantalla del sonido. Cambian 3, 4.5, 4.6, 5.2 y 6.
+- v1.13 (decidida por Alberto el 29/12/2026, como prueba: aún no lo tiene del todo claro; para volver atrás, el hito 2): una batería con su modo, **DRM**, y el botón FX con su primer efecto. Cambian 1, 3, 4.11, 5.3, 5.4, 6 y 7. Lo marcado con (Claude) lo eligió Claude en su ausencia: por confirmar.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -22,9 +23,9 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 ## 1. Espíritu
 
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
-- Sin menús profundos, sin carpetas, sin guardar canciones ni presets, sin caja de ritmos.
+- Sin menús profundos, sin carpetas, sin guardar canciones ni presets. (Hasta la v1.12, también "sin caja de ritmos": desde la v1.13 hay una pequeña, ver 5.4.)
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
-  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el tempo y el swing.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el LFO, los efectos, la batería, el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/CUR. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
@@ -50,7 +51,8 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - **JAM:** tocar, y grabar al vuelo con REC (ver 4.6).
 - **CUR:** escribir en el patrón. Cada gesto se escribe en el paso del cursor (ver 4.5).
 - **Un solo patrón, dos maneras de editarlo** (decidido por Alberto el 28/12/2026): CUR, con el cursor; JAM, al vuelo. Da igual en qué modo se escribió una nota: los dos modos suman a lo que haya y los dos pueden borrarlo. (Antes había dos capas, v1.6.)
-- El botón SEQ (antes "Modo") cambia entre JAM y CUR. Al encender: siempre JAM (decidido por Alberto el 27/12/2026; antes, SEQ, que es como se llamaba CUR). Lo primero que apetece es tocar, y en CUR las pruebas se quedaban escritas y llenaban el paso en 3 notas.
+- **DRM:** la batería, al estilo de una groovebox (ver 4.11) (decidido por Alberto el 29/12/2026).
+- El botón SEQ (antes "Modo") pasa de JAM a CUR, a DRM y otra vez a JAM. Al encender: siempre JAM (decidido por Alberto el 27/12/2026; antes, SEQ, que es como se llamaba CUR). Lo primero que apetece es tocar, y en CUR las pruebas se quedaban escritas y llenaban el paso en 3 notas.
 - El patrón suena igual en los dos modos: cambiar de modo no lo para.
 - JAM y CUR se ven igual. Solo cambia el recuadro: "JAM" en blanco o "CUR" en el color del theme (ver 7). Siempre se ve uno solo, nunca los dos.
 - Teclas del FM-1 sin sensibilidad a la fuerza. Con teclado MIDI externo, velocidad y sustain funcionan.
@@ -129,6 +131,15 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 
 ### 4.10 Fuera de v1
 - Escuchar el paso al mover el cursor, polirritmos, divisiones raras, reloj MIDI, varios patrones o espacios de guardado, escalas, copiar y pegar pasos.
+
+### 4.11 DRM: la batería (decidido por Alberto el 29/12/2026)
+- Las cuatro primeras teclas negras eligen el sonido: bombo, caja, platos y percusión. Al pulsarla, suena (Claude).
+- Las 16 teclas blancas, de Fa a Sol, son los 16 pasos del sonido elegido: una pulsación pone el golpe y otra lo quita. No se toca en directo.
+- **Luces:** los golpes, encendidos; la primera tecla de cada tiempo (1, 5, 9 y 13), tenue, como referencia. De las negras, la elegida encendida y las otras tres tenues. El cabezal pasa encendido (Claude).
+- Con 8 pasos valen las 8 primeras blancas. Con 32, PRESETS elige qué mitad enseñan las teclas: a la izquierda, 1-16; a la derecha, 17-32 (Claude).
+- La batería va con el patrón: mismo largo, tempo y swing, y suena en los tres modos.
+- REC en DRM (Claude): mantenido en marcha, borra solo el sonido elegido por donde pasa; con el patrón parado, 3 s, vacía toda la batería. Ni eso toca las notas, ni borrar notas en JAM o CUR toca la batería.
+- Las notas MIDI siguen tocando el sinte.
 
 ## 5. Ruedas (knobs)
 
@@ -229,6 +240,23 @@ Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada ru
 - Va clavado al patrón: empieza de nuevo en cada Play, y si cambia el largo (EDIT) su principio vuelve a caer en el paso 1 (decidido por Alberto el 28/12/2026). Sigue moviéndose con el patrón parado. El swing no le afecta.
 - SAVE lo guarda. De fábrica: sin LFO, en seno y de un compás.
 
+### 5.3 Los efectos: botón FX (decidido por Alberto el 29/12/2026)
+
+- El botón FX entra y sale, sin otra pantalla: igual que con el LFO, KNOB1-4 pasan a ser los cuatro efectos, y sus relojes enseñan cuánto hay de cada uno. Los que aún no existen salen sin aguja.
+- No se añade ninguno que no se haya hablado con Alberto. Nada de reverb, delay, chorus, phaser o distorsión de siempre: han de servir para diseñar el sonido.
+- **KNOB4: atenuar los agudos.** Baja el volumen de las **notas** agudas, no sus frecuencias: no es un filtro. El bajo manda con todo su brillo y la melodía queda detrás. Hasta Do3 no cambia nada; desde Do5, todo; entre medias, una curva. A tope, 24 dB menos (Claude: las notas y la cantidad). No afecta a la batería.
+- KNOB1-3: libres.
+
+### 5.4 La batería (decidido por Alberto el 29/12/2026)
+
+Cuatro sonidos calculados, con voces aparte: el sinte conserva sus 3 notas. En DRM, KNOB1-4 son sus cuatro ruedas, una por sonido y sin más ajustes. Cambian el golpe siguiente.
+- **KNOB1, bombo:** de 808 redondo y largo, con algo de color hacia los 900 Hz y sus armónicos para que se oiga sin cascos (no es distorsión), a acústico, corto, con membrana, maza y golpe en el pecho.
+- **KNOB2, caja:** de 808/909 con clic, por una acústica seca y acartonada en el centro, a una acústica abierta.
+- **KNOB3, platos:** cerrado → ride → abierto → crash, y todo lo de en medio.
+- **KNOB4, percusión:** shaker → semillas con madera → caja china → conga (Claude: el recorrido).
+- De fábrica: bombo y caja al 30 %, plato cerrado y shaker (Claude).
+- Ni el LFO ni el vaivén mueven estas ruedas.
+
 **Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
 1. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
 2. más tarde, el plan B: el resonador de objeto pasa al Modal de Plaits, que es más ligero.
@@ -249,6 +277,8 @@ Antes de quitar voces, se simplifica todo lo anterior.
   - Se contesta solo con KNOB4: un clic hacia el lado del botón. El elegido se ilumina medio segundo con el color del theme, el texto en blanco, y se hace. Mientras pregunta, el resto del panel no hace nada.
   - "yes" borra el patrón, lo grabado en las ruedas y lo guardado con SAVE, y deja todo como de fábrica (ver 4.9), con el theme azul. "no" no cambia nada, tampoco el metrónomo.
 - **HOME:** desde cualquier sitio, a la pantalla inicial, la del sonido (decidido por Alberto el 28/12/2026).
+- **FX:** entra y sale de los efectos (ver 5.3) (decidido por Alberto el 29/12/2026).
+- HOME también sale de DRM, a JAM (Claude).
 - **LFO:** entra y sale de los ajustes del LFO (ver 5.2) (decidido por Alberto el 28/12/2026).
 - El resto de botones, sin uso en v1.
 - **Las teclas se iluminan** con las notas que va tocando el patrón, para ver en qué escala está al improvisar (decidido por Alberto el 27/12/2026). Lo que tocas tú no las enciende. Si una nota cae fuera del teclado con la octava activa, se ilumina la misma nota en la octava más cercana.
@@ -259,6 +289,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - Abajo, una tira pequeña: a la izquierda el recuadro JAM/CUR y en el centro el grid pequeño. (ver 3 y 4.8; si hay diferencias, manda la 4.8).
 - Arriba, a la izquierda el tempo (blanco) y el swing (el color del theme); a la derecha, dos barras enanas sin borde sobre una pista tenue: la CPU del audio (blanco) y la batería (el color del theme). Sin dato de batería (USB, la web), un tridente USB enano en su sitio. "SAVED" las tapa mientras sale (decidido por Alberto el 22/12/2026).
 - **El LFO en pantalla** (decidido por Alberto el 28/12/2026): el arco de una rueda que mueve el LFO va en blanco (el del vaivén, en el color del theme). Con el botón LFO, las agujas se mueven igual que en la pantalla de siempre, pero con la punta en el color del theme: lo que se cambia es el arco. Arriba, en lugar del tempo y el swing, la subdivisión (blanco) y la fase (el color del theme); a la derecha, la onda, pequeña, donde la figura no la toca.
+- **DRM y FX en pantalla** (decidido por Alberto el 29/12/2026): la misma pantalla. El recuadro dice "DRM" en el color del theme y el grid enseña el sonido elegido: sus golpes, casillas en ese color. Las agujas de los relojes enseñan la batería (o los efectos), con la punta en el color del theme.
 - **Themes** (decidido por Alberto el 27/12/2026): cambia el color de la figura, los relojes, el swing, CUR, el cursor en CUR y la batería; el blanco, los grises y el negro no cambian. Hay tres y habrá más:
   - **Azul**, el de partida: `#0D97C6`, el azul del logotipo.
   - **Rosa**: `#FF8CE2`, el de antes.

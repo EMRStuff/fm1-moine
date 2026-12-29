@@ -164,6 +164,7 @@ void app_frame(void)
     }
     plat_glow(1);                                     /* los botones apagados brillan un poco: se ven a oscuras */
     plat_leds(moine_button_leds(), moine_key_leds());
+    plat_lights_mid(0u, moine_key_dim());             /* las tenues (~12 % de luz: al ojo, cerca de un tercio) */
 }
 
 void app_input_only(void) { input(); }
@@ -190,6 +191,10 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "ask")) *got = moine_asking();
     else if (!strcmp(what, "metro")) *got = moine_metro();
     else if (!strcmp(what, "page")) *got = moine_page();
+    else if (!strcmp(what, "drumsel")) *got = moine_drum_sel();
+    else if (!strncmp(what, "drumstep", 8)) *got = moine_drum_step(atoi(what + 8));
+    else if (!strncmp(what, "drumknob", 8)) *got = moine_drum_knob(atoi(what + 8));
+    else if (!strncmp(what, "fx", 2)) *got = moine_fx(atoi(what + 2));
     else if (!strncmp(what, "lfo", 3)) *got = moine_lfo(atoi(what + 3));
     else if (!strcmp(what, "follow")) *got = moine_follow();
     else if (!strcmp(what, "cursor")) *got = moine_cursor();

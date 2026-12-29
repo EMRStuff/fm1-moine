@@ -39,6 +39,7 @@ input[type=range]{width:110px;accent-color:var(--led);height:44px}
 .keys .w{height:100%;background:var(--white);border:1px solid #999;border-top:0;border-radius:0 0 5px 5px}
 .keys .b{height:60%;background:var(--black);border-radius:0 0 4px 4px;z-index:1;box-shadow:0 2px 3px #0006}
 .keys .w.on{background:#ffd9c7}.keys .b.on{background:#a8381a}
+.keys .w.dim{background:#ffeadf}.keys .b.dim{background:#5a2a1c}
 .keys .w.on,.keys .b.on{box-shadow:inset 0 -6px 0 var(--led)}
 .hint{font-size:13px;opacity:.7;margin:10px 2px 0}
 #cover{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;z-index:5;padding:24px}
@@ -63,7 +64,7 @@ input[type=range]{width:110px;accent-color:var(--led);height:44px}
     <div class="btns" id="btns"></div>
     <div class="keys" id="keys" aria-label="Teclado"></div>
   </section>
-  <p class="hint">PLAY: arranca y para el patrón. SEQ: cambia entre JAM (tocar; con REC, grabar; así empieza) y CUR (tocar y escribir donde está el cursor: la nota o el acorde se suma al paso al soltar). REC: en JAM, toque corto = grabar sí / no (la luz); en CUR, toque corto = vacía el paso del cursor. En los dos, mantenido con PLAY vacía los pasos por los que pasa; en CUR, mantenido 3 s con el patrón parado, todo. HOME: vuelve a la pantalla del sonido. GLO: toque corto = color; mantenido medio segundo = metrónomo sí / no. SEL: en JAM, cursor fijo / en marcha (con REC y PLAY graba como una cinta: solo suma). SAVE: guarda patrón, largo, sonido, tempo y swing en este navegador (vuelven al recargar). EDIT: largo 8, 16 o 32. Ruedas: SELECT = tempo, ALGO = swing, PRESET = cursor, K1 = materia, K2 = golpe, K3 = mano, K4 = espacio. LFO: entra y sale de los ajustes del LFO; dentro, K1 a K4 = cuánto mueve a esa misma rueda, PRESET = forma (de seno a cuadrado), SELECT = subdivisión, ALGO = fase. MASTER (arriba) es el volumen.
+  <p class="hint">PLAY: arranca y para el patrón. SEQ: pasa de JAM a CUR y a DRM. DRM es la batería: las cuatro primeras teclas negras eligen bombo, caja, platos o percusión, las 16 blancas ponen y quitan sus golpes, K1 a K4 cambian cada sonido y, con 32 pasos, PRESET elige la mitad. FX: K4 baja el volumen de las notas agudas. Los otros dos: JAM (tocar; con REC, grabar; así empieza) y CUR (tocar y escribir donde está el cursor: la nota o el acorde se suma al paso al soltar). REC: en JAM, toque corto = grabar sí / no (la luz); en CUR, toque corto = vacía el paso del cursor. En los dos, mantenido con PLAY vacía los pasos por los que pasa; en CUR, mantenido 3 s con el patrón parado, todo. HOME: vuelve a la pantalla del sonido. GLO: toque corto = color; mantenido medio segundo = metrónomo sí / no. SEL: en JAM, cursor fijo / en marcha (con REC y PLAY graba como una cinta: solo suma). SAVE: guarda patrón, largo, sonido, tempo y swing en este navegador (vuelven al recargar). EDIT: largo 8, 16 o 32. Ruedas: SELECT = tempo, ALGO = swing, PRESET = cursor, K1 = materia, K2 = golpe, K3 = mano, K4 = espacio. LFO: entra y sale de los ajustes del LFO; dentro, K1 a K4 = cuánto mueve a esa misma rueda, PRESET = forma (de seno a cuadrado), SELECT = subdivisión, ALGO = fase. MASTER (arriba) es el volumen.
     SEL + HOME enciende el modo de depuración. Ruedas: arrastra arriba o abajo (o la rueda del ratón).</p>
 </main>
 <div id="cover">
@@ -189,7 +190,7 @@ function onMotor(m) {
   if (m.t !== "fb") return;
   scr.putImageData(new ImageData(m.px, 240, 240), 0, 0);
   btnEls.forEach((el, i) => el.classList.toggle("on", (m.btns >>> i & 1) === 1));
-  for (let k = 0; k < 27; k++) keyEls[k].classList.toggle("on", (m.keys >>> k & 1) === 1);
+  for (let k = 0; k < 27; k++) { keyEls[k].classList.toggle("on", (m.keys >>> k & 1) === 1); keyEls[k].classList.toggle("dim", (m.dim >>> k & 1) === 1); }
 }
 
 // ---- la rueda MASTER: el volumen, como en el aparato (el motor lo aplica y lo enseña en pantalla)

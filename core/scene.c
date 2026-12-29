@@ -539,9 +539,11 @@ static void render(uint32_t now)
         dl_dial(36 + i * 56, (int)CLOCK_Y, col[0], col[1], col[2]);
         xy[0] = x + m_sinf(hh) * 4.0f; xy[1] = y - m_cosf(hh) * 4.0f;
         xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
+        if (g_page == PAGE_FX && !FX_READY(i))
+            continue;                                /* FX: una rueda sin efecto, sin aguja */
         dl_poly(xy, 2, 2.6f, 255, 255, 255, 1.0f);
-        if (page_x > 0.0f) {                         /* con el botón LFO, la punta en el color del theme: lo que se cambia es el
-                                                      * arco, no la rueda (Alberto, 28/12/2026) */
+        if (page_x > 0.0f) {                         /* con LFO, FX o DRM, la punta en el color del theme: lo que se cambia no es
+                                                      * la rueda del sonido (Alberto, 28/12/2026) */
             xy[0] = x + m_sinf(hh) * TIP_R; xy[1] = y - m_cosf(hh) * TIP_R;
             xy[2] = x + m_sinf(hh) * 14.0f; xy[3] = y - m_cosf(hh) * 14.0f;
             dl_poly(xy, 2, 2.6f, THEME_R, THEME_G, THEME_B, page_x);
@@ -618,11 +620,18 @@ void scene_knob_exact(int k, float pct)
     raw[k] = pct;
 }
 
+static int other_knobs(void) { return g_page != PAGE_SOUND || DRUM_KNOBS; }   /* las ruedas no mueven el sonido del sinte */
+
+static float dial(int i)                             /* lo que enseña el reloj i, 0..1 */
+{
+    return g_page == PAGE_FX ? (float)g_fx[i] / 100.0f : DRUM_KNOBS ? (float)g_drum_knob[i] / 100.0f : raw[i] / 100.0f;
+}
+
 static void arcs_move(void)                          /* cada fotograma, hacia el recorrido; sin él, hacia la aguja */
 {
     int i, lo, hi;
     for (i = 0; i < 4; i++) {
-        int on = moine_knob_range(i, &lo, &hi);
+        int on = g_page != PAGE_FX && !DRUM_KNOBS && moine_knob_range(i, &lo, &hi);   /* (los arcos son de las ruedas del sonido) */
         if (on)
             arc_lfo[i] = g_lfo_amt[i] > 0;
         if (arc_hi[i] - arc_lo[i] <= ARC_MIN)
@@ -638,7 +647,7 @@ void scene_init(uint32_t now_ms)
     int i;
     raw_update();
     for (i = 0; i < 4; i++)
-        X[i] = needle[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;
+        X[i] = needle[i] = arc_lo[i] = arc_hi[i] = raw[i] / 100.0f;   /* (al encender y al cargar: JAM, el sonido) */
     page_x = 0.0f;
     tm = 1.0f;
     for (i = 0; i < 9; i++)
@@ -723,11 +732,11 @@ int scene_draw(uint32_t now, int visible)
     raw_update();
     for (i = 0; i < 4; i++) {
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
-        needle[i] += (raw[i] / 100.0f - needle[i]) * (g_lfo_amt[i] ? 1.0f : 0.2f);
+        needle[i] += (dial(i) - needle[i]) * (g_lfo_amt[i] && g_page != PAGE_FX && !DRUM_KNOBS ? 1.0f : 0.2f);
     }
     arcs_move();
-    page_x += ((g_page == PAGE_LFO ? 1.0f : 0.0f) - page_x) * 0.35f;
-    if (page_x < 0.004f && g_page != PAGE_LFO)
+    page_x += ((other_knobs() ? 1.0f : 0.0f) - page_x) * 0.35f;
+    if (page_x < 0.004f && !other_knobs())
         page_x = 0.0f;
     hT = raw[0] >= 50.0f ? fminf_(1.0f, hT + dt / 0.5f) : fmaxf_(0.0f, hT - dt / 0.5f);
     uT = raw[0] >= 25.0f ? fminf_(1.0f, uT + dt / 0.45f) : fmaxf_(0.0f, uT - dt / 0.45f);

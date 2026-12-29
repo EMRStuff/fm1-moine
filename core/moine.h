@@ -53,7 +53,7 @@ int moine_theme_pending(void);
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
  * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. Reiniciar (GLO 5 s, "yes") también pide
  * guardar: el estado de partida, sin "SAVED". */
-#define MOINE_SAVE_BYTES 275u
+#define MOINE_SAVE_BYTES 315u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
 void moine_saved(int ok);
@@ -77,7 +77,8 @@ uint32_t moine_band_lcd(int y0, uint16_t *out);       /* 20 filas desde y0 (múl
 void moine_band_rgb(int y0, int rows, uint8_t *rgb);     /* lo mismo en RGB de 8 bits (pruebas) */
 
 /* luces */
-uint32_t moine_key_leds(void);                       /* bit k = tecla k: las notas que toca el patrón */
+uint32_t moine_key_leds(void);                       /* bit k = tecla k: las notas que toca el patrón; en DRM, sus pasos */
+uint32_t moine_key_dim(void);                        /* las tenues (DRM: el principio de cada tiempo, los sonidos sin elegir) */
 uint32_t moine_button_leds(void);                    /* bit b = MOINE_BTN_b */
 
 /* modo de depuración: SEL mantenido + HOME lo enciende y lo apaga. Encendido, la pantalla muestra el % de
@@ -92,7 +93,7 @@ void moine_battery(int level);
 /* para pruebas y simuladores */
 int moine_volume(void);                              /* el volumen que se ve en pantalla, 0..100 */
 int moine_octave(void);                              /* -2..+2 */
-int moine_mode(void);                                /* 0 JAM, 1 CUR (el cursor; botón SEQ) */
+int moine_mode(void);                                /* 0 JAM, 1 CUR (el cursor), 2 DRM (la batería); botón SEQ */
 int moine_cursor(void);                              /* el paso del cursor, 1..32 */
 int moine_length(void);                              /* 8, 16 o 32 */
 int moine_tempo(void);                               /* BPM */
@@ -111,7 +112,11 @@ int moine_rec(void);                                 /* 1: grabando en JAM (la l
 int moine_metro(void);                               /* 1: el metrónomo, encendido (GLO mantenido); suena con el patrón */
 int moine_asking(void);                              /* la pregunta de reiniciar (GLO 5 s): 0 no se ve, 1 abierta, 2 yes, 3 no */
 int moine_knob_range(int k, int *lo, int *hi);       /* 1: la rueda 0..3 se repite sola, entre lo y hi (0..100) */
-int moine_page(void);                                /* 1: las ruedas mueven el LFO (botón LFO) */
+int moine_page(void);                                /* 0 las ruedas mueven el sonido (en DRM, la batería), 1 el LFO, 2 los efectos (FX) */
+int moine_fx(int k);                                 /* el efecto de la rueda 0..3: 0..100 */
+int moine_drum_knob(int d);                          /* bombo, caja, platos y percusión: 0..100 */
+int moine_drum_sel(void);                            /* el sonido que se escribe en DRM, 0..3 */
+int moine_drum_step(int step);                       /* los sonidos del paso 1..32, un bit cada uno */
 int moine_lfo(int k);                                /* lo que mueve el LFO la rueda 0..3, a cada lado: 0..50 */
 int moine_lfo_shape(void);                           /* 0 seno .. 100 cuadrado */
 int moine_lfo_div(void);                             /* 0..8: 4, 2 y 1 compases, 1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16 */

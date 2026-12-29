@@ -86,7 +86,7 @@ int scene_rows(int *y0, int *y1);                    /* las filas que tocó este
 /* Una sola pantalla (DISENO.md 7, v1.5): el dibujo de scene.c. Su memoria (la lista de trazos y las franjas
  * del dibujante) vive en raster.c; ya no hay imagen de 16 colores de la pantalla del Grid. */
 uint8_t *raster_tmp(void);                           /* una franja RGB de 8 bits para moine_band */
-void dl_word(int seq);                               /* la palabra del recuadro: 0 JAM (blanco), 1 CUR (el color del theme) */
+void dl_word(int mode);                              /* la palabra del recuadro: JAM (blanco), CUR o DRM (el color del theme) */
 void dl_begin(void);
 void dl_splash(int bar);                             /* la pantalla de entrada, con la barra de carga a bar píxeles; llena, en su sitio dice "press any button" */
 void dl_ask(int sel);                                /* reiniciar: sel -1 "yes" iluminado, 1 "no", 0 ninguno */
@@ -125,6 +125,21 @@ int voices_active(void);
 int voices_sounding(int note);                       /* 1: alguna voz suena con esa nota */
 void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n muestras en l y r; tmp: 3n */
 
+/* ---- la batería (drums.c, DISENO.md 5.4): cuatro voces aparte. El bucle escribe g_drum_*; lo demás, el audio ---- */
+enum { D_KICK, D_SNARE, D_HAT, D_PERC, NDRUMS };
+extern volatile int g_drum_knob[NDRUMS], g_drum_sel;
+extern int g_drum_page;
+void drums_init(uint32_t sample_rate);
+void drums_default(void);
+void drums_hit(int d);
+void drums_silence(void);
+void drums_render(float *l, float *r, uint32_t n);
+/* ---- los efectos (botón FX, DISENO.md 5.3): cuánto, uno por rueda, 0..100. De momento solo hay uno, el de KNOB4 ---- */
+#define NFX 4
+#define FX_LEJOS 3                                   /* baja el volumen de las notas agudas (voice.c); las graves, igual */
+#define FX_READY(k) ((k) == FX_LEJOS)
+extern volatile int g_fx[NFX];
+
 /* ---- el Grid (DISENO.md 4) --------------------------------------------------------------------
  * El bucle principal escribe el patrón y los mandos; el audio lleva el reloj y lee el patrón. Cada paso es
  * una palabra de 32 bits (se escribe y se lee de una vez, sin roturas): hasta 3 notas de 7 bits y cuántas. */
@@ -132,6 +147,7 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n mues
 #define STEP_COUNT(w) ((int)((w) >> 24 & 3u))
 #define STEP_NOTE(w, i) ((int)((w) >> (8 * (i)) & 0x7Fu))
 extern volatile uint32_t g_step[SEQ_STEPS];
+extern volatile uint8_t g_drum[SEQ_STEPS];           /* la batería: un bit por sonido */
 extern volatile int g_len;                           /* 8, 16 o 32 */
 extern volatile int g_bpm;                           /* 40..200 */
 extern volatile int g_swing;                         /* 0..75 (%) */
@@ -163,8 +179,8 @@ int vaiven_range(int k, int *lo, int *hi);            /* la pantalla: 1 si se re
 extern volatile int g_lfo_amt[NKNOBS];               /* 0..LFO_MAX (0: esa rueda, sin LFO) */
 extern volatile int g_lfo_shape, g_lfo_div, g_lfo_phase;   /* 0 seno..100 cuadrado; 0..LFO_DIVS - 1; grados, 0..359 */
 extern volatile float g_lfo_pos;
-extern int g_page;                                   /* lo que mueven las ruedas: PAGE_SOUND o PAGE_LFO (botón LFO) */
-enum { PAGE_SOUND, PAGE_LFO };
+extern int g_page;                                   /* lo que mueven las ruedas: PAGE_SOUND, PAGE_LFO (botón LFO) o PAGE_FX (FX) */
+enum { PAGE_SOUND, PAGE_LFO, PAGE_FX };
 float lfo_wave(float u, int shape);
 float lfo_turn(void);
 float lfo_knob(int k, float v);
@@ -174,7 +190,8 @@ void lfo_default(float sample_rate);
 void lfo_play(void);
 void lfo_step(int head);
 void lfo_move(uint32_t n);
-enum { MODE_JAM, MODE_CUR };                         /* DISENO.md 3: JAM toca; CUR escribe donde está el cursor */
+enum { MODE_JAM, MODE_CUR, MODE_DRM, NMODES };       /* DISENO.md 3: JAM toca; CUR escribe donde está el cursor; DRM, la batería */
+#define DRUM_KNOBS (g_mode == MODE_DRM && g_page == PAGE_SOUND)   /* KNOB1-4 son los cuatro sonidos de la batería */
 extern int g_theme;                                  /* los colores (theme.h): THEME_AZUL, THEME_ROSA */
 #define THEME_R (THEMES[g_theme].c[0])               /* el color base: el de CUR, el swing y la batería */
 #define THEME_G (THEMES[g_theme].c[1])

@@ -21,7 +21,7 @@
  *   wav NOMBRE        empezar a grabar el sonido en CARPETA/NOMBRE.wav (wavstop lo cierra)
  *   master POS        poner la rueda MASTER en POS (0..4096; al empezar, 3277 = 80 %)
  *   expect QUE N      comprobar: volume (0..100), octave, debug, toast (1 = hay un mensaje en pantalla),
- *                     mode (0 JAM, 1 CUR), cursor, length, tempo, swing, playing, head (el paso
+ *                     mode (0 JAM, 1 CUR, 2 DRM), cursor, length, tempo, swing, playing, head (el paso
  *                     que suena, 0 parado), voices, notesP (cuántas notas tiene el paso P), noteP.I (su nota I),
  *                     knob0..knob3 (Materia, Golpe, Mano, Espacio: 0..100), leds (los botones encendidos),
  *                     saved (1: "SAVED" en pantalla), soundingN (1: la nota MIDI N suena en alguna voz),
@@ -29,7 +29,8 @@
  *                     cursor, 1..32),
  *                     theme (0 azul, 1 rosa, 2 dorado), splash (1: se ve la pantalla de entrada),
  *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
- *                     page (1: la página del LFO), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
+ *                     page (1: la página del LFO; 2: la de FX), fx0..fx3, drumsel, drumknob0..3, drumP (los sonidos del paso P,
+ *                     un bit cada uno), keys y dim (las teclas encendidas y las tenues), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -184,6 +185,11 @@ static int value_of(const char *w)
     if (!strcmp(w, "ask")) return moine_asking();
     if (!strcmp(w, "keys")) return (int)moine_key_leds();   /* las teclas iluminadas */
     if (!strncmp(w, "arc", 3)) { int lo, hi; return moine_knob_range(w[3] - '0', &lo, &hi) ? lo * 1000 + hi : 0; }   /* 20080: de 20 a 80 */
+    if (!strcmp(w, "dim")) return (int)moine_key_dim();     /* las teclas tenues (DRM) */
+    if (!strncmp(w, "fx", 2)) return moine_fx(atoi(w + 2));
+    if (!strcmp(w, "drumsel")) return moine_drum_sel();
+    if (!strncmp(w, "drumknob", 8)) return moine_drum_knob(atoi(w + 8));
+    if (!strncmp(w, "drum", 4)) return moine_drum_step(atoi(w + 4));
     if (!strcmp(w, "page")) return moine_page();
     if (!strcmp(w, "lfoshape")) return moine_lfo_shape();
     if (!strcmp(w, "lfodiv")) return moine_lfo_div();

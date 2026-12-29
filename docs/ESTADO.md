@@ -42,7 +42,7 @@
 
 ## 2. A medias o falla
 
-- **Cifras del firmware (v1.13):** flash 154,8 KB (27,3 %), RAM 228,3 KB (50,1 %), audio 57 % de h1 con la batería callada. **Con la batería sonando, el audio gasta en el PC un 23 % más que el sinte solo** (33 % si suenan los cuatro en todos los pasos): pasa del 10 % de la norma y Alberto aún no lo ha aceptado. En el FM-1, sin medir; por lo medido en la v1.10, se espera un `MAX` de 53-57.
+- **Cifras del firmware (v1.13):** flash 154,8 KB (27,3 %), RAM 228,3 KB (50,1 %), audio 57 % de h1 con la batería callada. **Con la batería sonando, el audio gasta en el PC un 23 % más que el sinte solo** (33 % si suenan los cuatro en todos los pasos): pasa del 10 % de la norma. Alberto lo acepta (29/12/2026) **si el FM-1 lo aguanta**: falta que lo mida con SEL + HOME. Hasta entonces, `perf/budget.json` sigue con las cifras de la v1.11. En el FM-1, sin medir; por lo medido en la v1.10, se espera un `MAX` de 53-57.
 - **h1 mide con mucho ruido en este PC:** comparar siempre el antes y el después en la misma tanda.
 - **Las letras de la pantalla** son Consolas (de Microsoft) convertidas a puntos: mirarlo antes de repartir Moine a mucha gente, o cambiar a una letra libre.
 

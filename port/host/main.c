@@ -29,8 +29,9 @@
  *                     cursor, 1..32),
  *                     theme (0 azul, 1 rosa, 2 dorado), splash (1: se ve la pantalla de entrada),
  *                     now0..now3 (las ruedas de sonido como suenan ahora, con su vaivén: 0..100)
- *                     page (1: la página del LFO; 2: la de FX), fx0..fx3, drumsel, drumknob0..3, drumP (los sonidos del paso P,
+ *                     page (1: la página del LFO; 2: la de FX), fx0..fx3, drumsel, drumknob0..3, drumhead (el paso de la batería que suena), drumP (los sonidos del paso P,
  *                     un bit cada uno), keys y dim (las teclas encendidas y las tenues), lfo0..lfo3 (su cantidad, 0..50), lfoshape, lfodiv, lfophase
+ *                     (now, arc y lfo, del 4 al 7: las ruedas de la batería; lfoshape, lfodiv y lfophase, en DRM, los de su LFO)
  *   cpu AVG MAX       darle al motor una medida de CPU (décimas de %), como hace el port del aparato
  *   battery N         la batería como la da fm1-base: 0..3 (llena), 4 USB, -1 sin leer
  *   loud / quiet      comprobar que lo último que sonó (desde el último run) fue fuerte / silencio
@@ -187,6 +188,7 @@ static int value_of(const char *w)
     if (!strncmp(w, "arc", 3)) { int lo, hi; return moine_knob_range(w[3] - '0', &lo, &hi) ? lo * 1000 + hi : 0; }   /* 20080: de 20 a 80 */
     if (!strcmp(w, "dim")) return (int)moine_key_dim();     /* las teclas tenues (DRM) */
     if (!strncmp(w, "fx", 2)) return moine_fx(atoi(w + 2));
+    if (!strcmp(w, "drumhead")) return moine_drum_head();
     if (!strcmp(w, "drumsel")) return moine_drum_sel();
     if (!strncmp(w, "drumknob", 8)) return moine_drum_knob(atoi(w + 8));
     if (!strncmp(w, "drum", 4)) return moine_drum_step(atoi(w + 4));

@@ -1,5 +1,6 @@
-/* Moine: el vaivén de las ruedas de sonido (KNOB1-4; DISENO.md 5.1). UNA sola pieza para las cuatro: los ajustes están aquí
- * arriba y valen para todas. Cada rueda lleva su cuenta aparte: tocar una no toca el vaivén de las demás.
+/* Moine: el vaivén de las ruedas de sonido (KNOB1-4; DISENO.md 5.1) y de las de la batería (KNOB1-4 en DRM). UNA sola
+ * pieza para las ocho: los ajustes están aquí arriba y valen para todas. Las del sonido dan la vuelta con el largo del patrón; las
+ * de la batería, con sus 16 pasos. Cada rueda lleva su cuenta aparte: tocar una no toca el vaivén de las demás.
  *
  * Donde se deja la rueda, manda; el ir y volver se repite en cada vuelta. Con el patrón en marcha, el primer movimiento
  * empieza a escuchar una vuelta; mientras, suena la mano. Al acabar queda, por paso, cuánto se alejó del camino entre donde
@@ -11,7 +12,7 @@
  * knob_now(k), nunca g_knob. */
 #include "internal.h"
 
-/* ---- los ajustes, para las cuatro ruedas ------------------------------------------------------------------------ */
+/* ---- los ajustes, para todas las ruedas ------------------------------------------------------------------------ */
 #define VAIVEN_QUIET 2                               /* si al acabar la vuelta aún se está moviendo, espera estos pasos */
 #define VAIVEN_MIN 6                                 /* un desvío menor (3 clics) no es un vaivén: es afinar */
 
@@ -25,7 +26,9 @@ typedef struct {
     uint32_t mask;                                   /* los pasos escuchados */
     uint8_t rec[SEQ_STEPS];
 } vaiven_t;
-static vaiven_t vv[NKNOBS];
+static vaiven_t vv[NALL];
+
+static int turn(int k) { return k < NKNOBS ? g_len : DRUM_STEPS; }   /* los pasos de su vuelta */
 
 float knob_now(int k) { return lfo_knob(k, m_clampf((float)g_knob[k] + vv[k].dev, 0.0f, 100.0f)); }   /* (el LFO manda) */
 
@@ -34,7 +37,7 @@ void vaiven_set(int k, int step, int d) { vv[k].loop[step] = (int8_t)d; }
 
 int vaiven_range(int k, int *lo, int *hi)            /* de dónde a dónde va sola, con el sitio donde se dejó dentro */
 {
-    int b = g_knob[k], n = g_len, i, some = 0;
+    int b = g_knob[k], n = turn(k), i, some = 0;
     *lo = *hi = b;
     if (vv[k].hand)
         return 0;                                    /* aún escuchando: no se repite nada */
@@ -58,7 +61,7 @@ static void forget(vaiven_t *v)
 void vaiven_clear(void)                              /* al encender y al cargar: ninguna rueda se mueve sola */
 {
     int k;
-    for (k = 0; k < NKNOBS; k++) {
+    for (k = 0; k < NALL; k++) {
         forget(&vv[k]);
         vv[k].dev = 0.0f;
         vv[k].hand = 0;
@@ -91,7 +94,7 @@ static void commit(int k)                            /* se acabó de escuchar: e
 void vaiven_listen(void)                             /* el audio, en cada bloque: ¿se ha movido alguna? */
 {
     int k;
-    for (k = 0; k < NKNOBS; k++) {
+    for (k = 0; k < NALL; k++) {
         vaiven_t *v = &vv[k];
         if (v->touch == v->seen)
             continue;
@@ -110,18 +113,19 @@ void vaiven_listen(void)                             /* el audio, en cada bloque
     }
 }
 
-void vaiven_step(int head)                           /* empieza un paso */
+void vaiven_step(int seq_head)                       /* empieza un paso (el de la batería, g_drum_head) */
 {
     int k;
-    for (k = 0; k < NKNOBS; k++) {
+    for (k = 0; k < NALL; k++) {
         vaiven_t *v = &vv[k];
+        int head = k < NKNOBS ? seq_head : g_drum_head, n = turn(k);
         if (v->hand) {
-            if (v->count >= g_len && v->mask >> head & 1u)
+            if (v->count >= n && v->mask >> head & 1u)
                 v->a = v->rec[head];                 /* más de una vuelta sin parar: vale la última */
             v->rec[head] = (uint8_t)g_knob[k];
             v->mask |= 1u << head;
             v->count++;
-            if (v->count >= g_len && v->quiet >= VAIVEN_QUIET)
+            if (v->count >= n && v->quiet >= VAIVEN_QUIET)
                 commit(k);
             v->quiet++;
         }
@@ -131,18 +135,19 @@ void vaiven_step(int head)                           /* empieza un paso */
 
 void vaiven_glide(int step, int next, float t)       /* dentro del paso (t, 0..1): hacia el desvío del siguiente */
 {
-    int k;
-    for (k = 0; k < NKNOBS; k++)
+    int k, dh = g_drum_head < 0 ? 0 : g_drum_head;
+    for (k = 0; k < NALL; k++)
         if (!vv[k].hand) {
-            float a = (float)vv[k].loop[step];
-            vv[k].dev = a + ((float)vv[k].loop[next] - a) * t;
+            int i = k < NKNOBS ? step : dh, j = k < NKNOBS ? next : (dh + 1) % DRUM_STEPS;
+            float a = (float)vv[k].loop[i];
+            vv[k].dev = a + ((float)vv[k].loop[j] - a) * t;
         }
 }
 
 void vaiven_stop(void)                               /* el patrón se para (o vuelve a empezar): queda lo hecho hasta aquí */
 {
     int k;
-    for (k = 0; k < NKNOBS; k++) {
+    for (k = 0; k < NALL; k++) {
         if (vv[k].hand)
             commit(k);
         vv[k].dev = 0.0f;

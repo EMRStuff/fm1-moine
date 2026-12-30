@@ -5,6 +5,7 @@ Los archivos están en la carpeta `versiones/` y nunca se reemplazan.
 
 | Versión | Fecha | Qué cambió | Archivo para M-UPGRADE |
 |---|---|---|---|
+| 1.14 | 30/12/2026 | La batería siempre tiene 16 pasos, con cualquier largo de melodía. Sus ruedas se graban al moverlas y tienen su propio LFO (botón LFO desde DRM). Bombo sin nota, menos resonante y más corto | `moine-1.14-mupgrade.fwsc` |
 | 1.13 | 29/12/2026 | Batería: SEQ pasa también a DRM, con bombo, caja, platos y percusión. Botón FX: KNOB4 baja el volumen de las notas agudas | `moine-1.13-mupgrade.fwsc` |
 | ⭐ **1.12.2** | 28/12/2026 | **HITO 2. Antes de la batería: todo funciona bien.** Espacio (KNOB4) ya no se mueve solo: funciona como las otras tres ruedas | `moine-1.12.2-mupgrade.fwsc` |
 | 1.12.1 | 28/12/2026 | *(Guardada; no se instaló por separado, va dentro de la 1.12.2.)* El LFO ya no se descoloca al cambiar el largo en marcha. Con el LFO, las agujas van justo con el sonido | `moine-1.12.1-mupgrade.fwsc` |

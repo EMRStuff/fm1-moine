@@ -4,13 +4,11 @@
  *
  * Con qué están hechos: una onda seno que cae de tono (el cuerpo del bombo), modos que resuenan solos (ring: la madera, la
  * membrana, el "clic"; dos multiplicaciones por muestra), ruido filtrado, y seis ondas cuadradas que no afinan entre sí (el metal
- * de los platos, como en la 808). Solo desde el audio, salvo g_drum, g_drum_knob, g_drum_sel y g_drum_page (el bucle). */
+ * de los platos, como en la 808). Solo desde el audio, salvo g_drum, g_drum_knob (g_knob, desde la 4) y g_drum_sel (el bucle). */
 #include "internal.h"
 
-volatile uint8_t g_drum[SEQ_STEPS];                  /* el patrón: un bit por sonido en cada paso */
-volatile int g_drum_knob[NDRUMS];                    /* 0..100 */
+volatile uint8_t g_drum[DRUM_STEPS];                 /* el patrón: un bit por sonido en cada paso */
 volatile int g_drum_sel;                             /* el que se escribe en DRM */
-int g_drum_page;                                     /* con 32 pasos, la mitad que enseñan las teclas: 0 o 1 */
 static const int DRUM_START[NDRUMS] = {30, 30, 0, 0};   /* de fábrica: bombo y caja digitales con cuerpo, plato cerrado, shaker */
 
 #define DRUM_LEVEL 0.80f                             /* toda la batería frente al sinte */
@@ -96,15 +94,20 @@ static void morph(const float *tab, int k, int n, float x, float *out)
     }
 }
 
-/* ---- BOMBO: 808 redondo y largo -> con cuerpo -> acústico, corto y con membrana -------------------- */
-enum { K_F0, K_SWEEP, K_TSW, K_TAMP, K_H2, K_H3, K_N, K_TN, K_LEV, K_M0, K_NP = K_M0 + 9 };
+/* ---- BOMBO: 808 redondo -> con cuerpo -> acústico, con membrana --------------------------------------
+ * Sin nota (Alberto, 30/12/2026): el tono es el mismo en toda la rueda y no se queda quieto en ninguna nota, baja un poco mientras
+ * se apaga (KICK_LOW + KICK_FALL: de 1,14 a 0,88 veces KICK_HZ). Los modos, cortos y flojos: que no resuenen */
+#define KICK_HZ 50.0f
+#define KICK_LOW 0.88f
+#define KICK_FALL 0.26f
+enum { K_SWEEP, K_TSW, K_TAMP, K_H2, K_H3, K_N, K_TN, K_LEV, K_M0, K_NP = K_M0 + 9 };
 static const float KICK[3][K_NP] = {
-    /* tono   caída  en s    dura   2.º   3.º    ruido  dura   nivel | color (800-1000 Hz)   | pecho               | membrana */
-    {47.0f, 2.6f, 0.016f, 0.260f, 0.16f, 0.10f, 0.03f, 0.006f, 0.80f, 860.0f, 0.013f, 0.34f, 190.0f, 0.030f, 0.12f, 300.0f, 0.020f, 0.02f},
-    {51.0f, 3.4f, 0.013f, 0.140f, 0.14f, 0.09f, 0.07f, 0.007f, 0.78f, 980.0f, 0.011f, 0.34f, 160.0f, 0.040f, 0.20f, 290.0f, 0.024f, 0.09f},
-    {58.0f, 2.4f, 0.011f, 0.080f, 0.10f, 0.05f, 0.22f, 0.013f, 0.68f, 1400.0f, 0.008f, 0.28f, 122.0f, 0.060f, 0.34f, 268.0f, 0.036f, 0.20f},
+    /* caída en s    dura   2.º   3.º    ruido  dura   nivel | color (900 Hz)         | pecho                | membrana */
+    {2.6f, 0.014f, 0.150f, 0.11f, 0.05f, 0.03f, 0.005f, 0.88f, 900.0f, 0.005f, 0.24f, 150.0f, 0.014f, 0.10f, 270.0f, 0.009f, 0.03f},
+    {2.8f, 0.013f, 0.100f, 0.11f, 0.05f, 0.06f, 0.005f, 0.88f, 900.0f, 0.005f, 0.26f, 150.0f, 0.016f, 0.16f, 270.0f, 0.011f, 0.08f},
+    {2.6f, 0.012f, 0.062f, 0.09f, 0.04f, 0.11f, 0.006f, 0.86f, 900.0f, 0.004f, 0.24f, 150.0f, 0.020f, 0.24f, 270.0f, 0.014f, 0.15f},
 };
-static struct { float ph, f0, sw, e, de, amp, damp, h2, h3, n, dn, lp, was; int32_t nleft; int pend; ring_t r[3]; } kick;
+static struct { float ph, sw, fall, e, de, amp, damp, h2, h3, n, dn, lp, was; int32_t nleft; int pend; ring_t r[3]; } kick;
 
 static void kick_hit(float x)
 {
@@ -113,7 +116,7 @@ static void kick_hit(float x)
     morph(KICK[0], 3, K_NP, x, p);
     kick.ph = kick.was = 0.0f;
     kick.pend = 0;
-    kick.f0 = p[K_F0] / rate_d; kick.sw = p[K_SWEEP];
+    kick.sw = p[K_SWEEP]; kick.fall = KICK_FALL / p[K_LEV];
     kick.e = 1.0f; kick.de = decay_of(p[K_TSW]);
     kick.amp = p[K_LEV]; kick.damp = decay_of(p[K_TAMP]);
     kick.h2 = p[K_H2]; kick.h3 = p[K_H3];
@@ -127,7 +130,7 @@ static void kick_hit(float x)
     kick.nleft = life_of(p[K_TN]);
 }
 
-typedef struct { float ph, e, amp, f0, fs, de, damp, h2, h3; } body_t;
+typedef struct { float ph, e, amp, f0, fs, fa, de, damp, h2, h3; } body_t;
 static inline float body_next(body_t *k)
 {
     float t = 2.0f * k->ph, s, s2, y;
@@ -137,7 +140,7 @@ static inline float body_next(body_t *k)
     s2 = s * s;
     /* el 2.º y el 3.er armónico, exactos (no es distorsión): se oye también sin cascos */
     y = k->amp * (s + k->h3 * s * (3.0f - 4.0f * s2) + k->h2 * (1.0f - 2.0f * s2) * (1.0f - k->e));
-    k->ph += k->f0 + k->fs * k->e;
+    k->ph += k->f0 + k->fs * k->e + k->fa * k->amp;
     if (k->ph >= 1.0f) k->ph -= 1.0f;
     k->e *= k->de;
     k->amp *= k->damp;
@@ -147,7 +150,8 @@ static inline float body_next(body_t *k)
 /* el cuerpo es muy grave: se calcula una muestra de cada dos, y la de en medio es la media (la mitad de gasto) */
 static void kick_run(uint32_t n)
 {
-    body_t k = {kick.ph, kick.e, kick.amp, 2.0f * kick.f0, 2.0f * kick.f0 * kick.sw, kick.de * kick.de,
+    float hz = 2.0f * KICK_HZ / rate_d;
+    body_t k = {kick.ph, kick.e, kick.amp, hz * KICK_LOW, hz * kick.sw, hz * kick.fall, kick.de * kick.de,
                 kick.damp * kick.damp, kick.h2, kick.h3};
     float was = kick.was, y;
     uint32_t i = 0;
@@ -372,7 +376,7 @@ void drums_silence(void)
 void drums_default(void)                             /* de fábrica: patrón vacío (moine.c, default_sound) */
 {
     int i;
-    for (i = 0; i < SEQ_STEPS; i++)
+    for (i = 0; i < DRUM_STEPS; i++)
         g_drum[i] = 0u;
     for (i = 0; i < NDRUMS; i++)
         g_drum_knob[i] = DRUM_START[i];
@@ -390,7 +394,7 @@ void drums_hit(int d)
     float x;
     if (d < 0 || d >= NDRUMS)
         return;
-    x = (float)g_drum_knob[d] * 0.01f;
+    x = knob_now(NKNOBS + d) * 0.01f;                /* con su vaivén y su LFO */
     if (life[d])
         still(d);                                    /* encima de otro golpe: el de antes se corta (sin clic) */
     if (d == D_KICK) kick_hit(x);

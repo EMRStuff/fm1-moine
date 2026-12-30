@@ -1,4 +1,4 @@
-# Moine: diseño v1.12
+# Moine: diseño v1.14
 
 Firmware propio para el M-VAVE FM-1. Nombre "Moine" provisional.
 Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
@@ -14,6 +14,7 @@ Aprobado por Alberto (dueño del proyecto) el 20/12/2026.
 - v1.11 (decidida por Alberto el 28/12/2026): un LFO para las ruedas KNOB1-4, en el botón LFO. El volumen de salida sube 3 dB. Cambian 5, 5.2, 6 y 7.
 - v1.12 (decidida por Alberto el 28/12/2026): el modo SEQ pasa a llamarse **CUR** (de cursor) y desaparecen las dos capas: un solo patrón y dos maneras de editarlo. HOME lleva siempre a la pantalla del sonido. Cambian 3, 4.5, 4.6, 5.2 y 6.
 - v1.13 (decidida por Alberto el 29/12/2026, como prueba: aún no lo tiene del todo claro; para volver atrás, el hito 2): una batería con su modo, **DRM**, y el botón FX con su primer efecto. Cambian 1, 3, 4.11, 5.3, 5.4, 6 y 7. Lo marcado con (Claude) lo eligió Claude en su ausencia: por confirmar.
+- v1.14 (decidida por Alberto el 30/12/2026): la batería siempre tiene 16 pasos, sea cual sea el largo de la melodía; sus ruedas se graban como las del sonido y tienen su propio LFO; bombo sin nota y menos resonante. Cambian 1, 4.11, 5.2, 5.4 y 6.
 - v1.6 (decidida por Alberto el 22/12/2026): grabar en JAM. El patrón tiene dos capas (lo escrito en SEQ y lo grabado en JAM), REC en JAM graba, SEL cambia el cursor de JAM entre fijo y en marcha. Notas en inglés arriba a la derecha y barras de CPU y batería. Cambian 3, 4.4, 4.5, 4.6, 4.8, 4.9, 6 y 7.
 
 Si dos secciones no coinciden, manda la sección 4 sobre la 7.
@@ -25,7 +26,7 @@ Si dos secciones no coinciden, manda la sección 4 sobre la 7.
 - Enciendes y suena. Un solo instrumento polifónico, con carácter muy marcado.
 - Sin menús profundos, sin carpetas, sin guardar canciones ni presets. (Hasta la v1.12, también "sin caja de ritmos": desde la v1.13 hay una pequeña, ver 5.4.)
 - **Guardar, sin drama** (decidido por Alberto el 22/12/2026): el botón SAVE guarda al momento y la pantalla dice "SAVED". No pregunta nada: no hay huecos ni espacios de guardado, solo uno, y se sobrescribe siempre.
-  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el LFO, los efectos, la batería, el tempo y el swing.
+  - Guarda el patrón (los 32 pasos) y su largo, el sonido (Materia, Golpe, Mano y Espacio, cada una con su vaivén), el LFO, los efectos, la batería (con el vaivén y el LFO de sus ruedas), el tempo y el swing.
   - No guarda la octava, el cursor ni el modo JAM/CUR. Tampoco el volumen: la rueda MASTER tiene tope y manda su posición.
   - El theme (los colores) se guarda solo al elegirlo, aparte: no hace falta SAVE y no toca lo guardado con SAVE (decidido por Alberto el 27/12/2026).
   - Al encender se carga lo último guardado. Si nunca se ha guardado: patrón vacío y un sonido de partida ya bonito.
@@ -136,8 +137,10 @@ Aprobado por Alberto el 20/12/2026 (v1.2). 4.5 a 4.8, de la v1.5.
 - Las cuatro primeras teclas negras eligen el sonido: bombo, caja, platos y percusión. Al pulsarla, suena (Claude).
 - Las 16 teclas blancas, de Fa a Sol, son los 16 pasos del sonido elegido: una pulsación pone el golpe y otra lo quita. No se toca en directo.
 - **Luces:** los golpes, encendidos; la primera tecla de cada tiempo (1, 5, 9 y 13), tenue, como referencia. De las negras, la elegida encendida y las otras tres tenues. El cabezal pasa encendido (Claude).
-- Con 8 pasos valen las 8 primeras blancas. Con 32, PRESETS elige qué mitad enseñan las teclas: a la izquierda, 1-16; a la derecha, 17-32 (Claude).
-- La batería va con el patrón: mismo largo, tempo y swing, y suena en los tres modos.
+- **Siempre 16 pasos** (decidido por Alberto el 30/12/2026): los que caben en el piano, para tenerlo todo a la vista sin cambiar de ventana. Con la melodía de 32, la batería suena dos veces por vuelta; con la de 8, la melodía suena dos veces por cada vuelta de batería.
+- El ritmo no da saltos al cambiar el largo de la melodía. Si la melodía se queda fuera del largo nuevo, las dos vuelven al paso 1; si pasa de 8 a 16 con la batería por su segunda mitad, la melodía sigue por la suya (Claude).
+- En DRM, EDIT (el largo de la melodía) y PRESETS (el cursor) no hacen nada: lo que cambiarían no se ve ahí (Claude).
+- La batería va con el patrón: mismo tempo y swing, y suena en los tres modos.
 - REC en DRM (Claude): mantenido en marcha, borra solo el sonido elegido por donde pasa; con el patrón parado, 3 s, vacía toda la batería. Ni eso toca las notas, ni borrar notas en JAM o CUR toca la batería.
 - Las notas MIDI siguen tocando el sinte.
 
@@ -239,6 +242,7 @@ Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada ru
 - **Manda sobre el vaivén:** el movimiento grabado a mano no se borra; espera y vuelve al bajar el LFO a cero.
 - Va clavado al patrón: empieza de nuevo en cada Play, y si cambia el largo (EDIT) su principio vuelve a caer en el paso 1 (decidido por Alberto el 28/12/2026). Sigue moviéndose con el patrón parado. El swing no le afecta.
 - SAVE lo guarda. De fábrica: sin LFO, en seno y de un compás.
+- **La batería tiene su propio LFO** (decidido por Alberto el 30/12/2026), sin otra ventana: el botón LFO actúa sobre lo que está elegido. En DRM, mueve las cuatro ruedas de la batería; en JAM y CUR, las del sonido. Otra vez LFO, y se vuelve a donde se estaba. Cada uno tiene su forma, subdivisión, fase y cantidades. Pasar con SEQ de la batería a JAM (o de CUR a la batería) sale del LFO, para no cambiar de uno a otro sin querer (Claude).
 
 ### 5.3 Los efectos: botón FX (decidido por Alberto el 29/12/2026)
 
@@ -250,12 +254,13 @@ Una onda que mueve sola las ruedas KNOB1-4. Es una sola para las cuatro; cada ru
 ### 5.4 La batería (decidido por Alberto el 29/12/2026)
 
 Cuatro sonidos calculados, con voces aparte: el sinte conserva sus 3 notas. En DRM, KNOB1-4 son sus cuatro ruedas, una por sonido y sin más ajustes. Cambian el golpe siguiente.
-- **KNOB1, bombo:** de 808 redondo y largo, con algo de color hacia los 900 Hz y sus armónicos para que se oiga sin cascos (no es distorsión), a acústico, corto, con membrana, maza y golpe en el pecho.
+- **KNOB1, bombo:** de 808 redondo, con algo de color hacia los 900 Hz y sus armónicos para que se oiga sin cascos (no es distorsión), a acústico, más corto, con membrana, maza y golpe en el pecho.
+  - **Sin nota** (decidido por Alberto el 30/12/2026): el tono es el mismo en toda la rueda y no se queda quieto en ninguna nota; baja un poco mientras se apaga. Poco resonante, y sin una cola larga ni mucho ruido en el lado acústico.
 - **KNOB2, caja:** de 808/909 con clic, por una acústica seca y acartonada en el centro, a una acústica abierta.
 - **KNOB3, platos:** cerrado → ride → abierto → crash, y todo lo de en medio.
 - **KNOB4, percusión:** shaker → semillas con madera → caja china → conga (Claude: el recorrido).
 - De fábrica: bombo y caja al 30 %, plato cerrado y shaker (Claude).
-- Ni el LFO ni el vaivén mueven estas ruedas.
+- **Sus ruedas se graban** igual que las del sonido (el vaivén, 5.1), con sus 16 pasos como vuelta, y las mueve su LFO (5.2) (decidido por Alberto el 30/12/2026). Como la rueda se lee al golpear, cada golpe sale con el valor de ese momento.
 
 **Límites del chip:** las piezas nuevas (notas vivas, estéreo, Calor, caída de tono) se miden cada una por separado en el PC. Si no llega, se recorta en este orden:
 1. notas vivas cada más tiempo (por ejemplo, cada 40 ms);
@@ -279,7 +284,7 @@ Antes de quitar voces, se simplifica todo lo anterior.
 - **HOME:** desde cualquier sitio, a la pantalla inicial, la del sonido (decidido por Alberto el 28/12/2026).
 - **FX:** entra y sale de los efectos (ver 5.3) (decidido por Alberto el 29/12/2026).
 - HOME también sale de DRM, a JAM (Claude).
-- **LFO:** entra y sale de los ajustes del LFO (ver 5.2) (decidido por Alberto el 28/12/2026).
+- **LFO:** entra y sale de los ajustes del LFO (ver 5.2) (decidido por Alberto el 28/12/2026). En DRM, del de la batería (decidido por Alberto el 30/12/2026).
 - El resto de botones, sin uso en v1.
 - **Las teclas se iluminan** con las notas que va tocando el patrón, para ver en qué escala está al improvisar (decidido por Alberto el 27/12/2026). Lo que tocas tú no las enciende. Si una nota cae fuera del teclado con la octava activa, se ilumina la misma nota en la octava más cercana.
 

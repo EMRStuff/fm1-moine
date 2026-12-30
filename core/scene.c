@@ -262,11 +262,12 @@ static int npe, pe_n[12], pe_at[12];
 static void lfo_draw(void)
 {
     static const char *const DIV[LFO_DIVS] = {"4/1", "2/1", "1/1", "1/2", "1/4", "1/4T", "1/8", "1/8T", "1/16"};
-    float xy[2 * 49], ph = (float)g_lfo_phase / 360.0f, u = lfo_turn();
-    char t[4] = {(char)('0' + g_lfo_phase / 100), (char)('0' + g_lfo_phase / 10 % 10), '0', 0};
-    int i, n = 0;
-    while (DIV[g_lfo_div][n]) n++;
-    dl_label(9, DIV[g_lfo_div], 255, 255, 255);
+    float xy[2 * 49], ph = (float)g_lfo_phase[LFO_SEEN] / 360.0f, u = lfo_turn(LFO_SEEN);
+    int i, n = 0, deg = g_lfo_phase[LFO_SEEN], shape = g_lfo_shape[LFO_SEEN];
+    const char *div = DIV[g_lfo_div[LFO_SEEN]];
+    char t[4] = {(char)('0' + deg / 100), (char)('0' + deg / 10 % 10), '0', 0};
+    while (div[n]) n++;
+    dl_label(9, div, 255, 255, 255);
     n = 9 + 8 * n + 4;                               /* (el tempo empieza en 9; cada carácter, 8) */
     dl_label(n, t, THEME_R, THEME_G, THEME_B);
     dl_arc((float)n + 28.0f, 11.5f, 1.7f, 0.0f, 6.28f, 1.0f, THEME_R, THEME_G, THEME_B);   /* el signo de grados */
@@ -274,10 +275,10 @@ static void lfo_draw(void)
         return;                                      /* ahí van las cifras de depuración */
     for (i = 0; i <= 48; i++) {
         xy[2 * i] = WAVE_X0 + WAVE_W * (float)i / 48.0f;
-        xy[2 * i + 1] = WAVE_Y - WAVE_H * lfo_wave((float)i / 48.0f + ph, g_lfo_shape);
+        xy[2 * i + 1] = WAVE_Y - WAVE_H * lfo_wave((float)i / 48.0f + ph, shape);
     }
     dl_poly(xy, 49, 1.4f, THEME_R, THEME_G, THEME_B, 1.0f);
-    dl_disc(WAVE_X0 + WAVE_W * u, WAVE_Y - WAVE_H * lfo_wave(u + ph, g_lfo_shape), 2.0f, 255, 255, 255, 1.0f);
+    dl_disc(WAVE_X0 + WAVE_W * u, WAVE_Y - WAVE_H * lfo_wave(u + ph, shape), 2.0f, 255, 255, 255, 1.0f);
 }
 
 static void render(uint32_t now)
@@ -624,20 +625,21 @@ static int other_knobs(void) { return g_page != PAGE_SOUND || DRUM_KNOBS; }   /*
 
 static float dial(int i)                             /* lo que enseña el reloj i, 0..1 */
 {
-    return g_page == PAGE_FX ? (float)g_fx[i] / 100.0f : DRUM_KNOBS ? (float)g_drum_knob[i] / 100.0f : raw[i] / 100.0f;
+    return g_page == PAGE_FX ? (float)g_fx[i] / 100.0f : g_mode == MODE_DRM ? knob_now(NKNOBS + i) / 100.0f : raw[i] / 100.0f;
 }
 
 static void arcs_move(void)                          /* cada fotograma, hacia el recorrido; sin él, hacia la aguja */
 {
     int i, lo, hi;
     for (i = 0; i < 4; i++) {
-        int on = g_page != PAGE_FX && !DRUM_KNOBS && moine_knob_range(i, &lo, &hi);   /* (los arcos son de las ruedas del sonido) */
+        int on = g_page != PAGE_FX && moine_knob_range(KNOB_BASE + i, &lo, &hi);   /* (en DRM, los de la batería) */
+        float x = g_mode == MODE_DRM ? knob_now(NKNOBS + i) / 100.0f : X[i];
         if (on)
-            arc_lfo[i] = g_lfo_amt[i] > 0;
+            arc_lfo[i] = g_lfo_amt[KNOB_BASE + i] > 0;
         if (arc_hi[i] - arc_lo[i] <= ARC_MIN)
-            arc_lo[i] = arc_hi[i] = X[i];            /* cerrado: con la aguja, para abrirse desde ella */
-        arc_lo[i] += ((on ? (float)lo / 100.0f : X[i]) - arc_lo[i]) * 0.2f;
-        arc_hi[i] += ((on ? (float)hi / 100.0f : X[i]) - arc_hi[i]) * 0.2f;
+            arc_lo[i] = arc_hi[i] = x;               /* cerrado: con la aguja, para abrirse desde ella */
+        arc_lo[i] += ((on ? (float)lo / 100.0f : x) - arc_lo[i]) * 0.2f;
+        arc_hi[i] += ((on ? (float)hi / 100.0f : x) - arc_hi[i]) * 0.2f;
     }
 }
 
@@ -732,7 +734,7 @@ int scene_draw(uint32_t now, int visible)
     raw_update();
     for (i = 0; i < 4; i++) {
         X[i] += (raw[i] / 100.0f - X[i]) * 0.2f;
-        needle[i] += (dial(i) - needle[i]) * (g_lfo_amt[i] && g_page != PAGE_FX && !DRUM_KNOBS ? 1.0f : 0.2f);
+        needle[i] += (dial(i) - needle[i]) * (g_lfo_amt[KNOB_BASE + i] && g_page != PAGE_FX ? 1.0f : 0.2f);
     }
     arcs_move();
     page_x += ((other_knobs() ? 1.0f : 0.0f) - page_x) * 0.35f;

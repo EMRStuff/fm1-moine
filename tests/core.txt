@@ -2551,27 +2551,10 @@ btn 10 0
 run 6000
 run 50
 quiet
-# con 8 pasos, las teclas de más no escriben; con 32, PRESETS elige la mitad
-btn 4 1
-btn 4 0
-expect length 32
-enc 2 1
+# la última blanca es el paso 16
 key 26 1
 key 26 0
-expect drum32 8
-expect drum16 0
-frames 20
-shot drm32
-enc 2 -1
-btn 4 1
-btn 4 0
-expect length 8
-key 14 1
-key 14 0
-expect drum9 0
-btn 4 1
-btn 4 0
-expect length 16
+expect drum16 8
 # SAVE la guarda entera
 btn 7 1
 btn 7 0
@@ -2579,7 +2562,7 @@ frames 3
 reboot
 expect mode 0
 expect drum1 1
-expect drum32 8
+expect drum16 8
 expect drumknob2 100
 # REC mantenido en marcha borra solo el sonido elegido; parado, 3 s, toda la batería. Las notas, igual
 btn 9 1
@@ -2609,7 +2592,7 @@ btn 11 1
 run 3200
 btn 11 0
 expect drum1 0
-expect drum32 0
+expect drum16 0
 expect notes1 1
 # HOME vuelve a la pantalla del sonido, en JAM
 btn 6 1
@@ -2680,3 +2663,210 @@ midi 90 24 7f
 run 300
 level grave
 midi 80 24 0
+
+# ---- v1.14: la batería siempre tiene 16 pasos, y sus ruedas se graban y tienen LFO (Alberto, 30/12/2026) ----------
+# melodía de 8: la batería sigue hasta el 16; dos vueltas de melodía por una suya. A 100 BPM, un paso son 150 ms
+reset
+btn 4 1
+btn 4 0
+btn 4 1
+btn 4 0
+expect length 8
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+expect mode 2
+key 26 1
+key 26 0
+expect drum16 1
+# en DRM, EDIT y PRESETS no hacen nada
+btn 4 1
+btn 4 0
+expect length 8
+enc 2 5
+expect cursor 1
+btn 10 1
+btn 10 0
+run 1125
+expect head 8
+expect drumhead 8
+run 150
+expect head 1
+expect drumhead 9
+run 1050
+expect head 8
+expect drumhead 16
+loud
+run 150
+expect head 1
+expect drumhead 1
+# de 8 a 16 con la batería por el 12: la melodía sigue por el 13, el ritmo no salta
+run 1650
+expect drumhead 12
+expect head 4
+btn 6 1
+btn 6 0
+btn 4 1
+btn 4 0
+expect length 16
+run 150
+expect head 13
+expect drumhead 13
+# de 16 a 32, sin saltos; la segunda mitad de la melodía repite la batería
+btn 4 1
+btn 4 0
+expect length 32
+run 450
+expect head 16
+run 150
+expect head 17
+expect drumhead 1
+run 2250
+expect head 32
+expect drumhead 16
+loud
+run 150
+expect head 1
+expect drumhead 1
+# y de 32 a 8 pasado el 8: las dos al paso 1
+run 1650
+expect head 12
+btn 4 1
+btn 4 0
+expect length 8
+run 150
+expect head 1
+expect drumhead 1
+btn 10 1
+btn 10 0
+run 20
+expect drumhead 0
+# el vaivén de una rueda de batería: ir y volver en marcha se repite en cada vuelta de 16; no toca las del sonido
+reset
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+btn 10 1
+btn 10 0
+run 325
+enc 3 20
+expect knob0 50
+expect drumknob0 70
+run 300
+enc 3 -20
+expect drumknob0 30
+run 2700
+expect arc4 30070
+expect arc0 0
+run 1500
+expect now4 30
+run 500
+expect now4 70
+run 2400
+expect now4 70
+frames 20
+shot drm_vaiven
+# SAVE lo guarda
+btn 10 1
+btn 10 0
+btn 7 1
+btn 7 0
+frames 3
+reboot
+expect arc4 30070
+expect arc0 0
+expect drumknob0 30
+# el LFO de la batería: en DRM, el botón LFO; con lo suyo aparte del LFO del sonido. Otra vez LFO, a la batería
+reset
+btn 3 1
+btn 3 0
+enc 3 2
+enc 0 2
+enc 2 3
+enc 1 9
+btn 3 1
+btn 3 0
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+expect mode 2
+btn 3 1
+btn 3 0
+expect page 1
+expect mode 2
+expect lfoshape 0
+expect lfodiv 2
+expect lfophase 0
+enc 4 4
+enc 0 1
+enc 2 5
+enc 1 2
+expect lfo5 20
+expect lfo4 0
+expect lfo1 0
+expect lfo0 10
+expect lfoshape 50
+expect lfodiv 3
+expect lfophase 20
+key 0 1
+key 0 0
+expect drum1 1
+run 300
+expect arc5 10050
+frames 20
+shot drm_lfo
+btn 3 1
+btn 3 0
+expect page 0
+expect mode 2
+enc 4 5
+expect drumknob1 40
+expect arc5 20060
+btn 3 1
+btn 3 0
+btn 9 1
+btn 9 0
+expect mode 0
+expect page 0
+btn 3 1
+btn 3 0
+expect lfoshape 30
+expect lfodiv 4
+expect lfophase 90
+btn 7 1
+btn 7 0
+frames 3
+reboot
+expect lfo0 10
+expect lfoshape 30
+expect lfo5 20
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+expect lfoshape 50
+expect lfodiv 3
+expect lfophase 20
+# el fondo de escala: de abajo a arriba en una negra
+reset
+btn 9 1
+btn 9 0
+btn 9 1
+btn 9 0
+btn 3 1
+btn 3 0
+enc 3 10
+enc 0 2
+run 400
+btn 10 1
+btn 10 0
+run 10
+expect now4 0
+run 300
+expect now4 100
+run 300
+expect now4 0
+expect now0 50

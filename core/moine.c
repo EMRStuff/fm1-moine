@@ -7,11 +7,11 @@
 
 /* ---- lo compartido ------------------------------------------------------------------------------ */
 volatile uint32_t g_step[SEQ_STEPS];
-volatile int g_len = 16, g_bpm = 100, g_swing = 0, g_playing, g_head = -1;
+volatile int g_len = 16, g_bpm = 100, g_swing = 0, g_playing, g_head = -1, g_drum_head = -1;
 volatile uint32_t g_play_seq;
 int g_cursor, g_mode, g_octave, g_page;
 volatile int g_rec, g_follow, g_erase;
-volatile int g_knob[NKNOBS];                         /* donde está cada rueda; lo que suena, knob_now (vaiven.c) */
+volatile int g_knob[NALL];                           /* donde está cada rueda; lo que suena, knob_now (vaiven.c) */
 
 /* las ruedas de sonido (DISENO.md 5 y 5.1): el sonido de partida */
 static const int KNOB_START[NKNOBS] = {50, 50, 50, 50};   /* todas en el centro (Alberto, 27/12/2026) */
@@ -219,7 +219,7 @@ static void default_panel(void)
 {
     int i;
     g_page = PAGE_SOUND;
-    g_drum_sel = g_drum_page = 0;
+    g_drum_sel = 0;
     g_cursor = 0; g_mode = MODE_JAM; g_octave = 0;   /* JAM: tocar sin escribir (Alberto, 27/12/2026) */
     glo_down = glo_fired = glo_long = 0;
     rec_tape = 0;
@@ -242,7 +242,7 @@ void moine_init(uint32_t sample_rate)
     drums_init(sample_rate);
     default_sound();
     default_panel();
-    g_head = -1;
+    g_head = g_drum_head = -1;
     lfo_play();
     g_theme = THEME_DEFAULT;                         /* (el port da el guardado: moine_theme_set) */
     theme_changed = theme_t0_ok = 0;
@@ -353,11 +353,9 @@ static int white_of(int key)                         /* la tecla blanca número 
     return n;
 }
 
-static int drum_base(void) { return g_len == SEQ_STEPS ? 16 * g_drum_page : 0; }   /* el paso de la primera tecla */
-
 static void drum_key(int key)
 {
-    int w = white_of(key), at = drum_base() + w;
+    int w = white_of(key);
     if (w < 0) {                                     /* negras: elige el sonido y lo toca, para oírlo */
         int d = 0, i;
         for (i = 0; i < key; i++)
@@ -366,8 +364,8 @@ static void drum_key(int key)
             g_drum_sel = d;
             send_live(Q_DRUM | (unsigned)d);
         }
-    } else if (at < g_len)                           /* blancas: pone y quita */
-        g_drum[at] = (uint8_t)(g_drum[at] ^ 1u << g_drum_sel);
+    } else                                           /* blancas: pone y quita */
+        g_drum[w] = (uint8_t)(g_drum[w] ^ 1u << g_drum_sel);
 }
 
 void moine_key(int key, int down, int velocity)
@@ -398,6 +396,8 @@ void moine_midi(uint8_t status, uint8_t d1, uint8_t d2)
 
 static void mode_set(int mode)
 {
+    if (g_page == PAGE_LFO && (g_mode == MODE_DRM || mode == MODE_DRM))
+        g_page = PAGE_SOUND;                         /* la batería tiene otro LFO: no se cambia de uno a otro sin querer */
     g_mode = mode;
     rec_at = -1;                                     /* con REC pulsado: lo de un modo no sigue en el otro */
     rec_tape = 0;
@@ -488,7 +488,8 @@ void moine_button(int btn, int down)
         rec_fired = rec_long = 0;                    /* reloj del port no se sabe aquí) */
         rec_t0_ok = 0;
         break;
-    case MOINE_BTN_LFO:                              /* las ruedas mueven el LFO; otra vez, el sonido (Alberto, 28/12/2026) */
+    case MOINE_BTN_LFO:                              /* las ruedas mueven el LFO; otra vez, el sonido (Alberto, 28/12/2026). En DRM, el
+                                                      * de la batería, y otra vez, la batería (Alberto, 30/12/2026) */
         g_page = g_page == PAGE_LFO ? PAGE_SOUND : PAGE_LFO;
         break;
     case MOINE_BTN_FX:                               /* las ruedas mueven los efectos (Alberto, 29/12/2026) */
@@ -502,11 +503,11 @@ void moine_button(int btn, int down)
         mode_set((g_mode + 1) % NMODES);
         break;
     case MOINE_BTN_EDIT:                             /* el largo: 8 -> 16 -> 32 -> 8; no se borra nada */
+        if (g_mode == MODE_DRM)
+            break;                                   /* la batería siempre tiene 16, y el largo de la melodía no se ve aquí */
         g_len = g_len == 8 ? 16 : g_len == 16 ? 32 : 8;
         if (g_cursor >= g_len)
             g_cursor = g_len - 1;
-        if (g_len != SEQ_STEPS)
-            g_drum_page = 0;
         break;
     case MOINE_BTN_OCTDN:
         if (g_octave > -2) g_octave--;
@@ -524,19 +525,20 @@ static int clampi(int v, int lo, int hi) { return v < lo ? lo : v > hi ? hi : v;
 
 static void lfo_encoder(int enc, int d)              /* con el botón LFO: lo mismo que en el sonido, pero del LFO */
 {
+    int g = LFO_SEEN, k = KNOB_BASE + enc - MOINE_ENC_K1;
     switch (enc) {
     case MOINE_ENC_ALGO:                             /* la fase, de LFO_PHASE en LFO_PHASE grados: 360 es 0, da la vuelta */
-        d = g_lfo_phase / LFO_PHASE + d % (360 / LFO_PHASE) + 360 / LFO_PHASE;
-        g_lfo_phase = d % (360 / LFO_PHASE) * LFO_PHASE;
+        d = g_lfo_phase[g] / LFO_PHASE + d % (360 / LFO_PHASE) + 360 / LFO_PHASE;
+        g_lfo_phase[g] = d % (360 / LFO_PHASE) * LFO_PHASE;
         break;
     case MOINE_ENC_SELECT:                           /* la subdivisión */
-        g_lfo_div = clampi(g_lfo_div + d, 0, LFO_DIVS - 1);
+        g_lfo_div[g] = clampi(g_lfo_div[g] + d, 0, LFO_DIVS - 1);
         break;
     case MOINE_ENC_PRESET:
-        g_lfo_shape = clampi(g_lfo_shape + LFO_SHAPE * d, 0, 100);
+        g_lfo_shape[g] = clampi(g_lfo_shape[g] + LFO_SHAPE * d, 0, 100);
         break;
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4:
-        g_lfo_amt[enc - MOINE_ENC_K1] = clampi(g_lfo_amt[enc - MOINE_ENC_K1] + LFO_AMT * d, 0, LFO_MAX);
+        g_lfo_amt[k] = clampi(g_lfo_amt[k] + LFO_AMT * d, 0, LFO_MAX);
         break;
     default:
         break;
@@ -560,11 +562,9 @@ void moine_encoder(int enc, int detents)
         lfo_encoder(enc, detents);
         return;
     }
-    if (enc >= MOINE_ENC_K1 && enc <= MOINE_ENC_K4 && (g_page == PAGE_FX || DRUM_KNOBS)) {
+    if (enc >= MOINE_ENC_K1 && enc <= MOINE_ENC_K4 && g_page == PAGE_FX) {
         int k = enc - MOINE_ENC_K1;
-        if (g_page != PAGE_FX)
-            g_drum_knob[k] = clampi(g_drum_knob[k] + KNOB_STEP * detents, 0, 100);
-        else if (FX_READY(k))
+        if (FX_READY(k))
             g_fx[k] = clampi(g_fx[k] + KNOB_STEP * detents, 0, 100);
         return;
     }
@@ -577,17 +577,15 @@ void moine_encoder(int enc, int detents)
         break;
     case MOINE_ENC_PRESET: {                         /* el cursor fijo: solo lo mueve esta rueda */
         int len = g_len;
-        if (g_mode == MODE_DRM) {                    /* DRM: con 32 pasos, qué mitad enseñan las teclas */
-            g_drum_page = len == SEQ_STEPS && detents > 0;
-            break;
-        }
+        if (g_mode == MODE_DRM)
+            break;                                   /* DRM: no hay cursor, los 16 pasos están en las teclas */
         if (g_mode == MODE_JAM && g_follow)
             break;                                   /* en JAM con el cursor en marcha, nada */
         g_cursor = ((g_cursor + detents) % len + len) % len;   /* da la vuelta */
         break;
     }
     case MOINE_ENC_K1: case MOINE_ENC_K2: case MOINE_ENC_K3: case MOINE_ENC_K4: {
-        int k = enc - MOINE_ENC_K1;                  /* KNOB1-4: Materia, Golpe, Mano, Espacio */
+        int k = KNOB_BASE + enc - MOINE_ENC_K1;      /* Materia, Golpe, Mano, Espacio; en DRM, los cuatro de la batería */
         int from;
         if (g_lfo_amt[k]) {                          /* con el LFO, la rueda mueve su centro; el vaivén espera, sin tocar */
             g_knob[k] = clampi(g_knob[k] + KNOB_STEP * detents, 0, 100);
@@ -637,12 +635,27 @@ static int skip_step = -1, skip_n, skip_note[MAX_GESTURE];
 
 static int tape_on(void) { return g_follow && g_mode == MODE_JAM && g_playing && running; }
 static int erasing(void) { return g_erase && g_playing && running; }   /* REC mantenido en marcha: borra por donde pasa */
-static int next_of(int h) { return h + 1 >= g_len || h < 0 ? 0 : h + 1; }
+
+/* El paso que viene. La batería da siempre vueltas de 16 (Alberto, 30/12/2026): con la melodía de 8, dos vueltas de melodía por cada
+ * una suya; con 32, al revés. d: el suyo, que avanza a la vez. Si al cambiar el largo la melodía queda fuera, las dos al paso 1; si
+ * pasa de 8 a 16 con la batería por su segunda mitad, la melodía sigue por la suya: el ritmo no da saltos */
+static int advance(int h, int *d)
+{
+    int len = g_len, nd = (*d + 1) % DRUM_STEPS;
+    if (h < 0 || h + 1 > len) {
+        *d = 0;
+        return 0;
+    }
+    *d = nd;
+    h = h + 1 == len ? 0 : h + 1;
+    return len >= DRUM_STEPS && h % DRUM_STEPS != nd ? nd : h;
+}
+static int next_of(int h) { int d = g_drum_head; return advance(h, &d); }
 
 static void erase_at(int at)                         /* REC mantenido: en DRM, solo el sonido elegido; si no, las notas */
 {
     if (g_mode == MODE_DRM)
-        g_drum[at] = (uint8_t)(g_drum[at] & ~(1u << g_drum_sel));
+        g_drum[g_drum_head] = (uint8_t)(g_drum[g_drum_head] & ~(1u << g_drum_sel));
     else
         g_step[at] = 0u;
 }
@@ -742,15 +755,16 @@ static void seq_audio_reset(void)
  * pares (2, 4, ...: el primero del par dura más y el segundo menos); al 75 %, algo más que un tresillo. */
 static void seq_step(void)
 {
-    int head = g_head, len = g_len, i, n;
+    int head = g_head, dh = g_drum_head, i, n;
     uint32_t w;
     float t = (float)sample_rate_u * 15.0f / (float)g_bpm, d = (float)g_swing * (0.55f / 100.0f);
-    head = head + 1 >= len || head < 0 ? 0 : head + 1;   /* fuera del largo: vuelve al paso 1 */
+    head = advance(head, &dh);
     if (!running) {
-        head = 0;
+        head = dh = 0;
         running = 1;
     }
     g_head = head;
+    g_drum_head = dh;
     if (g_metro && !(head & 1))
         metro_hit(head >> 1 & 7);
     lfo_step(head);
@@ -759,7 +773,7 @@ static void seq_step(void)
         erase_at(head);
     next_clean = 0;
     for (i = 0; i < NDRUMS; i++)
-        if (g_drum[head] >> i & 1u)
+        if (g_drum[dh] >> i & 1u)
             drums_hit(i);
     w = g_step[head];
     n = STEP_COUNT(w);
@@ -825,7 +839,7 @@ void moine_render(int32_t *lr, uint32_t n, uint32_t gain_q12)
         g_playing = 0;
     if (!g_playing && running) {                     /* Stop: las colas siguen solas */
         running = 0;
-        g_head = -1;
+        g_head = g_drum_head = -1;
         vaiven_stop();
     }
     if (reset_req) {                                 /* reiniciar: silencio y el estado de partida */
@@ -922,7 +936,7 @@ int moine_frame(uint32_t ms)
     g_erase = rec_down && rec_long && rec_tape;     /* en marcha, en los dos modos, borra al paso (audio) */
     if (rec_down && !rec_fired && g_mode == MODE_DRM && !rec_tape && (int32_t)(ms - rec_t0) >= (int32_t)REC_CLEAR_MS) {
         int i;                                       /* DRM, parado: lo mismo con la batería; las notas, igual */
-        for (i = 0; i < SEQ_STEPS; i++)
+        for (i = 0; i < DRUM_STEPS; i++)
             g_drum[i] = 0u;
         rec_fired = 1;
     }
@@ -1058,14 +1072,12 @@ static void drum_leds(uint32_t *on, uint32_t *dim)
             b++;
             continue;
         }
-        if (drum_base() + w < g_len) {
-            hit = g_drum[drum_base() + w] >> g_drum_sel & 1;
-            head = g_head == drum_base() + w;
-            if (hit != head)
-                *on |= 1u << k;
-            else if (hit || w % 4 == 0)
-                *dim |= 1u << k;
-        }
+        hit = g_drum[w] >> g_drum_sel & 1;
+        head = g_drum_head == w;
+        if (hit != head)
+            *on |= 1u << k;
+        else if (hit || w % 4 == 0)
+            *dim |= 1u << k;
         w++;
     }
 }
@@ -1104,22 +1116,23 @@ int moine_saved_now(void) { return g_saved_until != 0; }
 int moine_rec(void) { return g_rec; }
 int moine_metro(void) { return g_metro; }
 int moine_asking(void) { return ask; }
-int moine_knob_range(int k, int *lo, int *hi) { return k >= 0 && k < NKNOBS && (lfo_range(k, lo, hi) || vaiven_range(k, lo, hi)); }
+int moine_knob_range(int k, int *lo, int *hi) { return k >= 0 && k < NALL && (lfo_range(k, lo, hi) || vaiven_range(k, lo, hi)); }
 int moine_page(void) { return g_page; }
 int moine_fx(int k) { return k >= 0 && k < NFX ? g_fx[k] : -1; }
 int moine_drum_knob(int d) { return d >= 0 && d < NDRUMS ? g_drum_knob[d] : -1; }
 int moine_drum_sel(void) { return g_drum_sel; }
-int moine_drum_step(int step) { return step >= 1 && step <= SEQ_STEPS ? g_drum[step - 1] : 0; }
-int moine_lfo(int k) { return k >= 0 && k < NKNOBS ? g_lfo_amt[k] : -1; }
-int moine_lfo_shape(void) { return g_lfo_shape; }
-int moine_lfo_div(void) { return g_lfo_div; }
-int moine_lfo_phase(void) { return g_lfo_phase; }
+int moine_drum_step(int step) { return step >= 1 && step <= DRUM_STEPS ? g_drum[step - 1] : 0; }
+int moine_drum_head(void) { return g_drum_head + 1; }
+int moine_lfo(int k) { return k >= 0 && k < NALL ? g_lfo_amt[k] : -1; }
+int moine_lfo_shape(void) { return g_lfo_shape[LFO_SEEN]; }
+int moine_lfo_div(void) { return g_lfo_div[LFO_SEEN]; }
+int moine_lfo_phase(void) { return g_lfo_phase[LFO_SEEN]; }
 int moine_follow(void) { return g_follow; }
 int moine_cursor_view(void) { return cursor_view() + 1; }
 
 /* ---- para pruebas y simuladores ------------------------------------------------------------------ */
 int moine_volume(void) { return volume; }
-int moine_knob_now(int k) { return k >= 0 && k < NKNOBS ? (int)(knob_now(k) + 0.5f) : -1; }
+int moine_knob_now(int k) { return k >= 0 && k < NALL ? (int)(knob_now(k) + 0.5f) : -1; }
 int moine_knob(int k) { return k >= 0 && k < NKNOBS ? g_knob[k] : -1; }
 void moine_knob_exact(int k, float pct) { scene_knob_exact(k, pct); }
 void moine_scene_reset(void) { scene_init(now_ms); drawn = 0; }
@@ -1152,9 +1165,14 @@ int moine_step_note(int step, int i)
  *   140.. el vaivén de cada rueda (vaiven.c): 32 bytes con signo, uno por paso, para Materia, Golpe, Mano y Espacio.
  *   268.. el LFO: la cantidad de cada rueda (0..50), la forma (0 seno..100 cuadrado), la subdivisión (0..8) y la fase (en decenas de grado).
  *   275.. los efectos (4), las ruedas de la batería (4) y su patrón (32 pasos, un bit por sonido). Hasta la versión 6 (275 bytes), sin eso.
+ *   Desde la versión 8, el patrón de la batería son 16 pasos (283..298), y detrás el vaivén de sus cuatro ruedas (299.., 16 bytes con
+ *   signo cada una) y su LFO (363.., 7 bytes, como el del sonido). De la versión 7 (315 bytes, 32 pasos) valen los 16 primeros.
  *   En la versión 5 (la v1.11) la forma empezaba en la rampa: 66 era el seno; se convierte. La versión 4 (268 bytes) no lo lleva. La versión 3 (172 bytes) solo lleva el de Mano; las anteriores (140), ninguno. Todas se siguen cargando. */
 #define SAVE_V6_BYTES 275u
-#define SAVE_VERSION 7u                              /* v2: las capas (bit 7); v3: el vaivén de Mano; v4: el de las cuatro; v5: el LFO; v6: su forma, de seno a cuadrado; v7: los efectos y la batería */
+#define SAVE_DRV 299u                                /* el vaivén de la batería, */
+#define SAVE_DRL 363u                                /* y su LFO */
+#define SAVE_V7_BYTES 315u
+#define SAVE_VERSION 8u                              /* v2: las capas (bit 7); v3: el vaivén de Mano; v4: el de las cuatro; v5: el LFO; v6: su forma, de seno a cuadrado; v7: los efectos y la batería; v8: su vaivén y su LFO */
 #define SAVE_V2_BYTES 140u
 #define SAVE_V3_BYTES 172u
 #define SAVE_V4_BYTES 268u
@@ -1187,15 +1205,23 @@ uint32_t moine_save_get(uint8_t *dst)
     }
     for (i = 0; i < NKNOBS; i++)
         dst[SAVE_V4_BYTES + (uint32_t)i] = (uint8_t)g_lfo_amt[i];
-    dst[SAVE_V4_BYTES + 4u] = (uint8_t)g_lfo_shape;
-    dst[SAVE_V4_BYTES + 5u] = (uint8_t)g_lfo_div;
-    dst[SAVE_V4_BYTES + 6u] = (uint8_t)(g_lfo_phase / 10);
+    for (i = 0; i < NDRUMS; i++)
+        dst[SAVE_DRL + (uint32_t)i] = (uint8_t)g_lfo_amt[NKNOBS + i];
+    for (i = 0; i < NLFOS; i++) {
+        uint32_t at = (i == LFO_DRUMS ? SAVE_DRL : SAVE_V4_BYTES) + 4u;
+        dst[at] = (uint8_t)g_lfo_shape[i];
+        dst[at + 1u] = (uint8_t)g_lfo_div[i];
+        dst[at + 2u] = (uint8_t)(g_lfo_phase[i] / 10);
+    }
     for (i = 0; i < NFX; i++)
         dst[SAVE_V6_BYTES + (uint32_t)i] = (uint8_t)g_fx[i];
     for (i = 0; i < NDRUMS; i++)
         dst[SAVE_V6_BYTES + 4u + (uint32_t)i] = (uint8_t)g_drum_knob[i];
-    for (i = 0; i < SEQ_STEPS; i++)
+    for (i = 0; i < DRUM_STEPS; i++) {
         dst[SAVE_V6_BYTES + 8u + (uint32_t)i] = g_drum[i];
+        for (k = 0; k < NDRUMS; k++)
+            dst[SAVE_DRV + (uint32_t)(DRUM_STEPS * k + i)] = (uint8_t)vaiven_get(NKNOBS + k, i);
+    }
     return MOINE_SAVE_BYTES;
 }
 
@@ -1213,7 +1239,8 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     if (!src || n < SAVE_V2_BYTES || src[0] != 'M' || src[1] != 'O' || src[2] != 'I' || src[3] != 'N' ||
         src[4] < 1u || src[4] > SAVE_VERSION || (src[4] == 3u && n < SAVE_V3_BYTES) ||
         (src[4] == 4u && n < SAVE_V4_BYTES) ||
-        ((src[4] == 5u || src[4] == 6u) && n < SAVE_V6_BYTES) || (src[4] >= 7u && n < MOINE_SAVE_BYTES))
+        ((src[4] == 5u || src[4] == 6u) && n < SAVE_V6_BYTES) || (src[4] == 7u && n < SAVE_V7_BYTES) ||
+        (src[4] >= 8u && n < MOINE_SAVE_BYTES))
         return -1;
     k0 = src[4] == 3u ? K_MANO : 0;
     k1 = src[4] >= 4u ? NKNOBS : src[4] == 3u ? K_MANO + 1 : 0;
@@ -1229,9 +1256,21 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
         for (i = 0; i < NFX + NDRUMS; i++)
             if (src[SAVE_V6_BYTES + (uint32_t)i] > 100)
                 return -1;
-        for (i = 0; i < SEQ_STEPS; i++)
+        for (i = 0; i < DRUM_STEPS; i++)
             if (src[SAVE_V6_BYTES + 8u + (uint32_t)i] >> NDRUMS)
                 return -1;
+    }
+    if (src[4] >= 8u) {
+        for (i = 0; i < DRUM_STEPS * NDRUMS; i++) {
+            int d = (int8_t)src[SAVE_DRV + (uint32_t)i];
+            if (d > 100 || d < -100)
+                return -1;
+        }
+        for (i = 0; i < NDRUMS; i++)
+            if (src[SAVE_DRL + (uint32_t)i] > LFO_MAX)
+                return -1;
+        if (src[SAVE_DRL + 4u] > 100 || src[SAVE_DRL + 5u] >= LFO_DIVS || src[SAVE_DRL + 6u] >= 36)
+            return -1;
     }
     for (i = 0; i < SEQ_STEPS; i++) {
         uint32_t w = (uint32_t)src[12 + 4 * i] | (uint32_t)src[13 + 4 * i] << 8 | (uint32_t)src[14 + 4 * i] << 16 |
@@ -1258,11 +1297,11 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     if (src[4] >= 5u) {
         for (i = 0; i < NKNOBS; i++)
             g_lfo_amt[i] = src[SAVE_V4_BYTES + (uint32_t)i];
-        g_lfo_shape = src[SAVE_V4_BYTES + 4u];
+        g_lfo_shape[LFO_SOUND] = src[SAVE_V4_BYTES + 4u];
         if (src[4] == 5u)
-            g_lfo_shape = g_lfo_shape <= 66 ? 0 : (g_lfo_shape - 66) * 100 / 34;
-        g_lfo_div = src[SAVE_V4_BYTES + 5u];
-        g_lfo_phase = src[SAVE_V4_BYTES + 6u] * 10;
+            g_lfo_shape[LFO_SOUND] = g_lfo_shape[LFO_SOUND] <= 66 ? 0 : (g_lfo_shape[LFO_SOUND] - 66) * 100 / 34;
+        g_lfo_div[LFO_SOUND] = src[SAVE_V4_BYTES + 5u];
+        g_lfo_phase[LFO_SOUND] = src[SAVE_V4_BYTES + 6u] * 10;
     }
     drums_default();                                 /* lo guardado antes de la v1.13: sin batería ni efectos */
     for (i = 0; i < NFX; i++)
@@ -1270,8 +1309,18 @@ int moine_load(const uint8_t *src, uint32_t n)        /* 0: cargado; -1: no vale
     if (src[4] >= 7u) {
         for (i = 0; i < NDRUMS; i++)
             g_drum_knob[i] = src[SAVE_V6_BYTES + 4u + (uint32_t)i];
-        for (i = 0; i < SEQ_STEPS; i++)
+        for (i = 0; i < DRUM_STEPS; i++)
             g_drum[i] = src[SAVE_V6_BYTES + 8u + (uint32_t)i];
+    }
+    if (src[4] >= 8u) {
+        for (k = 0; k < NDRUMS; k++) {
+            g_lfo_amt[NKNOBS + k] = src[SAVE_DRL + (uint32_t)k];
+            for (i = 0; i < DRUM_STEPS; i++)
+                vaiven_set(NKNOBS + k, i, (int8_t)src[SAVE_DRV + (uint32_t)(DRUM_STEPS * k + i)]);
+        }
+        g_lfo_shape[LFO_DRUMS] = src[SAVE_DRL + 4u];
+        g_lfo_div[LFO_DRUMS] = src[SAVE_DRL + 5u];
+        g_lfo_phase[LFO_DRUMS] = src[SAVE_DRL + 6u] * 10;
     }
     scene_init(now_ms);                              /* la animación, con el sonido cargado desde el principio */
     drawn = 0;

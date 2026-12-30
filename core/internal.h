@@ -127,8 +127,9 @@ void voices_render(float *l, float *r, float *tmp, uint32_t n);   /* SUMA n mues
 
 /* ---- la batería (drums.c, DISENO.md 5.4): cuatro voces aparte. El bucle escribe g_drum_*; lo demás, el audio ---- */
 enum { D_KICK, D_SNARE, D_HAT, D_PERC, NDRUMS };
-extern volatile int g_drum_knob[NDRUMS], g_drum_sel;
-extern int g_drum_page;
+#define DRUM_STEPS 16                                /* siempre, sea cual sea el largo de la melodía: caben en las teclas */
+extern volatile int g_drum_sel;
+extern volatile int g_drum_head;                     /* el audio: el paso de la batería que suena, 0..15 (-1: parado) */
 void drums_init(uint32_t sample_rate);
 void drums_default(void);
 void drums_hit(int d);
@@ -147,7 +148,7 @@ extern volatile int g_fx[NFX];
 #define STEP_COUNT(w) ((int)((w) >> 24 & 3u))
 #define STEP_NOTE(w, i) ((int)((w) >> (8 * (i)) & 0x7Fu))
 extern volatile uint32_t g_step[SEQ_STEPS];
-extern volatile uint8_t g_drum[SEQ_STEPS];           /* la batería: un bit por sonido */
+extern volatile uint8_t g_drum[DRUM_STEPS];          /* la batería: un bit por sonido */
 extern volatile int g_len;                           /* 8, 16 o 32 */
 extern volatile int g_bpm;                           /* 40..200 */
 extern volatile int g_swing;                         /* 0..75 (%) */
@@ -161,8 +162,11 @@ int cursor_view(void);                               /* el paso que enseña el c
 
 /* ---- las ruedas de sonido (DISENO.md 5): 0..100. El bucle las escribe; el audio las lee al golpear. --- */
 enum { K_MATERIA, K_GOLPE, K_MANO, K_ESPACIO, NKNOBS };
-extern volatile int g_knob[NKNOBS];
-/* el vaivén de las cuatro ruedas (vaiven.c). El sonido y la pantalla leen knob_now, no g_knob */
+#define NALL (NKNOBS + NDRUMS)                       /* las ruedas que se mueven solas (vaivén y LFO): las 4 del sonido y las 4 de la batería */
+extern volatile int g_knob[NALL];
+#define g_drum_knob (g_knob + NKNOBS)
+#define KNOB_BASE (g_mode == MODE_DRM ? NKNOBS : 0)  /* la primera de las que mueven KNOB1-4: en DRM, las de la batería */
+/* el vaivén de las ruedas (vaiven.c). El sonido y la pantalla leen knob_now, no g_knob */
 float knob_now(int k);                               /* la rueda como suena ahora: donde está más su vaivén, 0..100 */
 void vaiven_clear(void);
 void vaiven_touch(int k, int from);                  /* el bucle: se ha girado */
@@ -173,16 +177,18 @@ void vaiven_stop(void);                              /* y al parar */
 int vaiven_get(int k, int step);                     /* SAVE */
 void vaiven_set(int k, int step, int d);
 int vaiven_range(int k, int *lo, int *hi);            /* la pantalla: 1 si se repite sola, y entre qué valores */
-/* el LFO (lfo.c): mueve solas las ruedas KNOB1-4, con prioridad sobre el vaivén */
+/* el LFO (lfo.c): mueve solas las ruedas, con prioridad sobre el vaivén */
 #define LFO_DIVS 9                                   /* las subdivisiones, de lenta a rápida */
 #define LFO_MAX 50                                   /* la cantidad: hasta +-50, la rueda entera */
-extern volatile int g_lfo_amt[NKNOBS];               /* 0..LFO_MAX (0: esa rueda, sin LFO) */
-extern volatile int g_lfo_shape, g_lfo_div, g_lfo_phase;   /* 0 seno..100 cuadrado; 0..LFO_DIVS - 1; grados, 0..359 */
+enum { LFO_SOUND, LFO_DRUMS, NLFOS };                /* dos LFO, cada uno con lo suyo: el del sonido y el de la batería */
+#define LFO_SEEN (g_mode == MODE_DRM ? LFO_DRUMS : LFO_SOUND)   /* el que mueve y enseña el botón LFO */
+extern volatile int g_lfo_amt[NALL];                 /* 0..LFO_MAX (0: esa rueda, sin LFO) */
+extern volatile int g_lfo_shape[NLFOS], g_lfo_div[NLFOS], g_lfo_phase[NLFOS];   /* 0 seno..100 cuadrado; 0..LFO_DIVS - 1; grados, 0..359 */
 extern volatile float g_lfo_pos;
 extern int g_page;                                   /* lo que mueven las ruedas: PAGE_SOUND, PAGE_LFO (botón LFO) o PAGE_FX (FX) */
 enum { PAGE_SOUND, PAGE_LFO, PAGE_FX };
 float lfo_wave(float u, int shape);
-float lfo_turn(void);
+float lfo_turn(int g);
 float lfo_knob(int k, float v);
 int lfo_range(int k, int *lo, int *hi);
 float lfo_live_ms(float slow);

@@ -163,7 +163,7 @@ void strip_draw(uint32_t now)
 {
     shown_t s;
     int seq = g_mode != MODE_JAM, drm = g_mode == MODE_DRM, rr = seq ? THEME_R : 255, gg = seq ? THEME_G : 255, bb = seq ? THEME_B : 255;
-    int len = g_len, head = g_head, i;
+    int len = drm ? DRUM_STEPS : g_len, head = drm ? g_drum_head : g_head, i;   /* (la batería, siempre 16) */
     float split, half, cols, d;
     int ya, yb, gx, cur, nshow;
 
@@ -183,13 +183,13 @@ void strip_draw(uint32_t now)
     s.len = (int8_t)len;
     cur = cursor_view();                             /* en JAM con el cursor en marcha, el cabezal */
     if (drm)
-        cur = 16 * g_drum_page;                      /* (en DRM no hay cursor: la mitad que se ve en las teclas) */
+        cur = 0;                                     /* (en DRM no hay cursor) */
     s.cursor = (int8_t)cur;
     s.head = (int8_t)(head >= 0 && head < len ? head : -1);
     s.split = (uint16_t)(split * 1000.0f + 0.5f);
     s.half = (uint16_t)(half * 1000.0f + 0.5f);
     for (i = 0; i < nshow; i++)
-        s.count[i] = (uint8_t)(drm ? g_drum[i] >> g_drum_sel & 1 : STEP_COUNT(g_step[i]));
+        s.count[i] = (uint8_t)(drm ? i < DRUM_STEPS && g_drum[i] >> g_drum_sel & 1 : STEP_COUNT(g_step[i]));
     hud_draw();
     if (!shown_ok || !same(&s, &shown)) {            /* cambió: se envían sus filas */
         dl_touch(STRIP_ROW0, STRIP_ROW1);
@@ -209,16 +209,14 @@ void strip_draw(uint32_t now)
     yb = GRID_Y + (int)m_floorf((float)(SPLIT_B - GRID_Y) * split + 0.5f);
     gx = GRID_X0 + (int)m_floorf((float)(GRID_X8 - GRID_X0) * half + 0.5f);
     cols = 16.0f - 8.0f * half;                      /* hasta qué columna se ve: la última, a medias */
-#define HALF_ON(i) (drm && nshow > 16 && (i) / 16 != g_drum_page ? 0.45f : 1.0f)
 #define COUNT(i) (drm ? 0 : s.count[i]), i == s.head
 #define COL_ON(c) (cols - (float)(c) >= 1.0f ? 1.0f : cols - (float)(c))
     for (i = 16; i < nshow; i++)
-        cell(gx + GRID_PITCH * (i - 16), yb, i, COUNT(i), COL_ON(i - 16) * HALF_ON(i), drm && s.count[i]);
+        cell(gx + GRID_PITCH * (i - 16), yb, i, COUNT(i), COL_ON(i - 16), drm && s.count[i]);
     for (i = 0; i < (nshow < 16 ? nshow : 16); i++)
-        cell(gx + GRID_PITCH * i, ya, i, COUNT(i), COL_ON(i) * HALF_ON(i), drm && s.count[i]);
+        cell(gx + GRID_PITCH * i, ya, i, COUNT(i), COL_ON(i), drm && s.count[i]);
 #undef COL_ON
 #undef COUNT
-#undef HALF_ON
     if (!drm)
         frame(gx + GRID_PITCH * (cur % 16), cur >= 16 ? yb : ya, rr, gg, bb);   /* el cursor */
     dl_quiet(0);

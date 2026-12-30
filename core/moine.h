@@ -53,7 +53,7 @@ int moine_theme_pending(void);
  * pantalla dice "SAVED". Al encender, después de moine_init, el port le da lo guardado a moine_load (si lo hay):
  * patrón, largo, sonido, tempo y swing; parado, cursor en el paso 1, octava 0 y JAM. Reiniciar (GLO 5 s, "yes") también pide
  * guardar: el estado de partida, sin "SAVED". */
-#define MOINE_SAVE_BYTES 315u
+#define MOINE_SAVE_BYTES 370u
 int moine_save_pending(void);
 uint32_t moine_save_get(uint8_t *dst);               /* dst: MOINE_SAVE_BYTES; devuelve los bytes escritos */
 void moine_saved(int ok);
@@ -116,7 +116,8 @@ int moine_page(void);                                /* 0 las ruedas mueven el s
 int moine_fx(int k);                                 /* el efecto de la rueda 0..3: 0..100 */
 int moine_drum_knob(int d);                          /* bombo, caja, platos y percusión: 0..100 */
 int moine_drum_sel(void);                            /* el sonido que se escribe en DRM, 0..3 */
-int moine_drum_step(int step);                       /* los sonidos del paso 1..32, un bit cada uno */
+int moine_drum_step(int step);                       /* los sonidos del paso 1..16, un bit cada uno */
+int moine_drum_head(void);                           /* el paso de la batería que suena, 1..16 (0: parado) */
 int moine_lfo(int k);                                /* lo que mueve el LFO la rueda 0..3, a cada lado: 0..50 */
 int moine_lfo_shape(void);                           /* 0 seno .. 100 cuadrado */
 int moine_lfo_div(void);                             /* 0..8: 4, 2 y 1 compases, 1/2, 1/4, 1/4T, 1/8, 1/8T, 1/16 */
